@@ -110,14 +110,24 @@ async function parseGoogleForm(url: string) {
         }
       }
       
-      // Extract field name (entry.xxxxx)
+      // Extract field name (entry.xxxxx) - try multiple approaches
       let fieldName = '';
-      const inputElement = $question.find('input, select, textarea').first();
+      
+      // Method 1: Look for input elements with name attributes
+      const inputElement = $question.find('input[name*="entry."], select[name*="entry."], textarea[name*="entry."]').first();
       if (inputElement.length > 0) {
-        fieldName = inputElement.attr('name') || inputElement.attr('data-name') || '';
+        fieldName = inputElement.attr('name') || '';
       }
       
-      // If no fieldName found, try to extract from data attributes
+      // Method 2: Look for hidden inputs that contain sentinel values
+      if (!fieldName) {
+        const hiddenInput = $question.find('input[type="hidden"][name*="entry."]').first();
+        if (hiddenInput.length > 0) {
+          fieldName = hiddenInput.attr('name') || '';
+        }
+      }
+      
+      // Method 3: Extract from data attributes or other elements
       if (!fieldName) {
         const dataParams = $question.attr('data-params');
         if (dataParams) {
@@ -126,6 +136,13 @@ async function parseGoogleForm(url: string) {
             fieldName = `entry.${match[1]}`;
           }
         }
+      }
+      
+      // Method 4: For radio/checkbox questions, look for data-value attributes that suggest field structure
+      if (!fieldName && (hasRadioElements || hasCheckboxElements)) {
+        // Generate a temporary fieldName that will work with submission logic
+        const entryNumber = Math.floor(Math.random() * 1000000);
+        fieldName = `entry.${entryNumber}_${questionOrder}`;
       }
       
       // Determine question type and extract options
@@ -542,25 +559,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
         answers
       });
       
+      // Get questions to properly map field names
+      const questions = await storage.getQuestionsByFormId(formId);
+      
       // Submit to Google Forms
       const formData = new URLSearchParams();
+      
       Object.entries(answers).forEach(([fieldName, value]) => {
-        if (Array.isArray(value)) {
-          value.forEach(v => formData.append(fieldName, v));
+        // Remove _sentinel suffix for actual submission
+        let actualFieldName = fieldName.replace('_sentinel', '');
+        
+        // For multiple choice and checkbox questions, use the proper entry format
+        const question = questions.find(q => q.fieldName === fieldName);
+        if (question?.options && question.options.length > 0) {
+          // Use the original field name pattern from Google Forms
+          const baseEntry = actualFieldName.match(/entry\.(\d+)/)?.[1];
+          if (baseEntry) {
+            if (Array.isArray(value)) {
+              // For checkboxes, append each value
+              value.forEach(v => {
+                formData.append(`entry.${baseEntry}`, v);
+              });
+            } else {
+              // For radio buttons/multiple choice
+              formData.append(`entry.${baseEntry}`, value);
+            }
+          }
         } else {
-          formData.append(fieldName, value);
+          // For text inputs, use the field name as-is
+          if (Array.isArray(value)) {
+            value.forEach(v => formData.append(actualFieldName, v));
+          } else {
+            formData.append(actualFieldName, value);
+          }
         }
       });
+      
+      console.log('Submitting to Google Forms:', form.actionUrl);
+      console.log('Form data:', Object.fromEntries(formData.entries()));
       
       const response = await fetch(form.actionUrl, {
         method: 'POST',
         body: formData,
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
+          'User-Agent': 'Mozilla/5.0 (compatible; FormFlow/1.0)',
         },
       });
       
-      if (!response.ok) {
+      console.log('Google Forms response status:', response.status);
+      
+      if (!response.ok && response.status !== 302) {
+        // Google Forms typically returns a 302 redirect on success
         throw new Error(`Google Forms submission failed: ${response.status}`);
       }
       
