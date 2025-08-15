@@ -1,0 +1,34 @@
+Build a complete web application where a user pastes a shareable Google Form link and the app displays the form in a Typeform-style “one-question-per-screen” format, while still submitting responses to the original Google Form.
+
+Core functionality:
+	1.	Form Input & Parsing:
+	•	The home page has a single input field for a Google Form shareable link.
+	•	When the user submits the link, the backend fetches and parses the HTML of the form.
+	•	Extract all form questions, options, question types, required flags, and the form action URL (POST endpoint).
+	•	Map Google Form input names (e.g., entry.123456) to a question/answer data structure.
+	2.	Frontend (Typeform-style):
+	•	React app using TailwindCSS for styling.
+	•	Show one question at a time with smooth animations (fade/slide).
+	•	Include progress indicator (“Question X of Y”) and a “Next” button (or press Enter to continue).
+	•	Large, readable fonts, clean minimal design, mobile-first responsiveness.
+	•	Support short answer, paragraph, multiple choice, checkboxes, dropdown, date, time question types.
+	3.	Submission:
+	•	On completion, package answers into the exact POST structure Google Forms expects and submit directly to the Google Form’s action endpoint.
+	•	Show a thank-you screen upon success.
+	4.	Basic Customization:
+	•	Before starting, display the form title and description from the Google Form.
+	•	Allow the user to pick a primary color theme (apply to buttons/progress bar).
+	5.	Structure:
+	•	/ route: form link input page.
+	•	/form route: renders parsed form questions.
+	•	/api/parse endpoint: accepts Google Form URL, fetches and parses HTML, returns JSON with form metadata and questions.
+	•	/api/submit endpoint: takes collected answers and submits to the Google Form.
+	6.	Tech stack:
+	•	Frontend: React + TailwindCSS (Vite or Create React App).
+	•	Backend: Node.js + Express (or serverless functions).
+	•	Deployable to Replit web server environment.
+
+Requirements:
+	•	Fully working MVP where the transformed form can be completed and responses appear in the original Google Form’s linked Google Sheet.
+	•	Code should be modular, with comments explaining parsing logic and form submission mapping.
+	•	Provide instructions in README for how to run locally and deploy on Replit.
