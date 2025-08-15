@@ -9,16 +9,25 @@ export default function ThankYou() {
     navigate("/");
   };
 
-  const handleShareExperience = () => {
-    if (navigator.share) {
-      navigator.share({
-        title: "FormFlow - Transform Google Forms",
-        text: "Check out FormFlow - transform any Google Form into a beautiful Typeform-style experience!",
-        url: window.location.origin,
-      });
-    } else {
-      // Fallback: copy to clipboard
-      navigator.clipboard.writeText(window.location.origin);
+  const handleShareExperience = async () => {
+    const shareUrl = window.location.origin;
+    const shareText = "Check out FormFlow - transform any Google Form into a beautiful Typeform-style experience!";
+    
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: "FormFlow - Transform Google Forms",
+          text: shareText,
+          url: shareUrl,
+        });
+      } else {
+        // Fallback: copy to clipboard
+        await navigator.clipboard.writeText(shareUrl);
+        // You could add a toast notification here
+      }
+    } catch (error) {
+      // User cancelled or sharing failed
+      console.log('Share cancelled or failed');
     }
   };
 

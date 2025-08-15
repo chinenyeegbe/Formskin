@@ -7,7 +7,8 @@ import { FormQuestion } from "@/components/form-question";
 import { LoadingOverlay } from "@/components/loading-overlay";
 import { ErrorModal } from "@/components/error-modal";
 import { apiRequest } from "@/lib/queryClient";
-import type { Question } from "@shared/schema";
+import { useTheme } from "@/lib/theme-context";
+import type { Question, Form } from "@shared/schema";
 
 export default function FormDisplay() {
   const { formId } = useParams();
@@ -15,6 +16,7 @@ export default function FormDisplay() {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
   const [error, setError] = useState<string | null>(null);
+  const { applyTheme } = useTheme();
 
   const { data, isLoading } = useQuery({
     queryKey: ["/api/forms", formId],
@@ -37,17 +39,28 @@ export default function FormDisplay() {
     }
   });
 
+  const form: Form | undefined = data?.form;
   const questions: Question[] = data?.questions || [];
   const currentQuestion = questions[currentQuestionIndex];
   const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
 
-  // Keyboard navigation
+  // Apply form theme when data loads
+  useEffect(() => {
+    if (form?.theme) {
+      applyTheme(form.theme);
+    }
+  }, [form?.theme, applyTheme]);
+
+  // Keyboard navigation (desktop only)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Enter" && !e.shiftKey) {
+      // Only enable on desktop (screen width > 768px)
+      if (window.innerWidth <= 768) return;
+      
+      if (e.key === "m" || e.key === "M") {
         e.preventDefault();
         handleNext();
-      } else if (e.key === "Enter" && e.shiftKey) {
+      } else if (e.key === "n" || e.key === "N") {
         e.preventDefault();
         handlePrevious();
       }
@@ -99,7 +112,7 @@ export default function FormDisplay() {
     );
   }
 
-  if (!data?.form || questions.length === 0) {
+  if (!form || questions.length === 0) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50">
         <div className="text-center">
@@ -145,11 +158,11 @@ export default function FormDisplay() {
             />
           </div>
 
-          {/* Keyboard Shortcuts Hint */}
-          <div className="text-center mt-8">
+          {/* Keyboard Shortcuts Hint - Desktop Only */}
+          <div className="text-center mt-8 hidden md:block">
             <p className="text-sm text-gray-500">
-              ⌨️ Press <kbd className="px-2 py-1 bg-gray-200 rounded text-xs">Enter</kbd> to continue or{" "}
-              <kbd className="px-2 py-1 bg-gray-200 rounded text-xs">Shift + Enter</kbd> to go back
+              ⌨️ Press <kbd className="px-2 py-1 bg-gray-200 rounded text-xs">M</kbd> to continue or{" "}
+              <kbd className="px-2 py-1 bg-gray-200 rounded text-xs">N</kbd> to go back
             </p>
           </div>
         </div>

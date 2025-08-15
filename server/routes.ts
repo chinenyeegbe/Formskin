@@ -144,11 +144,16 @@ async function parseGoogleForm(url: string) {
           
           // Try multiple ways to get option text
           if ($radio.is('input')) {
-            optionText = $radio.closest('label').text().trim() ||
-                        $radio.parent().text().trim() ||
-                        $radio.siblings().text().trim();
+            // Look for label text in various ways
+            const $container = $radio.closest('div[role="radio"], .freebirdFormviewerComponentsQuestionRadioChoice');
+            optionText = $container.find('span').not('[aria-hidden="true"]').text().trim() ||
+                        $radio.closest('label').text().trim() ||
+                        $radio.parent().find('span').text().trim() ||
+                        $radio.siblings('span').text().trim();
           } else {
-            optionText = $radio.text().trim() || $radio.find('span').text().trim();
+            optionText = $radio.text().trim() || 
+                        $radio.find('span').not('[aria-hidden="true"]').text().trim() ||
+                        $radio.closest('[role="radio"]').find('span').text().trim();
           }
           
           if (optionText) {
@@ -158,6 +163,19 @@ async function parseGoogleForm(url: string) {
             });
           }
         });
+        
+        // Fallback: look for any text content in radio choice containers
+        if (options.length === 0) {
+          $question.find('[role="radio"], .freebirdFormviewerComponentsQuestionRadioChoice').each((i, elem) => {
+            const text = $(elem).text().trim();
+            if (text && text.length < 200) { // reasonable option length
+              options.push({
+                value: text,
+                text: text
+              });
+            }
+          });
+        }
       }
       // Check for checkboxes
       else if ($question.find('input[type="checkbox"]').length > 0 || $question.find('[role="checkbox"]').length > 0) {
@@ -168,11 +186,15 @@ async function parseGoogleForm(url: string) {
           let optionText = '';
           
           if ($checkbox.is('input')) {
-            optionText = $checkbox.closest('label').text().trim() ||
-                        $checkbox.parent().text().trim() ||
-                        $checkbox.siblings().text().trim();
+            const $container = $checkbox.closest('div[role="checkbox"], .freebirdFormviewerComponentsQuestionCheckboxChoice');
+            optionText = $container.find('span').not('[aria-hidden="true"]').text().trim() ||
+                        $checkbox.closest('label').text().trim() ||
+                        $checkbox.parent().find('span').text().trim() ||
+                        $checkbox.siblings('span').text().trim();
           } else {
-            optionText = $checkbox.text().trim() || $checkbox.find('span').text().trim();
+            optionText = $checkbox.text().trim() || 
+                        $checkbox.find('span').not('[aria-hidden="true"]').text().trim() ||
+                        $checkbox.closest('[role="checkbox"]').find('span').text().trim();
           }
           
           if (optionText) {
@@ -182,6 +204,19 @@ async function parseGoogleForm(url: string) {
             });
           }
         });
+        
+        // Fallback: look for any text content in checkbox choice containers
+        if (options.length === 0) {
+          $question.find('[role="checkbox"], .freebirdFormviewerComponentsQuestionCheckboxChoice').each((i, elem) => {
+            const text = $(elem).text().trim();
+            if (text && text.length < 200) {
+              options.push({
+                value: text,
+                text: text
+              });
+            }
+          });
+        }
       }
       // Check for dropdown/select
       else if ($question.find('select').length > 0) {
@@ -210,6 +245,20 @@ async function parseGoogleForm(url: string) {
             });
           }
         });
+        
+        // Fallback: if no data-value found, look for scale numbers
+        if (options.length === 0) {
+          // Look for typical scale patterns (1-5, 1-10, etc.)
+          $question.find('[role="radio"]').each((i, elem) => {
+            const text = $(elem).text().trim();
+            if (/^\d+$/.test(text)) {
+              options.push({
+                value: text,
+                text: text
+              });
+            }
+          });
+        }
       }
       // Check for date input
       else if ($question.find('input[type="date"]').length > 0) {

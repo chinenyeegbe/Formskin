@@ -6,11 +6,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { apiRequest } from "@/lib/queryClient";
 import { themeColors } from "@/lib/theme-colors";
+import { useTheme } from "@/lib/theme-context";
+import type { Form } from "@shared/schema";
 
 export default function FormCustomization() {
   const { formId } = useParams();
   const [, navigate] = useLocation();
   const [selectedTheme, setSelectedTheme] = useState("indigo");
+  const { applyTheme } = useTheme();
 
   const { data, isLoading } = useQuery({
     queryKey: ["/api/forms", formId],
@@ -29,6 +32,7 @@ export default function FormCustomization() {
 
   const handleThemeSelect = (theme: string) => {
     setSelectedTheme(theme);
+    applyTheme(theme); // Apply theme immediately for preview
   };
 
   const handleStartForm = () => {
@@ -50,7 +54,9 @@ export default function FormCustomization() {
     );
   }
 
-  if (!data?.form) {
+  const form: Form | undefined = data?.form;
+
+  if (!form) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <Card>
@@ -62,8 +68,6 @@ export default function FormCustomization() {
       </div>
     );
   }
-
-  const { form } = data;
 
   return (
     <section className="min-h-screen flex items-center justify-center bg-gray-50 pt-16">
@@ -114,7 +118,9 @@ export default function FormCustomization() {
                     }`}
                     style={{ 
                       backgroundColor: theme.color,
-                      ringColor: selectedTheme === theme.name ? theme.color : 'transparent'
+                      ...(selectedTheme === theme.name && {
+                        boxShadow: `0 0 0 2px ${theme.color}`
+                      })
                     }}
                   />
                 ))}
@@ -130,12 +136,32 @@ export default function FormCustomization() {
                 ← Back
               </Button>
               <Button
-                className="flex-1 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700"
+                className="flex-1"
                 onClick={handleStartForm}
                 disabled={updateThemeMutation.isPending}
               >
                 Start Form →
               </Button>
+            </div>
+            
+            {/* Shareable Link */}
+            <div className="mt-6 p-4 bg-gray-50 rounded-lg">
+              <h5 className="text-sm font-semibold text-gray-700 mb-2">Share this form</h5>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={`${window.location.origin}/form/${formId}`}
+                  readOnly
+                  className="flex-1 px-3 py-2 text-sm bg-white border border-gray-300 rounded"
+                />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigator.clipboard.writeText(`${window.location.origin}/form/${formId}`)}
+                >
+                  Copy
+                </Button>
+              </div>
             </div>
           </CardContent>
         </Card>
