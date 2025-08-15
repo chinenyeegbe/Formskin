@@ -71,6 +71,8 @@ async function parseGoogleForm(url: string) {
     $questionContainers.each((index, element) => {
       const $question = $(element);
       
+
+      
       // Extract question text using multiple selectors
       const questionTextSelectors = [
         '.freebirdFormviewerComponentsQuestionBaseTitle',
@@ -130,13 +132,86 @@ async function parseGoogleForm(url: string) {
       let questionType = 'short_answer';
       let options: any[] = [];
       
+      // First, try to identify question type from HTML structure
+      const hasRadioElements = $question.find('input[type="radio"], [role="radio"], [role="radiogroup"]').length > 0;
+      const hasCheckboxElements = $question.find('input[type="checkbox"], [role="checkbox"], [role="group"]').length > 0;
+      const hasTextarea = $question.find('textarea').length > 0;
+      const hasSelect = $question.find('select').length > 0;
+      
+      // Universal option extraction strategy - try to find option-like text patterns
+      const extractPotentialOptions = () => {
+        const potentialOptions: any[] = [];
+        
+        // Look for any elements that could be options
+        const selectors = [
+          '[data-value]',
+          'span[role="radio"]',
+          'span[role="checkbox"]', 
+          '.exportLabel',
+          '.freebirdFormviewerComponentsQuestionRadioLabel span',
+          '.freebirdFormviewerComponentsQuestionCheckboxLabel span',
+          '[role="radiogroup"] span',
+          '[role="group"] span',
+          'label span',
+          'div[role="radio"] span',
+          'div[role="checkbox"] span'
+        ];
+        
+        for (const selector of selectors) {
+          $question.find(selector).each((i, elem) => {
+            const $elem = $(elem);
+            const text = $elem.text().trim();
+            const dataValue = $elem.attr('data-value');
+            
+            // Filter out non-option text
+            if (text && 
+                text.length > 0 && 
+                text.length < 100 && 
+                !text.includes('Required question') &&
+                !text.includes('required') &&
+                !text.toLowerCase().includes('question') &&
+                text !== questionText) {
+              
+              potentialOptions.push({
+                value: dataValue || text,
+                text: text,
+                selector: selector
+              });
+            }
+          });
+          
+          if (potentialOptions.length > 0) {
+            console.log(`Found ${potentialOptions.length} potential options using selector: ${selector}`);
+            break;
+          }
+        }
+        
+        return potentialOptions;
+      };
+
       // Check for textarea (paragraph)
-      if ($question.find('textarea').length > 0) {
+      if (hasTextarea) {
         questionType = 'paragraph';
       }
-      // Check for radio buttons (multiple choice)
-      else if ($question.find('input[type="radio"]').length > 0 || $question.find('[role="radio"]').length > 0) {
+      // Check for radio buttons (multiple choice) or use potential options
+      else if (hasRadioElements) {
         questionType = 'multiple_choice';
+        options = extractPotentialOptions();
+        if (options.length === 0) {
+          // Direct extraction from role="radio" elements
+          $question.find('[role="radio"]').each((i, radio) => {
+            const $radio = $(radio);
+            const dataValue = $radio.attr('data-value');
+            const text = $radio.text().trim();
+            if (dataValue || text) {
+              options.push({
+                value: dataValue || text,
+                text: text || dataValue
+              });
+            }
+          });
+        }
+
         const radioElements = $question.find('input[type="radio"], [role="radio"]');
         radioElements.each((i, radio) => {
           const $radio = $(radio);
@@ -166,20 +241,41 @@ async function parseGoogleForm(url: string) {
         
         // Fallback: look for any text content in radio choice containers
         if (options.length === 0) {
-          $question.find('[role="radio"], .freebirdFormviewerComponentsQuestionRadioChoice').each((i, elem) => {
-            const text = $(elem).text().trim();
-            if (text && text.length < 200) { // reasonable option length
-              options.push({
-                value: text,
-                text: text
-              });
+          // Try broader selectors for modern Google Forms
+          const containerSelectors = [
+            '[role="radio"]',
+            '.freebirdFormviewerComponentsQuestionRadioChoice',
+            '[data-value]',
+            'div[role="radiogroup"] > div',
+            'div[role="radiogroup"] div[role="radio"]',
+            '.quantumWizTogglePaperradioEl'
+          ];
+          
+          for (const selector of containerSelectors) {
+            $question.find(selector).each((i, elem) => {
+              const $elem = $(elem);
+              const text = $elem.text().trim();
+              const dataValue = $elem.attr('data-value');
+              
+              if (text && text.length > 0 && text.length < 200 && !text.includes('Required question')) {
+                options.push({
+                  value: dataValue || text,
+                  text: text
+                });
+              }
+            });
+            
+            if (options.length > 0) {
+              console.log(`Found ${options.length} radio options using selector: ${selector}`);
+              break;
             }
-          });
+          }
         }
       }
       // Check for checkboxes
-      else if ($question.find('input[type="checkbox"]').length > 0 || $question.find('[role="checkbox"]').length > 0) {
+      else if (hasCheckboxElements) {
         questionType = 'checkboxes';
+        options = extractPotentialOptions();
         const checkboxElements = $question.find('input[type="checkbox"], [role="checkbox"]');
         checkboxElements.each((i, checkbox) => {
           const $checkbox = $(checkbox);
@@ -207,19 +303,38 @@ async function parseGoogleForm(url: string) {
         
         // Fallback: look for any text content in checkbox choice containers
         if (options.length === 0) {
-          $question.find('[role="checkbox"], .freebirdFormviewerComponentsQuestionCheckboxChoice').each((i, elem) => {
-            const text = $(elem).text().trim();
-            if (text && text.length < 200) {
-              options.push({
-                value: text,
-                text: text
-              });
+          const containerSelectors = [
+            '[role="checkbox"]',
+            '.freebirdFormviewerComponentsQuestionCheckboxChoice',
+            '[data-value]',
+            'div[role="group"] > div',
+            'div[role="group"] div[role="checkbox"]',
+            '.quantumWizTogglePapercheckboxEl'
+          ];
+          
+          for (const selector of containerSelectors) {
+            $question.find(selector).each((i, elem) => {
+              const $elem = $(elem);
+              const text = $elem.text().trim();
+              const dataValue = $elem.attr('data-value');
+              
+              if (text && text.length > 0 && text.length < 200 && !text.includes('Required question')) {
+                options.push({
+                  value: dataValue || text,
+                  text: text
+                });
+              }
+            });
+            
+            if (options.length > 0) {
+              console.log(`Found ${options.length} checkbox options using selector: ${selector}`);
+              break;
             }
-          });
+          }
         }
       }
       // Check for dropdown/select
-      else if ($question.find('select').length > 0) {
+      else if (hasSelect) {
         questionType = 'dropdown';
         $question.find('select option').each((i, option) => {
           const optionText = $(option).text().trim();
@@ -267,6 +382,18 @@ async function parseGoogleForm(url: string) {
       // Check for time input  
       else if ($question.find('input[type="time"]').length > 0) {
         questionType = 'time';
+      }
+      // Fallback: if no specific type detected but we have potential options, make educated guess
+      else {
+        const potentialOptions = extractPotentialOptions();
+        if (potentialOptions.length > 0) {
+          // If we found options but no clear type indicators, try to guess
+          if (potentialOptions.length >= 2 && potentialOptions.length <= 10) {
+            questionType = 'multiple_choice';
+            options = potentialOptions;
+            console.log(`Fallback: Detected multiple choice with ${options.length} options`);
+          }
+        }
       }
       
       // Generate fallback fieldName if still empty
