@@ -1,0 +1,137 @@
+import { useState } from "react";
+import { useLocation } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
+import { LoadingOverlay } from "@/components/loading-overlay";
+import { ErrorModal } from "@/components/error-modal";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+
+export default function Home() {
+  const [, navigate] = useLocation();
+  const [formUrl, setFormUrl] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const parseFormMutation = useMutation({
+    mutationFn: async (url: string) => {
+      const response = await apiRequest("POST", "/api/parse", { url });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      navigate(`/customize/${data.form.id}`);
+    },
+    onError: (error: any) => {
+      setError(error.message || "Failed to parse form. Please check the URL and try again.");
+    }
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formUrl.trim()) {
+      setError("Please enter a Google Form URL");
+      return;
+    }
+    
+    if (!formUrl.includes("docs.google.com/forms")) {
+      setError("Please provide a valid Google Forms URL");
+      return;
+    }
+    
+    parseFormMutation.mutate(formUrl);
+  };
+
+  return (
+    <>
+      {/* Navigation */}
+      <nav className="fixed top-0 w-full bg-white/80 backdrop-blur-sm border-b border-gray-200 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            <div className="flex items-center space-x-2">
+              <div className="text-primary text-xl">✨</div>
+              <span className="text-xl font-bold text-gray-900">FormFlow</span>
+            </div>
+            <div className="hidden md:flex items-center space-x-6">
+              <a href="#" className="text-gray-600 hover:text-primary transition-colors">Features</a>
+              <a href="#" className="text-gray-600 hover:text-primary transition-colors">Examples</a>
+              <a href="#" className="text-gray-600 hover:text-primary transition-colors">Help</a>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      {/* Main Content */}
+      <section className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50 pt-16">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <div className="mb-12">
+            <h1 className="text-5xl md:text-6xl font-bold text-gray-900 mb-6">
+              Transform Google Forms into{" "}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-purple-600">
+                beautiful experiences
+              </span>
+            </h1>
+            <p className="text-xl md:text-2xl text-gray-600 mb-8 max-w-3xl mx-auto leading-relaxed">
+              Paste any Google Form link and instantly create a Typeform-style experience with one question per screen and smooth transitions.
+            </p>
+          </div>
+
+          <div className="max-w-2xl mx-auto">
+            <Card className="shadow-xl border border-gray-200">
+              <CardContent className="p-8 md:p-12">
+                <form onSubmit={handleSubmit}>
+                  <div className="mb-6">
+                    <label className="block text-left text-lg font-semibold text-gray-900 mb-3">
+                      🔗 Paste your Google Form link
+                    </label>
+                    <Input
+                      type="url"
+                      placeholder="https://docs.google.com/forms/d/..."
+                      value={formUrl}
+                      onChange={(e) => setFormUrl(e.target.value)}
+                      className="text-lg py-6 px-6"
+                    />
+                  </div>
+                  
+                  <Button 
+                    type="submit"
+                    className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-lg py-6 shadow-lg transform hover:scale-[1.02] transition-all duration-200"
+                    disabled={parseFormMutation.isPending}
+                  >
+                    ✨ Transform Form
+                  </Button>
+                </form>
+
+                <div className="mt-6 text-sm text-gray-500">
+                  🛡️ Your form data stays secure - responses go directly to your Google Sheet
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="mt-16">
+            <p className="text-sm text-gray-500 mb-6">Trusted by thousands of users worldwide</p>
+            <div className="flex justify-center items-center space-x-8 opacity-60">
+              <div className="text-2xl">📊</div>
+              <div className="text-2xl">👥</div>
+              <div className="text-2xl">📈</div>
+              <div className="text-2xl">📱</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <LoadingOverlay
+        isOpen={parseFormMutation.isPending}
+        title="Analyzing Form..."
+        message="We're parsing your Google Form and extracting all questions and options."
+      />
+
+      <ErrorModal
+        isOpen={!!error}
+        title="Invalid Form URL"
+        message={error || ""}
+        onClose={() => setError(null)}
+      />
+    </>
+  );
+}

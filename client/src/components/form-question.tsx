@@ -1,0 +1,210 @@
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+import type { Question } from "@shared/schema";
+
+interface FormQuestionProps {
+  question: Question;
+  value: string | string[];
+  onChange: (value: string | string[]) => void;
+  onNext: () => void;
+  onPrevious: () => void;
+  canGoBack: boolean;
+  isLastQuestion: boolean;
+}
+
+export function FormQuestion({
+  question,
+  value,
+  onChange,
+  onNext,
+  onPrevious,
+  canGoBack,
+  isLastQuestion
+}: FormQuestionProps) {
+
+  const handleCheckboxChange = (optionValue: string, checked: boolean) => {
+    const currentValues = Array.isArray(value) ? value : [];
+    if (checked) {
+      onChange([...currentValues, optionValue]);
+    } else {
+      onChange(currentValues.filter(v => v !== optionValue));
+    }
+  };
+
+  const renderInput = () => {
+    switch (question.type) {
+      case 'short_answer':
+        return (
+          <Input
+            type="text"
+            placeholder="Type your answer here..."
+            value={typeof value === 'string' ? value : ''}
+            onChange={(e) => onChange(e.target.value)}
+            className="text-xl py-6 border-0 border-b-2 border-gray-200 focus:border-primary rounded-none bg-transparent"
+          />
+        );
+
+      case 'paragraph':
+        return (
+          <Textarea
+            placeholder="Type your detailed response here..."
+            value={typeof value === 'string' ? value : ''}
+            onChange={(e) => onChange(e.target.value)}
+            rows={6}
+            className="text-lg py-4 border-0 border-b-2 border-gray-200 focus:border-primary rounded-none bg-transparent resize-none"
+          />
+        );
+
+      case 'multiple_choice':
+        return (
+          <RadioGroup
+            value={typeof value === 'string' ? value : ''}
+            onValueChange={onChange}
+            className="space-y-3"
+          >
+            {question.options?.map((option) => (
+              <div key={option.value} className="flex items-center p-4 border-2 border-gray-200 rounded-xl hover:border-primary hover:bg-indigo-50 transition-all cursor-pointer">
+                <RadioGroupItem value={option.value} id={option.value} className="mr-4" />
+                <Label htmlFor={option.value} className="text-lg text-gray-700 cursor-pointer flex-1">
+                  {option.text}
+                </Label>
+              </div>
+            ))}
+          </RadioGroup>
+        );
+
+      case 'checkboxes':
+        const currentValues = Array.isArray(value) ? value : [];
+        return (
+          <div className="space-y-3">
+            {question.options?.map((option) => (
+              <div key={option.value} className="flex items-center p-4 border-2 border-gray-200 rounded-xl hover:border-primary hover:bg-indigo-50 transition-all">
+                <Checkbox
+                  id={option.value}
+                  checked={currentValues.includes(option.value)}
+                  onCheckedChange={(checked) => handleCheckboxChange(option.value, checked as boolean)}
+                  className="mr-4"
+                />
+                <Label htmlFor={option.value} className="text-lg text-gray-700 cursor-pointer flex-1">
+                  {option.text}
+                </Label>
+              </div>
+            ))}
+          </div>
+        );
+
+      case 'dropdown':
+        return (
+          <Select value={typeof value === 'string' ? value : ''} onValueChange={onChange}>
+            <SelectTrigger className="text-lg py-6 border-0 border-b-2 border-gray-200 focus:border-primary rounded-none bg-transparent">
+              <SelectValue placeholder="Choose an option..." />
+            </SelectTrigger>
+            <SelectContent>
+              {question.options?.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.text}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        );
+
+      case 'date':
+        return (
+          <Input
+            type="date"
+            value={typeof value === 'string' ? value : ''}
+            onChange={(e) => onChange(e.target.value)}
+            className="text-xl py-6 border-0 border-b-2 border-gray-200 focus:border-primary rounded-none bg-transparent"
+          />
+        );
+
+      case 'time':
+        return (
+          <Input
+            type="time"
+            value={typeof value === 'string' ? value : ''}
+            onChange={(e) => onChange(e.target.value)}
+            className="text-xl py-6 border-0 border-b-2 border-gray-200 focus:border-primary rounded-none bg-transparent"
+          />
+        );
+
+      default:
+        return (
+          <Input
+            type="text"
+            placeholder="Type your answer here..."
+            value={typeof value === 'string' ? value : ''}
+            onChange={(e) => onChange(e.target.value)}
+            className="text-xl py-6 border-0 border-b-2 border-gray-200 focus:border-primary rounded-none bg-transparent"
+          />
+        );
+    }
+  };
+
+  return (
+    <Card className="shadow-xl border border-gray-200">
+      <CardContent className="p-8 md:p-12">
+        <div className="mb-8">
+          <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4 leading-tight">
+            {question.text}
+          </h2>
+          {question.description && (
+            <p className="text-gray-600 text-lg">
+              {question.description}
+            </p>
+          )}
+        </div>
+
+        <div className="mb-8">
+          {renderInput()}
+        </div>
+
+        <div className="flex items-center justify-between">
+          <div className="text-sm text-gray-500">
+            {question.required ? (
+              <>
+                <span className="text-red-500 mr-1">*</span>
+                Required
+              </>
+            ) : (
+              <>
+                ℹ️ Optional
+              </>
+            )}
+          </div>
+          <div className="flex space-x-3">
+            {canGoBack && (
+              <Button
+                variant="outline"
+                onClick={onPrevious}
+              >
+                Previous
+              </Button>
+            )}
+            <Button
+              className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700"
+              onClick={onNext}
+            >
+              {isLastQuestion ? (
+                <>
+                  Submit ✈️
+                </>
+              ) : (
+                <>
+                  Next →
+                </>
+              )}
+            </Button>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

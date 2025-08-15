@@ -1,0 +1,172 @@
+import { useParams, useLocation } from "wouter";
+import { useState, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { FormQuestion } from "@/components/form-question";
+import { LoadingOverlay } from "@/components/loading-overlay";
+import { ErrorModal } from "@/components/error-modal";
+import { apiRequest } from "@/lib/queryClient";
+import type { Question } from "@shared/schema";
+
+export default function FormDisplay() {
+  const { formId } = useParams();
+  const [, navigate] = useLocation();
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
+  const [error, setError] = useState<string | null>(null);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["/api/forms", formId],
+    enabled: !!formId,
+  });
+
+  const submitMutation = useMutation({
+    mutationFn: async (formAnswers: Record<string, string | string[]>) => {
+      const response = await apiRequest("POST", "/api/submit", {
+        formId,
+        answers: formAnswers
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      navigate("/thank-you");
+    },
+    onError: (error: any) => {
+      setError(error.message || "Failed to submit form. Please try again.");
+    }
+  });
+
+  const questions: Question[] = data?.questions || [];
+  const currentQuestion = questions[currentQuestionIndex];
+  const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+
+  // Keyboard navigation
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        handleNext();
+      } else if (e.key === "Enter" && e.shiftKey) {
+        e.preventDefault();
+        handlePrevious();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [currentQuestionIndex, questions.length, answers]);
+
+  const handleAnswerChange = (fieldName: string, value: string | string[]) => {
+    setAnswers(prev => ({
+      ...prev,
+      [fieldName]: value
+    }));
+  };
+
+  const handleNext = () => {
+    if (currentQuestion?.required && !answers[currentQuestion.fieldName]) {
+      setError("This question is required. Please provide an answer before continuing.");
+      return;
+    }
+
+    if (currentQuestionIndex < questions.length - 1) {
+      setCurrentQuestionIndex(prev => prev + 1);
+    } else {
+      // Submit form
+      submitMutation.mutate(answers);
+    }
+  };
+
+  const handlePrevious = () => {
+    if (currentQuestionIndex > 0) {
+      setCurrentQuestionIndex(prev => prev - 1);
+    }
+  };
+
+  const handleGoBack = () => {
+    navigate(`/customize/${formId}`);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-4 border-primary border-t-transparent mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading form...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!data?.form || questions.length === 0) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50">
+        <div className="text-center">
+          <p className="text-gray-600 mb-4">Form not found or has no questions</p>
+          <Button onClick={() => navigate("/")}>Go Home</Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <section className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50 pt-16">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+          
+          {/* Progress Header */}
+          <div className="mb-8">
+            <div className="flex items-center justify-between mb-4">
+              <button 
+                onClick={handleGoBack}
+                className="text-gray-500 hover:text-gray-700 transition-colors"
+              >
+                ← Back
+              </button>
+              <span className="text-sm text-gray-600">
+                Question {currentQuestionIndex + 1} of {questions.length}
+              </span>
+              <div className="w-8"></div> {/* Spacer for alignment */}
+            </div>
+            <Progress value={progress} className="h-2" />
+          </div>
+
+          {/* Question */}
+          <div className="transform transition-all duration-500 ease-out">
+            <FormQuestion
+              question={currentQuestion}
+              value={answers[currentQuestion.fieldName] || (currentQuestion.type === 'checkboxes' ? [] : '')}
+              onChange={(value) => handleAnswerChange(currentQuestion.fieldName, value)}
+              onNext={handleNext}
+              onPrevious={handlePrevious}
+              canGoBack={currentQuestionIndex > 0}
+              isLastQuestion={currentQuestionIndex === questions.length - 1}
+            />
+          </div>
+
+          {/* Keyboard Shortcuts Hint */}
+          <div className="text-center mt-8">
+            <p className="text-sm text-gray-500">
+              ⌨️ Press <kbd className="px-2 py-1 bg-gray-200 rounded text-xs">Enter</kbd> to continue or{" "}
+              <kbd className="px-2 py-1 bg-gray-200 rounded text-xs">Shift + Enter</kbd> to go back
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <LoadingOverlay
+        isOpen={submitMutation.isPending}
+        title="Submitting Response..."
+        message="We're sending your response to the Google Form."
+      />
+
+      <ErrorModal
+        isOpen={!!error}
+        title="Error"
+        message={error || ""}
+        onClose={() => setError(null)}
+      />
+    </>
+  );
+}
