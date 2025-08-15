@@ -6,6 +6,32 @@ FormFlow is a web application that transforms Google Forms into beautiful, Typef
 
 The application parses Google Forms HTML to extract questions, options, and metadata, then displays them in a modern, mobile-responsive interface with progress tracking and keyboard navigation.
 
+## Recent Changes (August 15, 2025)
+
+### ✅ Fixed Critical Issues
+- **Form Submission**: Fixed Google Forms submission compatibility with proper field name mapping and response handling
+- **Options Extraction**: Enhanced parser to correctly extract options from multiple choice, checkboxes, and linear scale questions
+- **Theme Application**: Implemented dynamic theme system that applies brand colors throughout the entire form experience
+
+### ✅ Enhanced Question Type Support
+Now supports all major Google Forms input types:
+- Short answer and paragraph text inputs
+- Multiple choice with extracted options  
+- Checkboxes with multiple selection
+- Dropdown menus
+- Linear scale (numeric rating)
+- Star rating system
+- File upload interface
+- Date and time inputs
+- Multiple choice grid (basic support)
+- Checkbox grid (basic support)
+
+### ✅ Improved User Experience
+- Desktop keyboard navigation (M to continue, N to go back)
+- Shareable form links with theme persistence
+- Enhanced error handling and validation
+- Mobile-responsive design with smooth animations
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.

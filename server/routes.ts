@@ -110,6 +110,15 @@ async function parseGoogleForm(url: string) {
         }
       }
       
+      // First, try to identify question type from HTML structure
+      const hasRadioElements = $question.find('input[type="radio"], [role="radio"], [role="radiogroup"]').length > 0;
+      const hasCheckboxElements = $question.find('input[type="checkbox"], [role="checkbox"], [role="group"]').length > 0;
+      const hasTextarea = $question.find('textarea').length > 0;
+      const hasSelect = $question.find('select').length > 0;
+      const hasFileInput = $question.find('input[type="file"]').length > 0;
+      const hasDateInput = $question.find('input[type="date"]').length > 0;
+      const hasTimeInput = $question.find('input[type="time"]').length > 0;
+      
       // Extract field name (entry.xxxxx) - try multiple approaches
       let fieldName = '';
       
@@ -148,12 +157,6 @@ async function parseGoogleForm(url: string) {
       // Determine question type and extract options
       let questionType = 'short_answer';
       let options: any[] = [];
-      
-      // First, try to identify question type from HTML structure
-      const hasRadioElements = $question.find('input[type="radio"], [role="radio"], [role="radiogroup"]').length > 0;
-      const hasCheckboxElements = $question.find('input[type="checkbox"], [role="checkbox"], [role="group"]').length > 0;
-      const hasTextarea = $question.find('textarea').length > 0;
-      const hasSelect = $question.find('select').length > 0;
       
       // Universal option extraction strategy - try to find option-like text patterns
       const extractPotentialOptions = () => {
@@ -198,7 +201,7 @@ async function parseGoogleForm(url: string) {
           });
           
           if (potentialOptions.length > 0) {
-            console.log(`Found ${potentialOptions.length} potential options using selector: ${selector}`);
+            // Remove console.log
             break;
           }
         }
@@ -392,13 +395,56 @@ async function parseGoogleForm(url: string) {
           });
         }
       }
+      // Check for file upload
+      else if (hasFileInput || $question.find('[type="file"]').length > 0) {
+        questionType = 'file_upload';
+      }
       // Check for date input
-      else if ($question.find('input[type="date"]').length > 0) {
+      else if (hasDateInput || $question.find('[aria-label*="Date"], .quantumWizTextinputDatePaperinputInput').length > 0) {
         questionType = 'date';
       }
       // Check for time input  
-      else if ($question.find('input[type="time"]').length > 0) {
+      else if (hasTimeInput || $question.find('[aria-label*="Time"], .quantumWizTextinputTimePaperinputInput').length > 0) {
         questionType = 'time';
+      }
+      // Check for rating scale (star rating)
+      else if ($question.find('[role="radiogroup"]').length > 0 && 
+               ($question.text().toLowerCase().includes('rate') || 
+                $question.find('[aria-label*="star"], .quantumWizRatingPaper').length > 0)) {
+        questionType = 'rating';
+        // Extract rating options (usually 1-5 or 1-10)
+        const ratingElements = $question.find('[role="radio"], [data-value]');
+        ratingElements.each((i, element) => {
+          const value = $(element).attr('data-value') || $(element).text().trim();
+          if (/^\d+$/.test(value)) {
+            options.push({
+              value: value,
+              text: value
+            });
+          }
+        });
+      }
+      // Check for multiple choice grid
+      else if ($question.find('.freebirdFormviewerComponentsQuestionGridRowHeader').length > 0 && hasRadioElements) {
+        questionType = 'multiple_choice_grid';
+        // Extract row headers and column options
+        const rows = $question.find('.freebirdFormviewerComponentsQuestionGridRowHeader').map((i, el) => $(el).text().trim()).get();
+        const cols = $question.find('.freebirdFormviewerComponentsQuestionGridColumnHeader').map((i, el) => $(el).text().trim()).get();
+        options = {
+          rows: rows,
+          columns: cols
+        };
+      }
+      // Check for checkbox grid
+      else if ($question.find('.freebirdFormviewerComponentsQuestionGridRowHeader').length > 0 && hasCheckboxElements) {
+        questionType = 'checkbox_grid';
+        // Extract row headers and column options
+        const rows = $question.find('.freebirdFormviewerComponentsQuestionGridRowHeader').map((i, el) => $(el).text().trim()).get();
+        const cols = $question.find('.freebirdFormviewerComponentsQuestionGridColumnHeader').map((i, el) => $(el).text().trim()).get();
+        options = {
+          rows: rows,
+          columns: cols
+        };
       }
       // Fallback: if no specific type detected but we have potential options, make educated guess
       else {

@@ -19,8 +19,10 @@ export const questionTypeSchema = z.enum([
   "checkboxes",
   "dropdown",
   "linear_scale",
+  "rating",
   "multiple_choice_grid",
   "checkbox_grid",
+  "file_upload",
   "date",
   "time",
   "datetime"

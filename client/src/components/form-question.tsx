@@ -163,6 +163,72 @@ export function FormQuestion({
           </div>
         );
 
+      case 'rating':
+        return (
+          <div className="space-y-4">
+            <div className="flex gap-2 justify-center">
+              {question.options?.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => onChange(option.value)}
+                  className={`text-3xl transition-all duration-200 ${
+                    value === option.value
+                      ? 'text-yellow-400 transform scale-125'
+                      : 'text-gray-300 hover:text-yellow-300'
+                  }`}
+                >
+                  ⭐
+                </button>
+              ))}
+            </div>
+            <div className="text-center text-sm text-gray-500">
+              {value ? `${value} star${parseInt(value as string) !== 1 ? 's' : ''}` : 'Tap to rate'}
+            </div>
+          </div>
+        );
+
+      case 'file_upload':
+        return (
+          <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-primary transition-colors">
+            <input
+              type="file"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) {
+                  onChange(file.name);
+                }
+              }}
+              className="hidden"
+              id="file-upload"
+            />
+            <label htmlFor="file-upload" className="cursor-pointer">
+              <div className="text-4xl mb-4">📎</div>
+              <div className="text-lg font-medium text-gray-700 mb-2">
+                Click to upload a file
+              </div>
+              <div className="text-sm text-gray-500">
+                {value ? `Selected: ${value}` : 'No file selected'}
+              </div>
+            </label>
+          </div>
+        );
+
+      case 'multiple_choice_grid':
+      case 'checkbox_grid':
+        // For now, display as a message since grid implementation is complex
+        return (
+          <div className="p-6 bg-yellow-50 border border-yellow-200 rounded-lg">
+            <div className="text-lg font-medium text-yellow-800 mb-2">
+              Grid Question Type
+            </div>
+            <div className="text-yellow-700">
+              This question type ({question.type.replace('_', ' ')}) is not yet fully supported in the Typeform-style interface. 
+              Please visit the original Google Form to answer this question.
+            </div>
+          </div>
+        );
+
       default:
         return (
           <Input
