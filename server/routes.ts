@@ -24,13 +24,16 @@ async function parseGoogleForm(url: string) {
     const html = await response.text();
     const $ = cheerio.load(html);
     
-    // Extract form title
+    // Extract form title - try multiple selectors for modern Google Forms
     const title = $('div[role="heading"]').first().text().trim() || 
-                 $('.freebirdFormviewerViewHeaderTitle').text().trim() || 
+                 $('.freebirdFormviewerViewHeaderTitle').text().trim() ||
+                 $('h1').first().text().trim() ||
+                 $('.Qr7Oae').text().trim() ||
                  'Untitled Form';
     
     // Extract form description
-    const description = $('.freebirdFormviewerViewHeaderDescription').text().trim();
+    const description = $('.freebirdFormviewerViewHeaderDescription').text().trim() ||
+                       $('.M7eMe').text().trim();
     
     // Extract form action URL (for submission)
     let actionUrl = $('form').attr('action');
@@ -44,91 +47,208 @@ async function parseGoogleForm(url: string) {
       }
     }
     
-    // Extract questions
+    // Extract questions using multiple selector strategies
     const questions: any[] = [];
     let questionOrder = 0;
     
-    // Look for question containers
-    $('.freebirdFormviewerViewNumberedItemContainer').each((index, element) => {
+    // Modern Google Forms question containers
+    const questionSelectors = [
+      '.freebirdFormviewerViewNumberedItemContainer',
+      '[data-params]',
+      '.Qr7Oae[role="listitem"]',
+      '.geS5n'
+    ];
+    
+    let $questionContainers = $();
+    for (const selector of questionSelectors) {
+      const containers = $(selector);
+      if (containers.length > 0) {
+        $questionContainers = containers;
+        break;
+      }
+    }
+    
+    $questionContainers.each((index, element) => {
       const $question = $(element);
       
-      // Extract question text
-      const questionText = $question.find('.freebirdFormviewerComponentsQuestionBaseTitle').text().trim();
+      // Extract question text using multiple selectors
+      const questionTextSelectors = [
+        '.freebirdFormviewerComponentsQuestionBaseTitle',
+        '.M7eMe',
+        '.Qr7Oae[role="heading"]',
+        '.geS5n .M7eMe',
+        'span[jsname="YS01Ce"]'
+      ];
+      
+      let questionText = '';
+      for (const selector of questionTextSelectors) {
+        const text = $question.find(selector).first().text().trim();
+        if (text) {
+          questionText = text;
+          break;
+        }
+      }
+      
       if (!questionText) return;
       
       // Extract question description
-      const questionDescription = $question.find('.freebirdFormviewerComponentsQuestionBaseDescription').text().trim();
+      const questionDescription = $question.find('.freebirdFormviewerComponentsQuestionBaseDescription, .edhGSc').text().trim();
       
-      // Check if required
-      const isRequired = $question.find('.freebirdFormviewerComponentsQuestionBaseRequiredAsterisk').length > 0;
+      // Check if required using multiple selectors
+      const requiredSelectors = [
+        '.freebirdFormviewerComponentsQuestionBaseRequiredAsterisk',
+        '.vnumgf',
+        '[aria-required="true"]'
+      ];
+      let isRequired = false;
+      for (const selector of requiredSelectors) {
+        if ($question.find(selector).length > 0) {
+          isRequired = true;
+          break;
+        }
+      }
       
       // Extract field name (entry.xxxxx)
       let fieldName = '';
-      const nameAttr = $question.find('input, select, textarea').first().attr('name');
-      if (nameAttr) {
-        fieldName = nameAttr;
+      const inputElement = $question.find('input, select, textarea').first();
+      if (inputElement.length > 0) {
+        fieldName = inputElement.attr('name') || inputElement.attr('data-name') || '';
+      }
+      
+      // If no fieldName found, try to extract from data attributes
+      if (!fieldName) {
+        const dataParams = $question.attr('data-params');
+        if (dataParams) {
+          const match = dataParams.match(/entry\.(\d+)/);
+          if (match) {
+            fieldName = `entry.${match[1]}`;
+          }
+        }
       }
       
       // Determine question type and extract options
       let questionType = 'short_answer';
       let options: any[] = [];
       
-      // Check for different question types
+      // Check for textarea (paragraph)
       if ($question.find('textarea').length > 0) {
         questionType = 'paragraph';
-      } else if ($question.find('input[type="radio"]').length > 0) {
+      }
+      // Check for radio buttons (multiple choice)
+      else if ($question.find('input[type="radio"]').length > 0 || $question.find('[role="radio"]').length > 0) {
         questionType = 'multiple_choice';
-        $question.find('input[type="radio"]').each((i, radio) => {
-          const optionText = $(radio).parent().find('.freebirdFormviewerComponentsQuestionRadioLabel').text().trim();
+        const radioElements = $question.find('input[type="radio"], [role="radio"]');
+        radioElements.each((i, radio) => {
+          const $radio = $(radio);
+          let optionText = '';
+          
+          // Try multiple ways to get option text
+          if ($radio.is('input')) {
+            optionText = $radio.closest('label').text().trim() ||
+                        $radio.parent().text().trim() ||
+                        $radio.siblings().text().trim();
+          } else {
+            optionText = $radio.text().trim() || $radio.find('span').text().trim();
+          }
+          
           if (optionText) {
             options.push({
-              value: $(radio).attr('value') || optionText,
+              value: $radio.attr('value') || $radio.attr('data-value') || optionText,
               text: optionText
             });
           }
         });
-      } else if ($question.find('input[type="checkbox"]').length > 0) {
+      }
+      // Check for checkboxes
+      else if ($question.find('input[type="checkbox"]').length > 0 || $question.find('[role="checkbox"]').length > 0) {
         questionType = 'checkboxes';
-        $question.find('input[type="checkbox"]').each((i, checkbox) => {
-          const optionText = $(checkbox).parent().find('.freebirdFormviewerComponentsQuestionCheckboxLabel').text().trim();
+        const checkboxElements = $question.find('input[type="checkbox"], [role="checkbox"]');
+        checkboxElements.each((i, checkbox) => {
+          const $checkbox = $(checkbox);
+          let optionText = '';
+          
+          if ($checkbox.is('input')) {
+            optionText = $checkbox.closest('label').text().trim() ||
+                        $checkbox.parent().text().trim() ||
+                        $checkbox.siblings().text().trim();
+          } else {
+            optionText = $checkbox.text().trim() || $checkbox.find('span').text().trim();
+          }
+          
           if (optionText) {
             options.push({
-              value: $(checkbox).attr('value') || optionText,
+              value: $checkbox.attr('value') || $checkbox.attr('data-value') || optionText,
               text: optionText
             });
           }
         });
-      } else if ($question.find('select').length > 0) {
+      }
+      // Check for dropdown/select
+      else if ($question.find('select').length > 0) {
         questionType = 'dropdown';
         $question.find('select option').each((i, option) => {
           const optionText = $(option).text().trim();
           const optionValue = $(option).attr('value');
-          if (optionText && optionValue) {
+          if (optionText && optionValue && optionValue !== '') {
             options.push({
               value: optionValue,
               text: optionText
             });
           }
         });
-      } else if ($question.find('input[type="date"]').length > 0) {
+      }
+      // Check for linear scale (star rating)
+      else if ($question.find('[role="radiogroup"]').length > 0 && $question.find('[data-value]').length > 1) {
+        questionType = 'linear_scale';
+        const scaleElements = $question.find('[data-value]');
+        scaleElements.each((i, element) => {
+          const value = $(element).attr('data-value');
+          if (value) {
+            options.push({
+              value: value,
+              text: value
+            });
+          }
+        });
+      }
+      // Check for date input
+      else if ($question.find('input[type="date"]').length > 0) {
         questionType = 'date';
-      } else if ($question.find('input[type="time"]').length > 0) {
+      }
+      // Check for time input  
+      else if ($question.find('input[type="time"]').length > 0) {
         questionType = 'time';
       }
       
-      if (fieldName) {
-        questions.push({
-          text: questionText,
-          description: questionDescription || undefined,
-          type: questionType,
-          required: isRequired,
-          options: options.length > 0 ? options : undefined,
-          fieldName,
-          order: questionOrder++
-        });
+      // Generate fallback fieldName if still empty
+      if (!fieldName) {
+        fieldName = `entry.${Date.now()}_${questionOrder}`;
       }
+      
+      questions.push({
+        text: questionText,
+        description: questionDescription || undefined,
+        type: questionType,
+        required: isRequired,
+        options: options.length > 0 ? options : undefined,
+        fieldName,
+        order: questionOrder++
+      });
     });
     
+    // Debug logging
+    console.log('Parsed form data:');
+    console.log('- Title:', title);
+    console.log('- Description:', description);
+    console.log('- Action URL:', actionUrl);
+    console.log('- Total questions found:', questions.length);
+    console.log('- Questions:', questions.map(q => ({
+      text: q.text,
+      type: q.type,
+      fieldName: q.fieldName,
+      optionsCount: q.options?.length || 0
+    })));
+
     return {
       title,
       description: description || undefined,
