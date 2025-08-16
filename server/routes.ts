@@ -816,6 +816,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: 'Failed to update theme' });
     }
   });
+
+  // Update form customization (theme + intro page)
+  app.patch('/api/forms/:id/customize', async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { theme, introPage } = req.body;
+      
+      const form = await storage.getForm(id);
+      if (!form) {
+        return res.status(404).json({ message: 'Form not found' });
+      }
+
+      // Update theme if provided
+      if (theme) {
+        const updatedForm = await storage.updateFormTheme(id, theme);
+        if (updatedForm) {
+          // Update intro page if provided
+          if (introPage !== undefined) {
+            updatedForm.introPage = introPage;
+            await storage.updateForm(id, updatedForm);
+          }
+          return res.json(updatedForm);
+        }
+      } else if (introPage !== undefined) {
+        // Only update intro page
+        form.introPage = introPage;
+        const updatedForm = await storage.updateForm(id, form);
+        return res.json(updatedForm);
+      }
+      
+      res.status(400).json({ message: 'No updates provided' });
+    } catch (error) {
+      console.error('Update customize error:', error);
+      res.status(500).json({ message: 'Failed to update form' });
+    }
+  });
   
   // Submit form response endpoint
   app.post('/api/submit', async (req, res) => {

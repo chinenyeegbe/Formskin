@@ -8,6 +8,12 @@ export const formSchema = z.object({
   actionUrl: z.string(), // Google Form submission endpoint
   totalQuestions: z.number(),
   theme: z.string().default("indigo"),
+  introPage: z.object({
+    enabled: z.boolean().default(false),
+    title: z.string().optional(),
+    description: z.string().optional(),
+    buttonText: z.string().default("Start Form"),
+  }).optional(),
   createdAt: z.date().default(() => new Date()),
 });
 

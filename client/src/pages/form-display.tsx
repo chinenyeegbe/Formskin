@@ -13,6 +13,7 @@ import type { Question, Form } from "@shared/schema";
 export default function FormDisplay() {
   const { formId } = useParams();
   const [, navigate] = useLocation();
+  const [showIntroPage, setShowIntroPage] = useState(true);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +48,9 @@ export default function FormDisplay() {
   const questions: Question[] = data?.questions || [];
   const currentQuestion = questions[currentQuestionIndex];
   const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+
+  // Check if introduction page should be shown
+  const shouldShowIntroPage = form?.introPage?.enabled && showIntroPage;
 
   // Apply theme with priority: URL parameter > form stored theme
   useEffect(() => {
@@ -110,6 +114,41 @@ export default function FormDisplay() {
           <Button onClick={() => navigate("/")}>Go Home</Button>
         </div>
       </div>
+    );
+  }
+
+  // Introduction page component
+  if (shouldShowIntroPage) {
+    return (
+      <section className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50">
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 w-full text-center">
+          <div className="bg-white rounded-2xl shadow-xl p-8 md:p-12 border border-gray-100">
+            <div className="mb-8">
+              <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-6">
+                {form.introPage?.title || form.title}
+              </h1>
+              {(form.introPage?.description || form.description) && (
+                <p className="text-lg text-gray-600 leading-relaxed max-w-xl mx-auto">
+                  {form.introPage?.description || form.description}
+                </p>
+              )}
+            </div>
+            
+            <div className="space-y-4">
+              <Button
+                onClick={() => setShowIntroPage(false)}
+                className="w-full md:w-auto px-8 py-3 text-lg bg-primary hover:bg-primary-dark transition-colors"
+              >
+                {form.introPage?.buttonText || "Start Form"}
+              </Button>
+              
+              <div className="text-sm text-gray-500">
+                {questions.length} {questions.length === 1 ? 'question' : 'questions'} • Takes about {Math.ceil(questions.length * 0.5)} min{questions.length > 2 ? 's' : ''}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     );
   }
 

@@ -4,6 +4,10 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { apiRequest } from "@/lib/queryClient";
 import { themeColors } from "@/lib/theme-colors";
 import { useTheme } from "@/lib/theme-context";
@@ -18,6 +22,12 @@ export default function FormCustomization() {
   const themeParam = urlParams.get('theme');
   const [selectedTheme, setSelectedTheme] = useState(themeParam || "indigo");
   const { applyTheme } = useTheme();
+  
+  // Introduction page settings
+  const [introEnabled, setIntroEnabled] = useState(false);
+  const [introTitle, setIntroTitle] = useState("");
+  const [introDescription, setIntroDescription] = useState("");
+  const [introButtonText, setIntroButtonText] = useState("Start Form");
 
   const { data, isLoading } = useQuery({
     queryKey: ["/api/forms", formId],
@@ -33,9 +43,9 @@ export default function FormCustomization() {
     }
   }, [themeParam, selectedTheme, applyTheme]);
 
-  const updateThemeMutation = useMutation({
-    mutationFn: async (theme: string) => {
-      const response = await apiRequest("PATCH", `/api/forms/${formId}/theme`, { theme });
+  const updateFormMutation = useMutation({
+    mutationFn: async (updates: { theme: string; introPage?: any }) => {
+      const response = await apiRequest("PATCH", `/api/forms/${formId}/customize`, updates);
       return response.json();
     },
     onSuccess: () => {
@@ -49,7 +59,17 @@ export default function FormCustomization() {
   };
 
   const handleStartForm = () => {
-    updateThemeMutation.mutate(selectedTheme);
+    const introPage = introEnabled ? {
+      enabled: true,
+      title: introTitle || undefined,
+      description: introDescription || undefined,
+      buttonText: introButtonText || "Start Form"
+    } : { enabled: false };
+
+    updateFormMutation.mutate({
+      theme: selectedTheme,
+      introPage
+    });
   };
 
   const handleGoBack = () => {
@@ -118,6 +138,64 @@ export default function FormCustomization() {
               </div>
             </div>
 
+            {/* Introduction Page Settings */}
+            <div className="mb-8 p-6 bg-gray-50 rounded-xl">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h4 className="text-lg font-semibold text-gray-900">Introduction Page</h4>
+                  <p className="text-sm text-gray-600">Add a welcome screen before your form questions</p>
+                </div>
+                <Switch
+                  checked={introEnabled}
+                  onCheckedChange={setIntroEnabled}
+                />
+              </div>
+              
+              {introEnabled && (
+                <div className="space-y-4 mt-4">
+                  <div>
+                    <Label htmlFor="intro-title" className="text-sm font-medium text-gray-700">
+                      Title (leave empty to use form title)
+                    </Label>
+                    <Input
+                      id="intro-title"
+                      value={introTitle}
+                      onChange={(e) => setIntroTitle(e.target.value)}
+                      placeholder="Welcome to our form"
+                      className="mt-1"
+                    />
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="intro-description" className="text-sm font-medium text-gray-700">
+                      Description (leave empty to use form description)
+                    </Label>
+                    <Textarea
+                      id="intro-description"
+                      value={introDescription}
+                      onChange={(e) => setIntroDescription(e.target.value)}
+                      placeholder="Tell respondents what to expect..."
+                      className="mt-1"
+                      rows={3}
+                    />
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="intro-button" className="text-sm font-medium text-gray-700">
+                      Button Text
+                    </Label>
+                    <Input
+                      id="intro-button"
+                      value={introButtonText}
+                      onChange={(e) => setIntroButtonText(e.target.value)}
+                      placeholder="Start Form"
+                      className="mt-1"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
             {/* Color Theme Selection */}
             <div className="mb-8">
               <h4 className="text-lg font-semibold text-gray-900 mb-4">Choose Your Brand Color</h4>
@@ -151,7 +229,7 @@ export default function FormCustomization() {
               <Button
                 className="flex-1"
                 onClick={handleStartForm}
-                disabled={updateThemeMutation.isPending}
+                disabled={updateFormMutation.isPending}
               >
                 Start Form →
               </Button>

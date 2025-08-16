@@ -5,6 +5,7 @@ export interface IStorage {
   // Form operations
   createForm(form: InsertForm): Promise<Form>;
   getForm(id: string): Promise<Form | undefined>;
+  updateForm(id: string, form: Form): Promise<Form | undefined>;
   updateFormTheme(id: string, theme: string): Promise<Form | undefined>;
   
   // Question operations
@@ -40,6 +41,13 @@ export class MemStorage implements IStorage {
 
   async getForm(id: string): Promise<Form | undefined> {
     return this.forms.get(id);
+  }
+
+  async updateForm(id: string, updatedForm: Form): Promise<Form | undefined> {
+    if (!this.forms.has(id)) return undefined;
+    
+    this.forms.set(id, updatedForm);
+    return updatedForm;
   }
 
   async updateFormTheme(id: string, theme: string): Promise<Form | undefined> {
