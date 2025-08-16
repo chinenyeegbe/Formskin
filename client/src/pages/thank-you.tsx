@@ -34,8 +34,8 @@ export default function ThankYou() {
   const currentDateTime = new Date().toLocaleString();
 
   return (
-    <section className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 via-white to-emerald-50 pt-16">
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+    <section className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 via-white to-emerald-50 pt-16 pb-16">
+      <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 text-center mb-12">
         <div className="mb-8">
           <div className="w-20 h-20 bg-gradient-to-r from-green-500 to-emerald-500 rounded-full flex items-center justify-center mx-auto mb-6 animate-bounce">
             <div className="text-white text-2xl">✓</div>
