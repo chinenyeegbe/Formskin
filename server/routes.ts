@@ -1012,6 +1012,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update form customization endpoint
+  app.patch('/api/forms/:formId/customize', async (req, res) => {
+    try {
+      const { formId } = req.params;
+      const updates = req.body; // Contains theme, introPage, customSlug
+      
+      const form = await storage.getForm(formId);
+      if (!form) {
+        return res.status(404).json({ message: 'Form not found' });
+      }
+      
+      // Update form with new customizations
+      const updatedForm = await storage.updateForm(formId, updates);
+      
+      res.json({ form: updatedForm });
+    } catch (error) {
+      console.error('Update form customization error:', error);
+      res.status(500).json({ message: 'Failed to update form customization' });
+    }
+  });
+
+  // Deploy form endpoint
+  app.post('/api/forms/:formId/deploy', async (req, res) => {
+    try {
+      const { formId } = req.params;
+      const { customSlug } = req.body;
+      
+      const form = await storage.getForm(formId);
+      if (!form) {
+        return res.status(404).json({ message: 'Form not found' });
+      }
+      
+      // Update form status to deployed
+      const updatedForm = await storage.updateForm(formId, { 
+        status: 'deployed' as const,
+        customSlug: customSlug || undefined
+      });
+      
+      res.json({ form: updatedForm, message: 'Form deployed successfully' });
+    } catch (error) {
+      console.error('Deploy form error:', error);
+      res.status(500).json({ message: 'Failed to deploy form' });
+    }
+  });
+
+  // Get form by custom slug endpoint
+  app.get('/api/forms/slug/:slug', async (req, res) => {
+    try {
+      const { slug } = req.params;
+      
+      // Find form by custom slug
+      const forms = await storage.getForms();
+      const form = forms.find(f => f.customSlug === slug && f.status === 'deployed');
+      
+      if (!form) {
+        return res.status(404).json({ message: 'Form not found' });
+      }
+      
+      const questions = await storage.getQuestionsByFormId(form.id);
+      
+      res.json({ form, questions });
+    } catch (error) {
+      console.error('Get form by slug error:', error);
+      res.status(500).json({ message: 'Failed to get form' });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

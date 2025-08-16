@@ -8,6 +8,8 @@ export const formSchema = z.object({
   actionUrl: z.string(), // Google Form submission endpoint
   totalQuestions: z.number(),
   theme: z.string().default("indigo"),
+  status: z.enum(["preview", "deployed"]).default("preview"),
+  customSlug: z.string().optional(), // Custom URL slug for sharing
   introPage: z.object({
     enabled: z.boolean().default(false),
     title: z.string().optional(),
@@ -89,4 +91,20 @@ export const submitFormRequestSchema = z.object({
 export const updateFormThemeRequestSchema = z.object({
   formId: z.string(),
   theme: z.string(),
+});
+
+export const deployFormRequestSchema = z.object({
+  formId: z.string(),
+  customSlug: z.string().optional(),
+});
+
+export const updateFormCustomizationSchema = z.object({
+  theme: z.string(),
+  introPage: z.object({
+    enabled: z.boolean(),
+    title: z.string().optional(),
+    description: z.string().optional(),
+    buttonText: z.string().default("Start Form"),
+  }).optional(),
+  customSlug: z.string().optional(),
 });

@@ -24,6 +24,7 @@ function Router() {
           <Route path="/" component={Home} />
           <Route path="/customize/:formId" component={FormCustomization} />
           <Route path="/form/:formId" component={FormDisplay} />
+          <Route path="/f/:slug" component={FormDisplay} />
           <Route path="/thank-you" component={ThankYou} />
           <Route path="/privacy" component={Privacy} />
           <Route path="/terms" component={Terms} />

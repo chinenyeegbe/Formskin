@@ -11,7 +11,7 @@ import { useTheme } from "@/lib/theme-context";
 import type { Question, Form } from "@shared/schema";
 
 export default function FormDisplay() {
-  const { formId } = useParams();
+  const { formId, slug } = useParams();
   const [, navigate] = useLocation();
   const [showIntroPage, setShowIntroPage] = useState(true);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -19,20 +19,25 @@ export default function FormDisplay() {
   const [error, setError] = useState<string | null>(null);
   const { applyTheme } = useTheme();
 
-  // Extract theme from URL parameters
+  // Extract theme and mode from URL parameters
   const urlParams = new URLSearchParams(window.location.search);
   const themeParam = urlParams.get('theme');
   const isEmbedMode = urlParams.get('embed') === 'true';
+  const mode = urlParams.get('mode'); // 'preview' or null for deployed
+
+  // Determine if we're using a custom slug or form ID
+  const isCustomSlug = !!slug;
+  const identifier = slug || formId;
 
   const { data, isLoading } = useQuery({
-    queryKey: ["/api/forms", formId],
-    enabled: !!formId,
+    queryKey: isCustomSlug ? ["/api/forms/slug", slug] : ["/api/forms", formId],
+    enabled: !!identifier,
   });
 
   const submitMutation = useMutation({
     mutationFn: async (formAnswers: Record<string, string | string[]>) => {
       const response = await apiRequest("POST", "/api/submit", {
-        formId,
+        formId: data?.form?.id || formId,
         answers: formAnswers
       });
       return response.json();
@@ -42,7 +47,7 @@ export default function FormDisplay() {
         // Send message to parent window for embed
         window.parent.postMessage({
           type: 'formflow-submitted',
-          formId,
+          formId: data?.form?.id || formId,
           success: true
         }, '*');
         
