@@ -266,32 +266,33 @@ async function parseGoogleForm(url: string) {
         return potentialOptions;
       };
 
-      // Check for date input FIRST - Look for date patterns in question text and form structure
+      // Check for time input FIRST - Higher priority than date for "end time", "start time" patterns
       const questionTextLower = questionText.toLowerCase();
-      const isDateQuestion = questionTextLower.includes('date') || 
-                            questionTextLower.includes('when') ||
-                            questionTextLower.includes('day') ||
-                            questionTextLower.includes('month') ||
-                            questionTextLower.includes('year') ||
-                            questionTextLower.match(/\b(birth|born|start|end|deadline|due)\b/);
+      const isTimeQuestion = questionTextLower.includes('time') || 
+                             questionTextLower.includes('hour') ||
+                             questionTextLower.includes('minute') ||
+                             questionTextLower.match(/\b(end|start)\s+time\b/) ||
+                             questionTextLower.match(/\b(appointment|meeting|schedule)\s+time\b/) ||
+                             ($question.text().toLowerCase().includes('time') && $question.find('[role="radiogroup"]').length > 0 && 
+                              $question.text().match(/\b(AM|PM|am|pm)\b/));
       
-      const hasDateInputElements = $question.find('[type="date"], [aria-label*="Date"], .quantumWizTextinputDatePaperinputInput, [placeholder*="date"], [placeholder*="dd/mm/yyyy"], [placeholder*="mm/dd/yyyy"]').length > 0;
+      const hasTimeInputElements = $question.find('[type="time"], [aria-label*="Time"], .quantumWizTextinputTimePaperinputInput, [placeholder*="time"]').length > 0;
       
-      if (hasDateInput || hasDateInputElements || isDateQuestion) {
-        questionType = 'date';
-        console.log(`Detected date question: "${questionText}" - dateInput: ${hasDateInput}, elements: ${hasDateInputElements}, textPattern: ${isDateQuestion}`);
-      }
-      // Check for time input - Enhanced detection with text patterns
-      else if (hasTimeInput || $question.find('[type="time"], [aria-label*="Time"], .quantumWizTextinputTimePaperinputInput, [placeholder*="time"]').length > 0 ||
-               questionTextLower.includes('time') || 
-               questionTextLower.includes('hour') ||
-               questionTextLower.includes('minute') ||
-               questionTextLower.match(/\b(start|end|begin|finish|appointment|meeting|schedule)\s+(time)\b/) ||
-               questionTextLower.match(/\b(end|start)\s+time\b/) ||
-               ($question.text().toLowerCase().includes('time') && $question.find('[role="radiogroup"]').length > 0 && 
-                $question.text().match(/\b(AM|PM|am|pm)\b/))) {
+      if (hasTimeInput || hasTimeInputElements || isTimeQuestion) {
         questionType = 'time';
-        console.log(`Detected time question: "${questionText}" - timeInput: ${hasTimeInput}, textPattern: ${questionTextLower.includes('time')}`);
+        console.log(`Detected time question: "${questionText}" - timeInput: ${hasTimeInput}, elements: ${hasTimeInputElements}, textPattern: ${isTimeQuestion}`);
+      }
+      // Check for date input AFTER time - Look for date patterns in question text and form structure
+      else if (hasDateInput || $question.find('[type="date"], [aria-label*="Date"], .quantumWizTextinputDatePaperinputInput, [placeholder*="date"], [placeholder*="dd/mm/yyyy"], [placeholder*="mm/dd/yyyy"]').length > 0 ||
+               questionTextLower.includes('date') || 
+               questionTextLower.includes('when') ||
+               questionTextLower.includes('day') ||
+               questionTextLower.includes('month') ||
+               questionTextLower.includes('year') ||
+               questionTextLower.match(/\b(birth|born|deadline|due)\b/) ||
+               (questionTextLower.includes('start') && !questionTextLower.includes('time'))) {
+        questionType = 'date';
+        console.log(`Detected date question: "${questionText}" - dateInput: ${hasDateInput}, textPattern: contains date keywords`);
       }
       // Check for textarea (paragraph)
       else if (hasTextarea) {
