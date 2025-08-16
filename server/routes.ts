@@ -286,7 +286,8 @@ async function parseGoogleForm(url: string) {
                questionTextLower.includes('time') || 
                questionTextLower.includes('hour') ||
                questionTextLower.includes('minute') ||
-               questionTextLower.match(/\b(start|end|begin|finish|appointment|meeting|schedule)\s+(time|at)\b/) ||
+               questionTextLower.match(/\b(start|end|begin|finish|appointment|meeting|schedule)\s+(time)\b/) ||
+               questionTextLower.match(/\b(end|start)\s+time\b/) ||
                ($question.text().toLowerCase().includes('time') && $question.find('[role="radiogroup"]').length > 0 && 
                 $question.text().match(/\b(AM|PM|am|pm)\b/))) {
         questionType = 'time';
@@ -646,7 +647,7 @@ async function parseGoogleForm(url: string) {
       type: q.type,
       fieldName: q.fieldName,
       optionsCount: q.options?.length || 0,
-      options: q.options?.slice(0, 3).map(opt => opt.text) // Show first 3 options for debugging
+      options: q.options?.slice(0, 3).map((opt: any) => opt.text) // Show first 3 options for debugging
     })));
 
     return {

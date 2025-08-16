@@ -59,25 +59,6 @@ export default function FormDisplay() {
     }
   }, [themeParam, form?.theme, applyTheme]);
 
-  // Keyboard navigation (desktop only)
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Only enable on desktop (screen width > 768px)
-      if (window.innerWidth <= 768) return;
-      
-      if (e.key === "m" || e.key === "M") {
-        e.preventDefault();
-        handleNext();
-      } else if (e.key === "n" || e.key === "N") {
-        e.preventDefault();
-        handlePrevious();
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [currentQuestionIndex, questions.length, answers]);
-
   const handleAnswerChange = (fieldName: string, value: string | string[]) => {
     setAnswers(prev => ({
       ...prev,

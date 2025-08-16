@@ -21,6 +21,7 @@ The application parses Google Forms HTML to extract questions, options, and meta
 - **Time Input Detection**: Enhanced parser to prioritize time question detection using text patterns and AM/PM indicators
 - **Enhanced Time Picker UI**: Improved time input styling with 12-hour format display and time selection widget
 - **Enhanced Landing Page**: Added comprehensive Features and How It Works sections with professional design and clear value propositions
+- **UI Improvements**: Removed keyboard shortcuts (M/N keys) and added more whitespace for better visual hierarchy
 - **Field Name Extraction**: Implemented 6 different methods to extract correct entry field names from Google Forms
 
 ### ✅ Enhanced Question Type Support
