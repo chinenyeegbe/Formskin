@@ -181,7 +181,7 @@ export default function FormDisplay() {
             </button>
             <button
               onClick={handleNext}
-              className="flex items-center gap-2 px-4 py-2 text-sm text-gray-600 hover:text-gray-800 transition-colors"
+              className="flex items-center gap-2 px-4 py-2 text-sm text-primary hover:text-primary-dark transition-colors font-medium"
             >
               {currentQuestionIndex === questions.length - 1 ? 'Submit' : 'Continue'}
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
