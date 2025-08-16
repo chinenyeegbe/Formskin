@@ -120,6 +120,177 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Features Section */}
+      <section className="py-20 bg-gray-50">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-bold text-gray-900 mb-4">
+              Why Choose FormFlow?
+            </h2>
+            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
+              Transform your boring Google Forms into engaging, modern experiences that users love to complete.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div className="bg-white p-8 rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
+              <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-6">
+                <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 mb-3">Lightning Fast Setup</h3>
+              <p className="text-gray-600">
+                Simply paste your Google Form link and customize your theme. Your beautiful form is ready in seconds.
+              </p>
+            </div>
+
+            <div className="bg-white p-8 rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
+              <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-6">
+                <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 mb-3">Mobile Optimized</h3>
+              <p className="text-gray-600">
+                Beautiful, responsive design that works perfectly on all devices. Your forms look great everywhere.
+              </p>
+            </div>
+
+            <div className="bg-white p-8 rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
+              <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-6">
+                <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                </svg>
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 mb-3">User-Friendly</h3>
+              <p className="text-gray-600">
+                One question at a time with smooth transitions keeps users engaged and reduces form abandonment.
+              </p>
+            </div>
+
+            <div className="bg-white p-8 rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
+              <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-6">
+                <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zM21 5a2 2 0 00-2-2h-4a2 2 0 00-2 2v12a4 4 0 004 4h4a2 2 0 002-2V5z" />
+                </svg>
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 mb-3">Brand Customization</h3>
+              <p className="text-gray-600">
+                Choose from multiple color themes to match your brand. Create a cohesive experience for your users.
+              </p>
+            </div>
+
+            <div className="bg-white p-8 rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
+              <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-6">
+                <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                </svg>
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 mb-3">Seamless Integration</h3>
+              <p className="text-gray-600">
+                Responses go directly to your Google Sheet. No data migration needed - everything works with your existing workflow.
+              </p>
+            </div>
+
+            <div className="bg-white p-8 rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
+              <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-6">
+                <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                </svg>
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 mb-3">Higher Completion Rates</h3>
+              <p className="text-gray-600">
+                Studies show that single-question forms have 86% higher completion rates than traditional multi-question pages.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* How It Works Section */}
+      <section className="py-20 bg-white">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-bold text-gray-900 mb-4">
+              How It Works
+            </h2>
+            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
+              Transform your Google Forms in three simple steps. No technical knowledge required.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8 lg:gap-12">
+            <div className="text-center">
+              <div className="relative mb-8">
+                <div className="w-20 h-20 bg-primary rounded-full flex items-center justify-center mx-auto mb-4 text-white text-2xl font-bold">
+                  1
+                </div>
+                <div className="absolute top-10 left-1/2 w-full h-0.5 bg-gray-200 transform -translate-y-1/2 hidden md:block md:left-full md:w-12 lg:w-24"></div>
+              </div>
+              <h3 className="text-2xl font-semibold text-gray-900 mb-4">Paste Your Form URL</h3>
+              <p className="text-gray-600 text-lg">
+                Copy the shareable link from your Google Form and paste it into FormFlow. We'll automatically detect all your questions and options.
+              </p>
+            </div>
+
+            <div className="text-center">
+              <div className="relative mb-8">
+                <div className="w-20 h-20 bg-primary rounded-full flex items-center justify-center mx-auto mb-4 text-white text-2xl font-bold">
+                  2
+                </div>
+                <div className="absolute top-10 left-1/2 w-full h-0.5 bg-gray-200 transform -translate-y-1/2 hidden md:block md:left-full md:w-12 lg:w-24"></div>
+              </div>
+              <h3 className="text-2xl font-semibold text-gray-900 mb-4">Customize Your Theme</h3>
+              <p className="text-gray-600 text-lg">
+                Choose from beautiful color themes to match your brand. Preview your form and make adjustments until it's perfect.
+              </p>
+            </div>
+
+            <div className="text-center">
+              <div className="relative mb-8">
+                <div className="w-20 h-20 bg-primary rounded-full flex items-center justify-center mx-auto mb-4 text-white text-2xl font-bold">
+                  3
+                </div>
+              </div>
+              <h3 className="text-2xl font-semibold text-gray-900 mb-4">Share & Collect Responses</h3>
+              <p className="text-gray-600 text-lg">
+                Share your beautiful FormFlow link with users. All responses are automatically saved to your Google Sheet in real-time.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-16 bg-gray-50 rounded-2xl p-8 lg:p-12">
+            <div className="grid lg:grid-cols-2 gap-8 items-center">
+              <div>
+                <h3 className="text-3xl font-bold text-gray-900 mb-6">
+                  Ready to Transform Your Forms?
+                </h3>
+                <p className="text-lg text-gray-600 mb-8">
+                  Join thousands of users who have improved their form completion rates with FormFlow. 
+                  Start creating beautiful, engaging forms in minutes.
+                </p>
+                <div className="flex flex-col sm:flex-row gap-4">
+                  <button className="bg-primary text-white px-8 py-4 rounded-lg font-semibold hover:bg-primary-dark transition-colors">
+                    Get Started Free
+                  </button>
+                  <button className="border-2 border-gray-300 text-gray-700 px-8 py-4 rounded-lg font-semibold hover:border-gray-400 transition-colors">
+                    View Demo
+                  </button>
+                </div>
+              </div>
+              <div className="lg:text-center">
+                <div className="inline-block bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                  <div className="text-4xl mb-4">🚀</div>
+                  <div className="text-lg font-semibold text-gray-900 mb-2">86% Higher</div>
+                  <div className="text-gray-600">Completion Rate</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <LoadingOverlay
         isOpen={parseFormMutation.isPending}
         title="Analyzing Form..."
