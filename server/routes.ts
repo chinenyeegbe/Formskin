@@ -686,9 +686,22 @@ async function parseGoogleForm(url: string) {
         }
       }
       
-      // Generate fallback fieldName if still empty
+      // Generate fallback fieldName if still empty - but log this issue
       if (!fieldName) {
+        console.warn(`No field name found for question: "${questionText}". This may cause submission issues.`);
         fieldName = `entry.${Date.now()}_${questionOrder}`;
+      }
+      
+      // For timestamp-based fallback field names, try to find the actual entry ID
+      if (fieldName.includes('_')) {
+        // Try harder to find actual entry field names by examining the HTML more thoroughly
+        const questionHtml = $question.html() || '';
+        const entryMatches = questionHtml.match(/entry\.(\d+)/g);
+        if (entryMatches && entryMatches.length > 0) {
+          // Use the first entry ID we find
+          fieldName = entryMatches[0];
+          console.log(`Found actual entry ID in HTML: ${fieldName} for question: "${questionText}"`);
+        }
       }
       
       questions.push({
@@ -883,9 +896,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Submit to Google Forms
       const formData = new URLSearchParams();
       
-      console.log('Processing answers for Google Forms submission:');
-      console.log('Answers received:', answers);
-      console.log('Questions mapping:', questions.map(q => ({ text: q.text, fieldName: q.fieldName, type: q.type })));
+      console.log('=== GOOGLE FORMS SUBMISSION DEBUG ===');
+      console.log('Form action URL:', form.actionUrl);
+      console.log('Answers received:', JSON.stringify(answers, null, 2));
+      console.log('Questions mapping:');
+      questions.forEach(q => {
+        console.log(`  - "${q.text}": ${q.fieldName} (${q.type})`);
+      });
       
       Object.entries(answers).forEach(([fieldName, value]) => {
         // Find the matching question for context
@@ -895,15 +912,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Clean up field name - remove any suffixes we might have added during parsing
         let actualFieldName = fieldName.replace('_sentinel', '').replace(/_\d+$/, '');
         
-        // Ensure we have a proper entry format
-        if (!actualFieldName.startsWith('entry.')) {
+        // Special handling for timestamp-based field names (fallbacks)
+        if (actualFieldName.includes('_')) {
+          console.warn(`Using fallback field name: ${fieldName} - this may not work with Google Forms`);
+          // Try to extract a valid entry ID from the original field name
           const entryMatch = fieldName.match(/entry\.(\d+)/);
           if (entryMatch) {
             actualFieldName = `entry.${entryMatch[1]}`;
           } else {
-            console.warn(`Invalid field name format: ${fieldName}, skipping`);
-            return;
+            console.error(`Cannot extract valid entry ID from: ${fieldName}, submission may fail`);
+            return; // Skip this field if we can't get a valid entry ID
           }
+        }
+        
+        // Ensure we have a proper entry format
+        if (!actualFieldName.startsWith('entry.')) {
+          console.error(`Field name doesn't start with 'entry.': ${actualFieldName}, skipping`);
+          return;
         }
         
         console.log(`Using actual field name: ${actualFieldName}`);
@@ -917,10 +942,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
               console.log(`Added checkbox value: ${actualFieldName} = ${v.trim()}`);
             }
           });
-        } else if (value && value.toString().trim()) {
+        } else if (value !== undefined && value !== null && value.toString().trim()) {
           // For all other input types, append the single value
-          formData.append(actualFieldName, value.toString().trim());
-          console.log(`Added single value: ${actualFieldName} = ${value.toString().trim()}`);
+          const stringValue = value.toString().trim();
+          formData.append(actualFieldName, stringValue);
+          console.log(`Added single value: ${actualFieldName} = ${stringValue}`);
+        } else {
+          console.warn(`Empty or undefined value for field: ${fieldName}, skipping`);
         }
       });
       
