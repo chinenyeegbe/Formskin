@@ -254,6 +254,14 @@ export function FormQuestion({
               {question.description}
             </p>
           )}
+          
+          {/* Debug info to show question type distinction */}
+          <div className="mt-2 text-xs text-gray-400 bg-gray-50 px-2 py-1 rounded">
+            Type: {question.type} 
+            {question.type === 'multiple_choice' && ' (single selection)'}
+            {question.type === 'checkboxes' && ' (multiple selection)'}
+            {question.options && ` • ${question.options.length} options`}
+          </div>
         </div>
 
         <div className="mb-8">

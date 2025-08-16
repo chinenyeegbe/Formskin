@@ -6,29 +6,36 @@ FormFlow is a web application that transforms Google Forms into beautiful, Typef
 
 The application parses Google Forms HTML to extract questions, options, and metadata, then displays them in a modern, mobile-responsive interface with progress tracking and keyboard navigation.
 
-## Recent Changes (August 15, 2025)
+## Recent Changes (August 16, 2025)
 
 ### ✅ Fixed Critical Issues
-- **Form Submission**: Fixed Google Forms submission compatibility with proper field name mapping and response handling
-- **Options Extraction**: Enhanced parser to correctly extract options from multiple choice, checkboxes, and linear scale questions
-- **Theme Application**: Implemented dynamic theme system that applies brand colors throughout the entire form experience
+- **Form Submission**: Enhanced Google Forms submission with better field name mapping and authentication handling
+- **Type Detection**: Fixed parser to properly distinguish between radio button multiple choice (single selection) and checkbox multiple choice (multiple selection)
+- **Field Name Extraction**: Implemented 6 different methods to extract correct entry field names from Google Forms
 
 ### ✅ Enhanced Question Type Support
-Now supports all major Google Forms input types:
+Now supports all major Google Forms input types with proper type distinction:
 - Short answer and paragraph text inputs
-- Multiple choice with extracted options  
-- Checkboxes with multiple selection
-- Dropdown menus
-- Linear scale (numeric rating)
-- Star rating system
-- File upload interface
-- Date and time inputs
-- Multiple choice grid (basic support)
-- Checkbox grid (basic support)
+- Multiple choice (radio buttons - single selection) with extracted options  
+- Checkboxes (multiple selection) with proper multi-value handling
+- Dropdown menus with option selection
+- Linear scale (numeric rating buttons)
+- Star rating system with visual feedback
+- File upload interface with drag-and-drop
+- Date and time input fields
+- Multiple choice grid (with fallback message)
+- Checkbox grid (with fallback message)
 
-### ✅ Improved User Experience
+### ✅ Improved Parser Logic
+- Priority-based type detection: checkboxes detected before radio buttons to prevent misclassification
+- Enhanced selectors for modern Google Forms HTML structure
+- Comprehensive debug logging for troubleshooting form parsing
+- Better option extraction with multiple fallback strategies
+
+### ✅ Enhanced User Experience
 - Desktop keyboard navigation (M to continue, N to go back)
 - Shareable form links with theme persistence
+- Debug indicators showing question types for verification
 - Enhanced error handling and validation
 - Mobile-responsive design with smooth animations
 

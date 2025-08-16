@@ -110,14 +110,22 @@ async function parseGoogleForm(url: string) {
         }
       }
       
-      // First, try to identify question type from HTML structure
-      const hasRadioElements = $question.find('input[type="radio"], [role="radio"], [role="radiogroup"]').length > 0;
-      const hasCheckboxElements = $question.find('input[type="checkbox"], [role="checkbox"], [role="group"]').length > 0;
+      // First, try to identify question type from HTML structure with better specificity
+      const hasRadioElements = $question.find('input[type="radio"], [role="radiogroup"]').length > 0;
+      const hasCheckboxElements = $question.find('input[type="checkbox"]').length > 0;
       const hasTextarea = $question.find('textarea').length > 0;
       const hasSelect = $question.find('select').length > 0;
       const hasFileInput = $question.find('input[type="file"]').length > 0;
       const hasDateInput = $question.find('input[type="date"]').length > 0;
       const hasTimeInput = $question.find('input[type="time"]').length > 0;
+      
+      // Better detection for Google Forms specific patterns
+      const hasRadioPattern = $question.find('[role="radiogroup"], .freebirdFormviewerComponentsQuestionRadioRoot').length > 0;
+      const hasCheckboxPattern = $question.find('[role="group"]:has([role="checkbox"]), .freebirdFormviewerComponentsQuestionCheckboxRoot').length > 0;
+      
+      // Debug logging for type detection
+      console.log(`Question: "${questionText}"`);
+      console.log(`Detection results: radio=${hasRadioElements}, checkbox=${hasCheckboxElements}, radioPattern=${hasRadioPattern}, checkboxPattern=${hasCheckboxPattern}`);
       
       // Extract field name (entry.xxxxx) - try multiple approaches
       let fieldName = '';
@@ -251,10 +259,72 @@ async function parseGoogleForm(url: string) {
       if (hasTextarea) {
         questionType = 'paragraph';
       }
-      // Check for radio buttons (multiple choice) or use potential options
-      else if (hasRadioElements) {
+      // Check for checkboxes FIRST (multiple selection) - Higher priority than radio to distinguish
+      else if (hasCheckboxElements || hasCheckboxPattern) {
+        questionType = 'checkboxes';
+        options = extractPotentialOptions();
+        const checkboxElements = $question.find('input[type="checkbox"], [role="checkbox"]');
+        checkboxElements.each((i, checkbox) => {
+          const $checkbox = $(checkbox);
+          let optionText = '';
+          
+          if ($checkbox.is('input')) {
+            const $container = $checkbox.closest('div[role="checkbox"], .freebirdFormviewerComponentsQuestionCheckboxChoice');
+            optionText = $container.find('span').not('[aria-hidden="true"]').text().trim() ||
+                        $checkbox.closest('label').text().trim() ||
+                        $checkbox.parent().find('span').text().trim() ||
+                        $checkbox.siblings('span').text().trim();
+          } else {
+            optionText = $checkbox.text().trim() || 
+                        $checkbox.find('span').not('[aria-hidden="true"]').text().trim() ||
+                        $checkbox.closest('[role="checkbox"]').find('span').text().trim();
+          }
+          
+          if (optionText) {
+            options.push({
+              value: $checkbox.attr('value') || $checkbox.attr('data-value') || optionText,
+              text: optionText
+            });
+          }
+        });
+        
+        // Fallback: look for any text content in checkbox choice containers
+        if (options.length === 0) {
+          const containerSelectors = [
+            '[role="checkbox"]',
+            '.freebirdFormviewerComponentsQuestionCheckboxChoice',
+            '[data-value]',
+            'div[role="group"] > div',
+            'div[role="group"] div[role="checkbox"]',
+            '.quantumWizTogglePapercheckboxEl'
+          ];
+          
+          for (const selector of containerSelectors) {
+            $question.find(selector).each((i, elem) => {
+              const $elem = $(elem);
+              const text = $elem.text().trim();
+              const dataValue = $elem.attr('data-value');
+              
+              if (text && text.length > 0 && text.length < 200 && !text.includes('Required question')) {
+                options.push({
+                  value: dataValue || text,
+                  text: text
+                });
+              }
+            });
+            
+            if (options.length > 0) {
+              console.log(`Found ${options.length} checkbox options using selector: ${selector}`);
+              break;
+            }
+          }
+        }
+      }
+      // Check for radio buttons (multiple choice - single selection)
+      else if (hasRadioElements || hasRadioPattern) {
         questionType = 'multiple_choice';
         options = extractPotentialOptions();
+        
         if (options.length === 0) {
           // Direct extraction from role="radio" elements
           $question.find('[role="radio"]').each((i, radio) => {
@@ -325,67 +395,6 @@ async function parseGoogleForm(url: string) {
             
             if (options.length > 0) {
               console.log(`Found ${options.length} radio options using selector: ${selector}`);
-              break;
-            }
-          }
-        }
-      }
-      // Check for checkboxes
-      else if (hasCheckboxElements) {
-        questionType = 'checkboxes';
-        options = extractPotentialOptions();
-        const checkboxElements = $question.find('input[type="checkbox"], [role="checkbox"]');
-        checkboxElements.each((i, checkbox) => {
-          const $checkbox = $(checkbox);
-          let optionText = '';
-          
-          if ($checkbox.is('input')) {
-            const $container = $checkbox.closest('div[role="checkbox"], .freebirdFormviewerComponentsQuestionCheckboxChoice');
-            optionText = $container.find('span').not('[aria-hidden="true"]').text().trim() ||
-                        $checkbox.closest('label').text().trim() ||
-                        $checkbox.parent().find('span').text().trim() ||
-                        $checkbox.siblings('span').text().trim();
-          } else {
-            optionText = $checkbox.text().trim() || 
-                        $checkbox.find('span').not('[aria-hidden="true"]').text().trim() ||
-                        $checkbox.closest('[role="checkbox"]').find('span').text().trim();
-          }
-          
-          if (optionText) {
-            options.push({
-              value: $checkbox.attr('value') || $checkbox.attr('data-value') || optionText,
-              text: optionText
-            });
-          }
-        });
-        
-        // Fallback: look for any text content in checkbox choice containers
-        if (options.length === 0) {
-          const containerSelectors = [
-            '[role="checkbox"]',
-            '.freebirdFormviewerComponentsQuestionCheckboxChoice',
-            '[data-value]',
-            'div[role="group"] > div',
-            'div[role="group"] div[role="checkbox"]',
-            '.quantumWizTogglePapercheckboxEl'
-          ];
-          
-          for (const selector of containerSelectors) {
-            $question.find(selector).each((i, elem) => {
-              const $elem = $(elem);
-              const text = $elem.text().trim();
-              const dataValue = $elem.attr('data-value');
-              
-              if (text && text.length > 0 && text.length < 200 && !text.includes('Required question')) {
-                options.push({
-                  value: dataValue || text,
-                  text: text
-                });
-              }
-            });
-            
-            if (options.length > 0) {
-              console.log(`Found ${options.length} checkbox options using selector: ${selector}`);
               break;
             }
           }
@@ -523,7 +532,8 @@ async function parseGoogleForm(url: string) {
       text: q.text,
       type: q.type,
       fieldName: q.fieldName,
-      optionsCount: q.options?.length || 0
+      optionsCount: q.options?.length || 0,
+      options: q.options?.slice(0, 3).map(opt => opt.text) // Show first 3 options for debugging
     })));
 
     return {
