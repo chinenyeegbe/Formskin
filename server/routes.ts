@@ -123,9 +123,12 @@ async function parseGoogleForm(url: string) {
       const hasRadioPattern = $question.find('[role="radiogroup"], .freebirdFormviewerComponentsQuestionRadioRoot').length > 0;
       const hasCheckboxPattern = $question.find('[role="group"]:has([role="checkbox"]), .freebirdFormviewerComponentsQuestionCheckboxRoot').length > 0;
       
+      // Enhanced dropdown detection for modern Google Forms
+      const hasDropdownPattern = $question.find('[role="listbox"], .freebirdFormviewerComponentsQuestionDropdownRoot, [aria-haspopup="listbox"]').length > 0;
+      
       // Debug logging for type detection
       console.log(`Question: "${questionText}"`);
-      console.log(`Detection results: radio=${hasRadioElements}, checkbox=${hasCheckboxElements}, radioPattern=${hasRadioPattern}, checkboxPattern=${hasCheckboxPattern}`);
+      console.log(`Detection results: radio=${hasRadioElements}, checkbox=${hasCheckboxElements}, dropdown=${hasDropdownPattern}, radioPattern=${hasRadioPattern}, checkboxPattern=${hasCheckboxPattern}`);
       
       // Extract field name (entry.xxxxx) - try multiple approaches
       let fieldName = '';
@@ -259,7 +262,59 @@ async function parseGoogleForm(url: string) {
       if (hasTextarea) {
         questionType = 'paragraph';
       }
-      // Check for checkboxes FIRST (multiple selection) - Higher priority than radio to distinguish
+      // Check for dropdown FIRST - Modern Google Forms use div-based dropdowns
+      else if (hasSelect || hasDropdownPattern) {
+        questionType = 'dropdown';
+        
+        // Extract options from traditional select element
+        if (hasSelect) {
+          $question.find('select option').each((i, option) => {
+            const optionText = $(option).text().trim();
+            const optionValue = $(option).attr('value');
+            if (optionText && optionValue && optionValue !== '') {
+              options.push({
+                value: optionValue,
+                text: optionText
+              });
+            }
+          });
+        }
+        
+        // Extract options from modern dropdown patterns
+        if (options.length === 0 && hasDropdownPattern) {
+          const dropdownOptionSelectors = [
+            '[role="option"]',
+            '[data-value]',
+            '.freebirdFormviewerComponentsQuestionDropdownOption',
+            '.quantumWizMenuPaperitemsOption',
+            '[aria-selected]'
+          ];
+          
+          for (const selector of dropdownOptionSelectors) {
+            $question.find(selector).each((i, elem) => {
+              const $elem = $(elem);
+              const text = $elem.text().trim();
+              const dataValue = $elem.attr('data-value') || $elem.attr('value');
+              
+              if (text && text.length > 0 && text.length < 100 && 
+                  !text.includes('Required question') &&
+                  !text.includes('Choose') &&
+                  text !== questionText) {
+                options.push({
+                  value: dataValue || text,
+                  text: text
+                });
+              }
+            });
+            
+            if (options.length > 0) {
+              console.log(`Found ${options.length} dropdown options using selector: ${selector}`);
+              break;
+            }
+          }
+        }
+      }
+      // Check for checkboxes (multiple selection) - Higher priority than radio to distinguish
       else if (hasCheckboxElements || hasCheckboxPattern) {
         questionType = 'checkboxes';
         options = extractPotentialOptions();
@@ -400,20 +455,7 @@ async function parseGoogleForm(url: string) {
           }
         }
       }
-      // Check for dropdown/select
-      else if (hasSelect) {
-        questionType = 'dropdown';
-        $question.find('select option').each((i, option) => {
-          const optionText = $(option).text().trim();
-          const optionValue = $(option).attr('value');
-          if (optionText && optionValue && optionValue !== '') {
-            options.push({
-              value: optionValue,
-              text: optionText
-            });
-          }
-        });
-      }
+
       // Check for linear scale (star rating)
       else if ($question.find('[role="radiogroup"]').length > 0 && $question.find('[data-value]').length > 1) {
         questionType = 'linear_scale';
@@ -497,8 +539,17 @@ async function parseGoogleForm(url: string) {
       else {
         const potentialOptions = extractPotentialOptions();
         if (potentialOptions.length > 0) {
-          // If we found options but no clear type indicators, try to guess
-          if (potentialOptions.length >= 2 && potentialOptions.length <= 10) {
+          // Check if this looks like a dropdown by examining the container structure
+          const hasDropdownIndicators = $question.find('.freebirdFormviewerComponentsQuestionDropdown, [aria-expanded], .quantumWizMenuPaperitemsPaper').length > 0;
+          const containsChooseText = potentialOptions.some(opt => opt.text.toLowerCase().includes('choose'));
+          
+          if (hasDropdownIndicators || containsChooseText) {
+            questionType = 'dropdown';
+            options = potentialOptions.filter(opt => !opt.text.toLowerCase().includes('choose'));
+            console.log(`Fallback: Detected dropdown with ${options.length} options`);
+          }
+          // If we found options but no clear type indicators, default to multiple choice
+          else if (potentialOptions.length >= 2 && potentialOptions.length <= 10) {
             questionType = 'multiple_choice';
             options = potentialOptions;
             console.log(`Fallback: Detected multiple choice with ${options.length} options`);
