@@ -210,8 +210,9 @@ async function parseGoogleForm(url: string) {
       // Universal option extraction strategy - try to find option-like text patterns
       const extractPotentialOptions = () => {
         const potentialOptions: any[] = [];
+        const seenTexts = new Set(); // Prevent duplicates
         
-        // Look for any elements that could be options
+        // Look for any elements that could be options - more specific selectors first
         const selectors = [
           '[data-value]',
           'span[role="radio"]',
@@ -219,28 +220,36 @@ async function parseGoogleForm(url: string) {
           '.exportLabel',
           '.freebirdFormviewerComponentsQuestionRadioLabel span',
           '.freebirdFormviewerComponentsQuestionCheckboxLabel span',
-          '[role="radiogroup"] span',
-          '[role="group"] span',
-          'label span',
-          'div[role="radio"] span',
-          'div[role="checkbox"] span'
+          'div[role="radio"] > span:first-child',  // More specific to avoid nested content
+          'div[role="checkbox"] > span:first-child',
+          'label > span:first-child',
+          '[role="radiogroup"] > div > span',
+          '[role="group"] > div > span'
         ];
         
         for (const selector of selectors) {
           $question.find(selector).each((i, elem) => {
             const $elem = $(elem);
-            const text = $elem.text().trim();
+            
+            // Get direct text content only, not including child elements
+            const directText = $elem.clone().children().remove().end().text().trim();
             const dataValue = $elem.attr('data-value');
             
-            // Filter out non-option text
+            // Also try getting text from direct children
+            const childText = $elem.children().first().text().trim();
+            const text = directText || childText;
+            
+            // Filter out non-option text and prevent duplicates
             if (text && 
                 text.length > 0 && 
                 text.length < 100 && 
                 !text.includes('Required question') &&
                 !text.includes('required') &&
                 !text.toLowerCase().includes('question') &&
-                text !== questionText) {
+                text !== questionText &&
+                !seenTexts.has(text.toLowerCase())) {
               
+              seenTexts.add(text.toLowerCase());
               potentialOptions.push({
                 value: dataValue || text,
                 text: text,
@@ -250,7 +259,6 @@ async function parseGoogleForm(url: string) {
           });
           
           if (potentialOptions.length > 0) {
-            // Remove console.log
             break;
           }
         }
@@ -381,12 +389,19 @@ async function parseGoogleForm(url: string) {
         options = extractPotentialOptions();
         
         if (options.length === 0) {
-          // Direct extraction from role="radio" elements
+          // Direct extraction from role="radio" elements with better text handling
           $question.find('[role="radio"]').each((i, radio) => {
             const $radio = $(radio);
             const dataValue = $radio.attr('data-value');
-            const text = $radio.text().trim();
-            if (dataValue || text) {
+            
+            // Get direct text content only, not including child elements
+            const directText = $radio.clone().children().remove().end().text().trim();
+            const childText = $radio.children().first().text().trim();
+            const text = directText || childText;
+            
+            console.log(`Radio option ${i}: dataValue="${dataValue}", directText="${directText}", childText="${childText}", text="${text}"`);
+            
+            if ((dataValue || text) && text.length < 100) {
               options.push({
                 value: dataValue || text,
                 text: text || dataValue
@@ -422,9 +437,9 @@ async function parseGoogleForm(url: string) {
           }
         });
         
-        // Fallback: look for any text content in radio choice containers
+        // Fallback: look for any text content in radio choice containers with better text extraction
         if (options.length === 0) {
-          // Try broader selectors for modern Google Forms
+          const seenTexts = new Set(); // Prevent duplicates
           const containerSelectors = [
             '[role="radio"]',
             '.freebirdFormviewerComponentsQuestionRadioChoice',
@@ -437,10 +452,19 @@ async function parseGoogleForm(url: string) {
           for (const selector of containerSelectors) {
             $question.find(selector).each((i, elem) => {
               const $elem = $(elem);
-              const text = $elem.text().trim();
+              
+              // Get direct text content only, not including child elements
+              const directText = $elem.clone().children().remove().end().text().trim();
+              const childText = $elem.children().first().text().trim();
+              const text = directText || childText;
               const dataValue = $elem.attr('data-value');
               
-              if (text && text.length > 0 && text.length < 200 && !text.includes('Required question')) {
+              if (text && 
+                  text.length > 0 && 
+                  text.length < 200 && 
+                  !text.includes('Required question') &&
+                  !seenTexts.has(text.toLowerCase())) {
+                seenTexts.add(text.toLowerCase());
                 options.push({
                   value: dataValue || text,
                   text: text
