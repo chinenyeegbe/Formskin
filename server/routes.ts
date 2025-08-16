@@ -441,6 +441,50 @@ async function parseGoogleForm(url: string) {
           }
         });
         
+        // Enhanced label extraction for linear scales
+        // Look for text elements that are not numbers and could be scale labels
+        $question.find('span, div').each((i, elem) => {
+          const $elem = $(elem);
+          const text = $elem.text().trim();
+          
+          // Skip if it's a number, empty, or contains the question text
+          if (!text || /^\d+$/.test(text) || text === questionText) return;
+          
+          // Look for scale label patterns (words like "light", "gray", "black", etc.)
+          if (text.length > 1 && text.length < 30 && 
+              !text.toLowerCase().includes('question') &&
+              !text.toLowerCase().includes('required') &&
+              !text.toLowerCase().includes('optional')) {
+            
+            // Only add if not already in textLabels
+            if (!textLabels.some(label => label.toLowerCase() === text.toLowerCase())) {
+              textLabels.push(text);
+            }
+          }
+        });
+        
+        // If we still don't have labels, try extracting from all question text
+        if (textLabels.length === 0) {
+          const allText = $question.text();
+          // Split on common delimiters and filter
+          const words = allText.split(/[\s\n\r\t]+/).filter(word => {
+            return word && 
+                   word.length > 1 && 
+                   word.length < 20 && 
+                   !/^\d+$/.test(word) &&
+                   !word.toLowerCase().includes('question') &&
+                   !word.toLowerCase().includes('required') &&
+                   word !== questionText;
+          });
+          
+          // Take first few non-numeric words as potential labels
+          words.slice(0, 5).forEach(word => {
+            if (!textLabels.includes(word)) {
+              textLabels.push(word);
+            }
+          });
+        }
+        
         // If we have 3+ numeric values, it's likely a linear scale
         if (numericValues.length >= 3) {
           questionType = 'linear_scale';
@@ -461,9 +505,19 @@ async function parseGoogleForm(url: string) {
           
           // Store scale labels if available (first and last text labels)
           if (textLabels.length >= 2) {
+            // Sort text labels to get start and end labels
+            const startLabel = textLabels[0];
+            const endLabel = textLabels[textLabels.length - 1];
             options.push({
               value: 'scale_labels',
-              text: `${textLabels[0]} ... ${textLabels[textLabels.length - 1]}`
+              text: `${startLabel} ... ${endLabel}`
+            });
+            console.log(`Added scale labels: "${startLabel}" to "${endLabel}"`);
+          } else if (textLabels.length === 1) {
+            // If only one label, still try to use it
+            options.push({
+              value: 'scale_labels', 
+              text: `${textLabels[0]} ... ${textLabels[0]}`
             });
           }
         }
