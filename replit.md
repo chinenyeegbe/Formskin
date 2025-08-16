@@ -16,6 +16,8 @@ The application parses Google Forms HTML to extract questions, options, and meta
 - **Complete Theme Integration**: Enhanced Next/Submit button and progress bar to use selected theme colors
 - **Linear Scale Detection**: Fixed parser priority to properly detect linear scales before multiple choice, preventing misclassification
 - **Enhanced Linear Scale UI**: Improved scale rendering with proper start/end labels and numeric button layout
+- **Date Input Detection**: Enhanced parser to prioritize date question detection using text patterns and form elements
+- **Enhanced Date Picker UI**: Improved date input styling with calendar widget and selected date preview
 - **Field Name Extraction**: Implemented 6 different methods to extract correct entry field names from Google Forms
 
 ### ✅ Enhanced Question Type Support

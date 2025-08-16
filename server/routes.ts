@@ -266,8 +266,28 @@ async function parseGoogleForm(url: string) {
         return potentialOptions;
       };
 
+      // Check for date input FIRST - Look for date patterns in question text and form structure
+      const questionTextLower = questionText.toLowerCase();
+      const isDateQuestion = questionTextLower.includes('date') || 
+                            questionTextLower.includes('when') ||
+                            questionTextLower.includes('day') ||
+                            questionTextLower.includes('month') ||
+                            questionTextLower.includes('year') ||
+                            questionTextLower.match(/\b(birth|born|start|end|deadline|due)\b/);
+      
+      const hasDateInputElements = $question.find('[type="date"], [aria-label*="Date"], .quantumWizTextinputDatePaperinputInput, [placeholder*="date"], [placeholder*="dd/mm/yyyy"], [placeholder*="mm/dd/yyyy"]').length > 0;
+      
+      if (hasDateInput || hasDateInputElements || isDateQuestion) {
+        questionType = 'date';
+        console.log(`Detected date question: "${questionText}" - dateInput: ${hasDateInput}, elements: ${hasDateInputElements}, textPattern: ${isDateQuestion}`);
+      }
+      // Check for time input
+      else if (hasTimeInput || $question.find('[type="time"], [aria-label*="Time"], .quantumWizTextinputTimePaperinputInput, [placeholder*="time"]').length > 0) {
+        questionType = 'time';
+        console.log(`Detected time question: "${questionText}"`);
+      }
       // Check for textarea (paragraph)
-      if (hasTextarea) {
+      else if (hasTextarea) {
         questionType = 'paragraph';
       }
       // Check for dropdown FIRST - Modern Google Forms use div-based dropdowns
@@ -531,14 +551,7 @@ async function parseGoogleForm(url: string) {
       else if (hasFileInput || $question.find('[type="file"]').length > 0) {
         questionType = 'file_upload';
       }
-      // Check for date input
-      else if (hasDateInput || $question.find('[aria-label*="Date"], .quantumWizTextinputDatePaperinputInput').length > 0) {
-        questionType = 'date';
-      }
-      // Check for time input  
-      else if (hasTimeInput || $question.find('[aria-label*="Time"], .quantumWizTextinputTimePaperinputInput').length > 0) {
-        questionType = 'time';
-      }
+
       // Check for rating scale (star rating)
       else if ($question.find('[role="radiogroup"]').length > 0 && 
                ($question.text().toLowerCase().includes('rate') || 

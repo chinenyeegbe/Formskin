@@ -117,12 +117,18 @@ export function FormQuestion({
 
       case 'date':
         return (
-          <Input
-            type="date"
-            value={typeof value === 'string' ? value : ''}
-            onChange={(e) => onChange(e.target.value)}
-            className="text-xl py-6 border-0 border-b-2 border-gray-200 focus:border-primary rounded-none bg-transparent"
-          />
+          <div className="space-y-2">
+            <Input
+              type="date"
+              value={typeof value === 'string' ? value : ''}
+              onChange={(e) => onChange(e.target.value)}
+              className="text-xl py-6 border-2 border-gray-300 focus:border-primary rounded-lg bg-white transition-all duration-200 hover:border-gray-400"
+              placeholder="Select a date"
+            />
+            <div className="text-sm text-gray-500 text-center">
+              {value ? `Selected: ${new Date(value as string).toLocaleDateString()}` : 'Choose a date from the calendar'}
+            </div>
+          </div>
         );
 
       case 'time':
