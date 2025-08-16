@@ -35,8 +35,8 @@ Now supports all major Google Forms input types with proper type distinction:
 - Better option extraction with multiple fallback strategies
 
 ### ✅ Enhanced User Experience
-- Desktop keyboard navigation (M to continue, N to go back)
-- Shareable form links with theme persistence
+- Desktop directional navigation buttons with keyboard shortcuts (M to continue, N to go back)
+- Shareable form links with theme persistence via URL parameters
 - Debug indicators showing question types for verification
 - Enhanced error handling and validation
 - Mobile-responsive design with smooth animations

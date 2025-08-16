@@ -167,12 +167,27 @@ export default function FormDisplay() {
             />
           </div>
 
-          {/* Keyboard Shortcuts Hint - Desktop Only */}
-          <div className="text-center mt-8 hidden md:block">
-            <p className="text-sm text-gray-500">
-              ⌨️ Press <kbd className="px-2 py-1 bg-gray-200 rounded text-xs">M</kbd> to continue or{" "}
-              <kbd className="px-2 py-1 bg-gray-200 rounded text-xs">N</kbd> to go back
-            </p>
+          {/* Navigation Buttons - Desktop Only */}
+          <div className="flex justify-center gap-4 mt-8 hidden md:flex">
+            <button
+              onClick={handlePrevious}
+              disabled={currentQuestionIndex === 0}
+              className="flex items-center gap-2 px-4 py-2 text-sm text-gray-600 hover:text-gray-800 disabled:text-gray-400 disabled:cursor-not-allowed transition-colors"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              </svg>
+              Go Back
+            </button>
+            <button
+              onClick={handleNext}
+              className="flex items-center gap-2 px-4 py-2 text-sm text-gray-600 hover:text-gray-800 transition-colors"
+            >
+              {currentQuestionIndex === questions.length - 1 ? 'Submit' : 'Continue'}
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
           </div>
         </div>
       </section>
