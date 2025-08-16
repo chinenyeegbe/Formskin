@@ -121,7 +121,7 @@ async function parseGoogleForm(url: string) {
       
       // Better detection for Google Forms specific patterns
       const hasRadioPattern = $question.find('[role="radiogroup"], .freebirdFormviewerComponentsQuestionRadioRoot').length > 0;
-      const hasCheckboxPattern = $question.find('[role="group"]:has([role="checkbox"]), .freebirdFormviewerComponentsQuestionCheckboxRoot').length > 0;
+      const hasCheckboxPattern = $question.find('[role="group"]:has([role="checkbox"]), .freebirdFormviewerComponentsQuestionCheckboxRoot, [role="checkbox"]').length > 0;
       
       // Enhanced dropdown detection for modern Google Forms
       const hasDropdownPattern = $question.find('[role="listbox"], .freebirdFormviewerComponentsQuestionDropdownRoot, [aria-haspopup="listbox"]').length > 0;
@@ -352,6 +352,7 @@ async function parseGoogleForm(url: string) {
       // Check for checkboxes (multiple selection) - Higher priority than radio to distinguish
       else if (hasCheckboxElements || hasCheckboxPattern) {
         questionType = 'checkboxes';
+        console.log(`Detected checkbox question: "${questionText}" - hasCheckboxElements: ${hasCheckboxElements}, hasCheckboxPattern: ${hasCheckboxPattern}`);
         options = extractPotentialOptions();
         const checkboxElements = $question.find('input[type="checkbox"], [role="checkbox"]');
         checkboxElements.each((i, checkbox) => {
@@ -390,12 +391,22 @@ async function parseGoogleForm(url: string) {
           ];
           
           for (const selector of containerSelectors) {
+            const seenTexts = new Set();
             $question.find(selector).each((i, elem) => {
               const $elem = $(elem);
-              const text = $elem.text().trim();
+              
+              // Get direct text content only, not including child elements
+              const directText = $elem.clone().children().remove().end().text().trim();
+              const childText = $elem.children().first().text().trim();
+              const text = directText || childText;
               const dataValue = $elem.attr('data-value');
               
-              if (text && text.length > 0 && text.length < 200 && !text.includes('Required question')) {
+              if (text && 
+                  text.length > 0 && 
+                  text.length < 200 && 
+                  !text.includes('Required question') &&
+                  !seenTexts.has(text.toLowerCase())) {
+                seenTexts.add(text.toLowerCase());
                 options.push({
                   value: dataValue || text,
                   text: text
