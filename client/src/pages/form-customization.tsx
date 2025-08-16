@@ -1,5 +1,5 @@
 import { useParams, useLocation } from "wouter";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -12,7 +12,11 @@ import type { Form } from "@shared/schema";
 export default function FormCustomization() {
   const { formId } = useParams();
   const [, navigate] = useLocation();
-  const [selectedTheme, setSelectedTheme] = useState("indigo");
+  
+  // Extract theme from URL parameters or default to indigo
+  const urlParams = new URLSearchParams(window.location.search);
+  const themeParam = urlParams.get('theme');
+  const [selectedTheme, setSelectedTheme] = useState(themeParam || "indigo");
   const { applyTheme } = useTheme();
 
   const { data, isLoading } = useQuery({
@@ -20,13 +24,22 @@ export default function FormCustomization() {
     enabled: !!formId,
   });
 
+  // Apply theme from URL when page loads
+  useEffect(() => {
+    if (themeParam) {
+      applyTheme(themeParam);
+    } else {
+      applyTheme(selectedTheme);
+    }
+  }, [themeParam, selectedTheme, applyTheme]);
+
   const updateThemeMutation = useMutation({
     mutationFn: async (theme: string) => {
       const response = await apiRequest("PATCH", `/api/forms/${formId}/theme`, { theme });
       return response.json();
     },
     onSuccess: () => {
-      navigate(`/form/${formId}`);
+      navigate(`/form/${formId}?theme=${selectedTheme}`);
     }
   });
 
@@ -150,14 +163,14 @@ export default function FormCustomization() {
               <div className="flex gap-2">
                 <input
                   type="text"
-                  value={`${window.location.origin}/form/${formId}`}
+                  value={`${window.location.origin}/form/${formId}?theme=${selectedTheme}`}
                   readOnly
                   className="flex-1 px-3 py-2 text-sm bg-white border border-gray-300 rounded"
                 />
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => navigator.clipboard.writeText(`${window.location.origin}/form/${formId}`)}
+                  onClick={() => navigator.clipboard.writeText(`${window.location.origin}/form/${formId}?theme=${selectedTheme}`)}
                 >
                   Copy
                 </Button>

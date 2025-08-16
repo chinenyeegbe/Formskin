@@ -18,6 +18,10 @@ export default function FormDisplay() {
   const [error, setError] = useState<string | null>(null);
   const { applyTheme } = useTheme();
 
+  // Extract theme from URL parameters
+  const urlParams = new URLSearchParams(window.location.search);
+  const themeParam = urlParams.get('theme');
+
   const { data, isLoading } = useQuery({
     queryKey: ["/api/forms", formId],
     enabled: !!formId,
@@ -44,12 +48,16 @@ export default function FormDisplay() {
   const currentQuestion = questions[currentQuestionIndex];
   const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
 
-  // Apply form theme when data loads
+  // Apply theme with priority: URL parameter > form stored theme
   useEffect(() => {
-    if (form?.theme) {
+    if (themeParam) {
+      // Apply theme from URL parameter (highest priority for shared links)
+      applyTheme(themeParam);
+    } else if (form?.theme) {
+      // Fallback to stored form theme
       applyTheme(form.theme);
     }
-  }, [form?.theme, applyTheme]);
+  }, [themeParam, form?.theme, applyTheme]);
 
   // Keyboard navigation (desktop only)
   useEffect(() => {
@@ -98,7 +106,8 @@ export default function FormDisplay() {
   };
 
   const handleGoBack = () => {
-    navigate(`/customize/${formId}`);
+    const currentTheme = themeParam || form?.theme || 'indigo';
+    navigate(`/customize/${formId}?theme=${currentTheme}`);
   };
 
   if (isLoading) {

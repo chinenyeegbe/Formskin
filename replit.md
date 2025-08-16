@@ -11,6 +11,8 @@ The application parses Google Forms HTML to extract questions, options, and meta
 ### ✅ Fixed Critical Issues
 - **Form Submission**: Enhanced Google Forms submission with better field name mapping and authentication handling
 - **Type Detection**: Fixed parser to properly distinguish between radio button multiple choice (single selection) and checkbox multiple choice (multiple selection)
+- **Dropdown Detection**: Enhanced dropdown multiple choice detection to use proper dropdown UI instead of radio buttons
+- **Theme Persistence**: Fixed shared form links to properly apply selected color themes via URL parameters
 - **Field Name Extraction**: Implemented 6 different methods to extract correct entry field names from Google Forms
 
 ### ✅ Enhanced Question Type Support
