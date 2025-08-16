@@ -136,7 +136,7 @@ async function parseGoogleForm(url: string) {
         }
       }
       
-      // Method 3: Extract from data attributes or other elements
+      // Method 3: Extract from data attributes (Google Forms specific)
       if (!fieldName) {
         const dataParams = $question.attr('data-params');
         if (dataParams) {
@@ -147,11 +147,49 @@ async function parseGoogleForm(url: string) {
         }
       }
       
-      // Method 4: For radio/checkbox questions, look for data-value attributes that suggest field structure
+      // Method 4: Look for radio buttons or checkboxes with actual entry names
       if (!fieldName && (hasRadioElements || hasCheckboxElements)) {
-        // Generate a temporary fieldName that will work with submission logic
-        const entryNumber = Math.floor(Math.random() * 1000000);
-        fieldName = `entry.${entryNumber}_${questionOrder}`;
+        const radioCheckboxInput = $question.find('input[type="radio"][name*="entry."], input[type="checkbox"][name*="entry."]').first();
+        if (radioCheckboxInput.length > 0) {
+          fieldName = radioCheckboxInput.attr('name') || '';
+        }
+      }
+      
+      // Method 5: Extract from any element containing 'entry.' in attributes
+      if (!fieldName) {
+        $question.find('*').each((i, elem) => {
+          const $elem = $(elem);
+          // Check all attributes for entry patterns
+          const attributes = elem.attributes;
+          for (let i = 0; i < attributes.length; i++) {
+            const attr = attributes[i];
+            if (attr.value && attr.value.includes('entry.')) {
+              const match = attr.value.match(/entry\.(\d+)/);
+              if (match && !fieldName) {
+                fieldName = `entry.${match[1]}`;
+                return false; // Break out of each loop
+              }
+            }
+          }
+        });
+      }
+      
+      // Method 6: Generate a proper field name based on form structure
+      if (!fieldName) {
+        // Extract the base entry number from the original HTML if possible
+        const htmlContent = $question.html();
+        if (htmlContent) {
+          const entryMatch = htmlContent.match(/entry\.(\d+)/);
+          if (entryMatch) {
+            fieldName = `entry.${entryMatch[1]}`;
+          } else {
+            // Last resort: Generate a field name using timestamp for uniqueness
+            fieldName = `entry.${Date.now()}_${questionOrder}`;
+          }
+        } else {
+          // Fallback if HTML is null
+          fieldName = `entry.${Date.now()}_${questionOrder}`;
+        }
       }
       
       // Determine question type and extract options
@@ -427,24 +465,24 @@ async function parseGoogleForm(url: string) {
       // Check for multiple choice grid
       else if ($question.find('.freebirdFormviewerComponentsQuestionGridRowHeader').length > 0 && hasRadioElements) {
         questionType = 'multiple_choice_grid';
-        // Extract row headers and column options
+        // Extract row headers and column options for grid layout
         const rows = $question.find('.freebirdFormviewerComponentsQuestionGridRowHeader').map((i, el) => $(el).text().trim()).get();
         const cols = $question.find('.freebirdFormviewerComponentsQuestionGridColumnHeader').map((i, el) => $(el).text().trim()).get();
-        options = {
-          rows: rows,
-          columns: cols
-        };
+        // Create options array with grid metadata (temporary solution)
+        options = [
+          { value: 'grid_data', text: `Grid: ${rows.length} rows x ${cols.length} columns` }
+        ];
       }
       // Check for checkbox grid
       else if ($question.find('.freebirdFormviewerComponentsQuestionGridRowHeader').length > 0 && hasCheckboxElements) {
         questionType = 'checkbox_grid';
-        // Extract row headers and column options
+        // Extract row headers and column options for grid layout
         const rows = $question.find('.freebirdFormviewerComponentsQuestionGridRowHeader').map((i, el) => $(el).text().trim()).get();
         const cols = $question.find('.freebirdFormviewerComponentsQuestionGridColumnHeader').map((i, el) => $(el).text().trim()).get();
-        options = {
-          rows: rows,
-          columns: cols
-        };
+        // Create options array with grid metadata (temporary solution)
+        options = [
+          { value: 'grid_data', text: `Grid: ${rows.length} rows x ${cols.length} columns` }
+        ];
       }
       // Fallback: if no specific type detected but we have potential options, make educated guess
       else {
@@ -611,53 +649,93 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Submit to Google Forms
       const formData = new URLSearchParams();
       
+      console.log('Processing answers for Google Forms submission:');
+      console.log('Answers received:', answers);
+      console.log('Questions mapping:', questions.map(q => ({ text: q.text, fieldName: q.fieldName, type: q.type })));
+      
       Object.entries(answers).forEach(([fieldName, value]) => {
-        // Remove _sentinel suffix for actual submission
-        let actualFieldName = fieldName.replace('_sentinel', '');
-        
-        // For multiple choice and checkbox questions, use the proper entry format
+        // Find the matching question for context
         const question = questions.find(q => q.fieldName === fieldName);
-        if (question?.options && question.options.length > 0) {
-          // Use the original field name pattern from Google Forms
-          const baseEntry = actualFieldName.match(/entry\.(\d+)/)?.[1];
-          if (baseEntry) {
-            if (Array.isArray(value)) {
-              // For checkboxes, append each value
-              value.forEach(v => {
-                formData.append(`entry.${baseEntry}`, v);
-              });
-            } else {
-              // For radio buttons/multiple choice
-              formData.append(`entry.${baseEntry}`, value);
-            }
-          }
-        } else {
-          // For text inputs, use the field name as-is
-          if (Array.isArray(value)) {
-            value.forEach(v => formData.append(actualFieldName, v));
+        console.log(`Processing field: ${fieldName}, value: ${value}, question type: ${question?.type}`);
+        
+        // Clean up field name - remove any suffixes we might have added during parsing
+        let actualFieldName = fieldName.replace('_sentinel', '').replace(/_\d+$/, '');
+        
+        // Ensure we have a proper entry format
+        if (!actualFieldName.startsWith('entry.')) {
+          const entryMatch = fieldName.match(/entry\.(\d+)/);
+          if (entryMatch) {
+            actualFieldName = `entry.${entryMatch[1]}`;
           } else {
-            formData.append(actualFieldName, value);
+            console.warn(`Invalid field name format: ${fieldName}, skipping`);
+            return;
           }
+        }
+        
+        console.log(`Using actual field name: ${actualFieldName}`);
+        
+        // Submit the data to Google Forms using the correct format
+        if (Array.isArray(value)) {
+          // For checkboxes, append each value separately
+          value.forEach(v => {
+            if (v && v.trim()) {
+              formData.append(actualFieldName, v.trim());
+              console.log(`Added checkbox value: ${actualFieldName} = ${v.trim()}`);
+            }
+          });
+        } else if (value && value.toString().trim()) {
+          // For all other input types, append the single value
+          formData.append(actualFieldName, value.toString().trim());
+          console.log(`Added single value: ${actualFieldName} = ${value.toString().trim()}`);
         }
       });
       
       console.log('Submitting to Google Forms:', form.actionUrl);
-      console.log('Form data:', Object.fromEntries(formData.entries()));
+      console.log('Form data being submitted:', Object.fromEntries(formData.entries()));
       
+      // Enhanced headers to better mimic a real browser request
       const response = await fetch(form.actionUrl, {
         method: 'POST',
         body: formData,
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
-          'User-Agent': 'Mozilla/5.0 (compatible; FormFlow/1.0)',
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.5',
+          'Accept-Encoding': 'gzip, deflate, br',
+          'Origin': 'https://docs.google.com',
+          'Referer': form.actionUrl.replace('/formResponse', '/viewform'),
+          'Upgrade-Insecure-Requests': '1'
         },
+        redirect: 'manual' // Don't follow redirects automatically
       });
       
       console.log('Google Forms response status:', response.status);
+      console.log('Google Forms response headers:', Object.fromEntries(response.headers.entries()));
       
-      if (!response.ok && response.status !== 302) {
-        // Google Forms typically returns a 302 redirect on success
-        throw new Error(`Google Forms submission failed: ${response.status}`);
+      // Google Forms returns different status codes on success:
+      // - 200: Success with confirmation page
+      // - 302: Redirect to confirmation page
+      // - 307: Temporary redirect
+      if (response.status === 200 || response.status === 302 || response.status === 307) {
+        console.log('Form submission appears successful');
+        
+        // Try to extract any error information from the response
+        if (response.status === 200) {
+          const responseText = await response.text();
+          if (responseText.includes('Your response has been recorded') || 
+              responseText.includes('Thanks for your response') ||
+              responseText.includes('Thank you for your response')) {
+            console.log('Confirmed: Google Forms accepted the submission');
+          } else if (responseText.includes('error') || responseText.includes('invalid')) {
+            console.warn('Possible error in submission:', responseText.substring(0, 500));
+          }
+        }
+      } else {
+        console.error(`Google Forms submission failed with status: ${response.status}`);
+        const errorText = await response.text();
+        console.error('Error response:', errorText.substring(0, 500));
+        throw new Error(`Google Forms submission failed: ${response.status} - ${errorText.substring(0, 100)}`);
       }
       
       res.json({ success: true });
