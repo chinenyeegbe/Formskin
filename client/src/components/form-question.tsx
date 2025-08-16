@@ -136,10 +136,14 @@ export function FormQuestion({
         );
 
       case 'linear_scale':
+        const scaleOptions = question.options?.filter(opt => opt.value !== 'scale_labels') || [];
+        const scaleLabelsOption = question.options?.find(opt => opt.value === 'scale_labels');
+        const [startLabel, endLabel] = scaleLabelsOption?.text.split(' ... ') || ['', ''];
+        
         return (
-          <div className="space-y-4">
-            <div className="flex flex-wrap gap-3 justify-center">
-              {question.options?.map((option) => (
+          <div className="space-y-6">
+            <div className="flex flex-wrap gap-3 justify-center max-w-md mx-auto">
+              {scaleOptions.map((option) => (
                 <button
                   key={option.value}
                   type="button"
@@ -147,17 +151,18 @@ export function FormQuestion({
                   className={`w-12 h-12 rounded-full border-2 transition-all duration-200 flex items-center justify-center text-lg font-semibold ${
                     value === option.value
                       ? 'border-primary bg-primary text-white shadow-lg transform scale-110'
-                      : 'border-gray-300 bg-white text-gray-600 hover:border-primary hover:bg-indigo-50'
+                      : 'border-gray-300 bg-white text-gray-600 hover:border-primary hover:bg-primary/10'
                   }`}
                 >
                   {option.text}
                 </button>
               ))}
             </div>
-            {question.options && question.options.length > 0 && (
-              <div className="flex justify-between text-sm text-gray-500 px-4">
-                <span>1</span>
-                <span>{question.options.length}</span>
+            
+            {(startLabel || endLabel) && (
+              <div className="flex justify-between text-sm text-gray-600 px-4 max-w-md mx-auto">
+                <span className="text-center">{startLabel}</span>
+                <span className="text-center">{endLabel}</span>
               </div>
             )}
           </div>

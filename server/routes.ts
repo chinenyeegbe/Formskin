@@ -383,10 +383,56 @@ async function parseGoogleForm(url: string) {
           }
         }
       }
-      // Check for radio buttons (multiple choice - single selection)
-      else if (hasRadioElements || hasRadioPattern) {
-        questionType = 'multiple_choice';
-        options = extractPotentialOptions();
+      // Check for linear scale BEFORE radio buttons - Linear scales use radiogroup but with numeric scale
+      else if ($question.find('[role="radiogroup"]').length > 0) {
+        // Check if this is a linear scale by looking for numeric patterns
+        const radioElements = $question.find('[role="radio"], [data-value]');
+        const numericValues: string[] = [];
+        const textLabels: string[] = [];
+        
+        radioElements.each((i, elem) => {
+          const $elem = $(elem);
+          const dataValue = $elem.attr('data-value');
+          const text = $elem.text().trim();
+          const value = dataValue || text;
+          
+          if (/^\d+$/.test(value)) {
+            numericValues.push(value);
+          } else if (value && value.length > 0 && value.length < 50) {
+            textLabels.push(value);
+          }
+        });
+        
+        // If we have 3+ numeric values, it's likely a linear scale
+        if (numericValues.length >= 3) {
+          questionType = 'linear_scale';
+          console.log(`Detected linear scale with ${numericValues.length} numeric values: [${numericValues.join(', ')}] and ${textLabels.length} text labels: [${textLabels.join(', ')}]`);
+          
+          // Sort numeric values and create scale options
+          const sortedNumbers = numericValues.map(Number).sort((a, b) => a - b);
+          const minVal = sortedNumbers[0];
+          const maxVal = sortedNumbers[sortedNumbers.length - 1];
+          
+          // Create options for each number in the range
+          for (let i = minVal; i <= maxVal; i++) {
+            options.push({
+              value: i.toString(),
+              text: i.toString()
+            });
+          }
+          
+          // Store scale labels if available (first and last text labels)
+          if (textLabels.length >= 2) {
+            options.push({
+              value: 'scale_labels',
+              text: `${textLabels[0]} ... ${textLabels[textLabels.length - 1]}`
+            });
+          }
+        }
+        // Otherwise, treat as regular multiple choice radio buttons
+        else {
+          questionType = 'multiple_choice';
+          options = extractPotentialOptions();
         
         if (options.length === 0) {
           // Direct extraction from role="radio" elements with better text handling
@@ -478,36 +524,9 @@ async function parseGoogleForm(url: string) {
             }
           }
         }
-      }
-
-      // Check for linear scale (star rating)
-      else if ($question.find('[role="radiogroup"]').length > 0 && $question.find('[data-value]').length > 1) {
-        questionType = 'linear_scale';
-        const scaleElements = $question.find('[data-value]');
-        scaleElements.each((i, element) => {
-          const value = $(element).attr('data-value');
-          if (value) {
-            options.push({
-              value: value,
-              text: value
-            });
-          }
-        });
-        
-        // Fallback: if no data-value found, look for scale numbers
-        if (options.length === 0) {
-          // Look for typical scale patterns (1-5, 1-10, etc.)
-          $question.find('[role="radio"]').each((i, elem) => {
-            const text = $(elem).text().trim();
-            if (/^\d+$/.test(text)) {
-              options.push({
-                value: text,
-                text: text
-              });
-            }
-          });
         }
       }
+
       // Check for file upload
       else if (hasFileInput || $question.find('[type="file"]').length > 0) {
         questionType = 'file_upload';
