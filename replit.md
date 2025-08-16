@@ -18,6 +18,8 @@ The application parses Google Forms HTML to extract questions, options, and meta
 - **Enhanced Linear Scale UI**: Improved scale rendering with proper start/end labels and numeric button layout
 - **Date Input Detection**: Enhanced parser to prioritize date question detection using text patterns and form elements
 - **Enhanced Date Picker UI**: Improved date input styling with calendar widget and selected date preview
+- **Time Input Detection**: Enhanced parser to prioritize time question detection using text patterns and AM/PM indicators
+- **Enhanced Time Picker UI**: Improved time input styling with 12-hour format display and time selection widget
 - **Field Name Extraction**: Implemented 6 different methods to extract correct entry field names from Google Forms
 
 ### ✅ Enhanced Question Type Support

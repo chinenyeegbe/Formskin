@@ -281,10 +281,16 @@ async function parseGoogleForm(url: string) {
         questionType = 'date';
         console.log(`Detected date question: "${questionText}" - dateInput: ${hasDateInput}, elements: ${hasDateInputElements}, textPattern: ${isDateQuestion}`);
       }
-      // Check for time input
-      else if (hasTimeInput || $question.find('[type="time"], [aria-label*="Time"], .quantumWizTextinputTimePaperinputInput, [placeholder*="time"]').length > 0) {
+      // Check for time input - Enhanced detection with text patterns
+      else if (hasTimeInput || $question.find('[type="time"], [aria-label*="Time"], .quantumWizTextinputTimePaperinputInput, [placeholder*="time"]').length > 0 ||
+               questionTextLower.includes('time') || 
+               questionTextLower.includes('hour') ||
+               questionTextLower.includes('minute') ||
+               questionTextLower.match(/\b(start|end|begin|finish|appointment|meeting|schedule)\s+(time|at)\b/) ||
+               ($question.text().toLowerCase().includes('time') && $question.find('[role="radiogroup"]').length > 0 && 
+                $question.text().match(/\b(AM|PM|am|pm)\b/))) {
         questionType = 'time';
-        console.log(`Detected time question: "${questionText}"`);
+        console.log(`Detected time question: "${questionText}" - timeInput: ${hasTimeInput}, textPattern: ${questionTextLower.includes('time')}`);
       }
       // Check for textarea (paragraph)
       else if (hasTextarea) {

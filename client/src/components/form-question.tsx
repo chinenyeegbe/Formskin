@@ -8,6 +8,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import type { Question } from "@shared/schema";
 
+// Helper function to format time for display
+const formatTime = (timeString: string): string => {
+  if (!timeString) return '';
+  const [hours, minutes] = timeString.split(':');
+  const hour12 = parseInt(hours) % 12 || 12;
+  const ampm = parseInt(hours) >= 12 ? 'PM' : 'AM';
+  return `${hour12}:${minutes} ${ampm}`;
+};
+
 interface FormQuestionProps {
   question: Question;
   value: string | string[];
@@ -133,12 +142,18 @@ export function FormQuestion({
 
       case 'time':
         return (
-          <Input
-            type="time"
-            value={typeof value === 'string' ? value : ''}
-            onChange={(e) => onChange(e.target.value)}
-            className="text-xl py-6 border-0 border-b-2 border-gray-200 focus:border-primary rounded-none bg-transparent"
-          />
+          <div className="space-y-2">
+            <Input
+              type="time"
+              value={typeof value === 'string' ? value : ''}
+              onChange={(e) => onChange(e.target.value)}
+              className="text-xl py-6 border-2 border-gray-300 focus:border-primary rounded-lg bg-white transition-all duration-200 hover:border-gray-400"
+              placeholder="Select a time"
+            />
+            <div className="text-sm text-gray-500 text-center">
+              {value ? `Selected: ${formatTime(value as string)}` : 'Choose a time'}
+            </div>
+          </div>
         );
 
       case 'linear_scale':
