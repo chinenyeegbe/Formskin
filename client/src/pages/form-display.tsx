@@ -22,6 +22,7 @@ export default function FormDisplay() {
   // Extract theme from URL parameters
   const urlParams = new URLSearchParams(window.location.search);
   const themeParam = urlParams.get('theme');
+  const isEmbedMode = urlParams.get('embed') === 'true';
 
   const { data, isLoading } = useQuery({
     queryKey: ["/api/forms", formId],
@@ -37,7 +38,20 @@ export default function FormDisplay() {
       return response.json();
     },
     onSuccess: () => {
-      navigate("/thank-you");
+      if (isEmbedMode) {
+        // Send message to parent window for embed
+        window.parent.postMessage({
+          type: 'formflow-submitted',
+          formId,
+          success: true
+        }, '*');
+        
+        // Show success message in embed
+        setShowIntroPage(false);
+        setCurrentQuestionIndex(-1); // Special state for success
+      } else {
+        navigate("/thank-you");
+      }
     },
     onError: (error: any) => {
       setError(error.message || "Failed to submit form. Please try again.");
@@ -62,6 +76,35 @@ export default function FormDisplay() {
       applyTheme(form.theme);
     }
   }, [themeParam, form?.theme, applyTheme]);
+
+  // Send height updates for embed mode
+  useEffect(() => {
+    if (isEmbedMode && typeof window !== 'undefined') {
+      const sendHeightUpdate = () => {
+        const height = Math.max(
+          document.documentElement.scrollHeight,
+          document.body.scrollHeight,
+          600 // minimum height
+        );
+        
+        window.parent.postMessage({
+          type: 'formflow-resize',
+          formId,
+          height
+        }, '*');
+      };
+      
+      // Send initial height
+      setTimeout(sendHeightUpdate, 100);
+      
+      // Send height updates on window resize
+      window.addEventListener('resize', sendHeightUpdate);
+      
+      return () => {
+        window.removeEventListener('resize', sendHeightUpdate);
+      };
+    }
+  }, [isEmbedMode, formId, currentQuestionIndex]);
 
   const handleAnswerChange = (fieldName: string, value: string | string[]) => {
     setAnswers(prev => ({
@@ -91,6 +134,9 @@ export default function FormDisplay() {
   };
 
   const handleGoBack = () => {
+    if (isEmbedMode) {
+      return; // No back navigation in embed mode
+    }
     const currentTheme = themeParam || form?.theme || 'indigo';
     navigate(`/customize/${formId}?theme=${currentTheme}`);
   };
@@ -152,20 +198,48 @@ export default function FormDisplay() {
     );
   }
 
+  // Success state for embed mode
+  if (currentQuestionIndex === -1 && isEmbedMode) {
+    return (
+      <section className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50">
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 w-full text-center">
+          <div className="bg-white rounded-2xl shadow-xl p-8 md:p-12 border border-gray-100">
+            <div className="mb-8">
+              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-6">
+                Thank You!
+              </h1>
+              <p className="text-lg text-gray-600 leading-relaxed max-w-xl mx-auto">
+                Your response has been submitted successfully. We appreciate you taking the time to complete this form.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <>
-      <section className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50 pt-16">
+      <section className={`min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50 ${isEmbedMode ? '' : 'pt-16'}`}>
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
           
           {/* Progress Header */}
           <div className="mb-8">
             <div className="flex items-center justify-between mb-4">
-              <button 
-                onClick={handleGoBack}
-                className="text-gray-500 hover:text-gray-700 transition-colors"
-              >
-                ← Back
-              </button>
+              {!isEmbedMode && (
+                <button 
+                  onClick={handleGoBack}
+                  className="text-gray-500 hover:text-gray-700 transition-colors"
+                >
+                  ← Back
+                </button>
+              )}
+              {isEmbedMode && <div className="w-8"></div>}
               <span className="text-sm text-gray-600">
                 Question {currentQuestionIndex + 1} of {questions.length}
               </span>

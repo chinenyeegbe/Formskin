@@ -235,23 +235,91 @@ export default function FormCustomization() {
               </Button>
             </div>
             
-            {/* Shareable Link */}
-            <div className="mt-6 p-4 bg-gray-50 rounded-lg">
-              <h5 className="text-sm font-semibold text-gray-700 mb-2">Share this form</h5>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={`${window.location.origin}/form/${formId}?theme=${selectedTheme}`}
-                  readOnly
-                  className="flex-1 px-3 py-2 text-sm bg-white border border-gray-300 rounded"
-                />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => navigator.clipboard.writeText(`${window.location.origin}/form/${formId}?theme=${selectedTheme}`)}
-                >
-                  Copy
-                </Button>
+            {/* Shareable Link & Embed Code */}
+            <div className="mt-6 space-y-4">
+              {/* Share Link */}
+              <div className="p-4 bg-gray-50 rounded-lg">
+                <h5 className="text-sm font-semibold text-gray-700 mb-2">Share this form</h5>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={`${window.location.origin}/form/${formId}?theme=${selectedTheme}`}
+                    readOnly
+                    className="flex-1 px-3 py-2 text-sm bg-white border border-gray-300 rounded"
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigator.clipboard.writeText(`${window.location.origin}/form/${formId}?theme=${selectedTheme}`)}
+                  >
+                    Copy
+                  </Button>
+                </div>
+              </div>
+
+              {/* Embed Code */}
+              <div className="p-4 bg-gray-50 rounded-lg">
+                <h5 className="text-sm font-semibold text-gray-700 mb-2">Embed on your website</h5>
+                <div className="space-y-3">
+                  {/* Iframe Embed */}
+                  <div>
+                    <Label className="text-xs font-medium text-gray-600">Iframe Embed</Label>
+                    <div className="flex gap-2 mt-1">
+                      <textarea
+                        value={`<iframe src="${window.location.origin}/form/${formId}?theme=${selectedTheme}&embed=true" width="100%" height="600" frameborder="0" style="border: 1px solid #e5e7eb; border-radius: 8px;"></iframe>`}
+                        readOnly
+                        className="flex-1 px-3 py-2 text-xs bg-white border border-gray-300 rounded font-mono resize-none"
+                        rows={3}
+                      />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => navigator.clipboard.writeText(`<iframe src="${window.location.origin}/form/${formId}?theme=${selectedTheme}&embed=true" width="100%" height="600" frameborder="0" style="border: 1px solid #e5e7eb; border-radius: 8px;"></iframe>`)}
+                      >
+                        Copy
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* JavaScript Widget */}
+                  <div>
+                    <Label className="text-xs font-medium text-gray-600">JavaScript Widget</Label>
+                    <div className="flex gap-2 mt-1">
+                      <textarea
+                        value={`<div id="formflow-${formId}"></div>
+<script>
+(function() {
+  var script = document.createElement('script');
+  script.src = '${window.location.origin}/embed.js';
+  script.onload = function() {
+    FormFlow.embed('${formId}', {
+      container: '#formflow-${formId}',
+      theme: '${selectedTheme}',
+      height: '600px'
+    });
+  };
+  document.head.appendChild(script);
+})();
+</script>`}
+                        readOnly
+                        className="flex-1 px-3 py-2 text-xs bg-white border border-gray-300 rounded font-mono resize-none"
+                        rows={6}
+                      />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => navigator.clipboard.writeText(`<div id="formflow-${formId}"></div>\n<script>\n(function() {\n  var script = document.createElement('script');\n  script.src = '${window.location.origin}/embed.js';\n  script.onload = function() {\n    FormFlow.embed('${formId}', {\n      container: '#formflow-${formId}',\n      theme: '${selectedTheme}',\n      height: '600px'\n    });\n  };\n  document.head.appendChild(script);\n})();\n</script>`)}
+                      >
+                        Copy
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="mt-3 text-xs text-gray-500">
+                  <p><strong>Iframe:</strong> Simple embed, works on any website</p>
+                  <p><strong>JavaScript:</strong> More customizable, responsive design</p>
+                </div>
               </div>
             </div>
           </CardContent>

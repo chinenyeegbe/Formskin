@@ -853,6 +853,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Serve embed JavaScript
+  app.get('/embed.js', (req, res) => {
+    res.setHeader('Content-Type', 'application/javascript');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cache-Control', 'public, max-age=3600'); // Cache for 1 hour
+    res.sendFile('embed.js', { root: './client/public' });
+  });
+
   // Submit form response endpoint
   app.post('/api/submit', async (req, res) => {
     try {
