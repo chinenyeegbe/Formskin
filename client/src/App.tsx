@@ -4,12 +4,14 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/lib/theme-context";
+import { AuthProvider } from "@/contexts/AuthContext";
 import { Footer } from "@/components/footer";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import FormCustomization from "@/pages/form-customization";
 import FormDisplay from "@/pages/form-display";
 import ThankYou from "@/pages/thank-you";
+import { AuthCallback } from "@/pages/auth-callback";
 import Privacy from "@/pages/privacy";
 import Terms from "@/pages/terms";
 import Cookies from "@/pages/cookies";
@@ -25,6 +27,7 @@ function Router() {
           <Route path="/customize/:formId" component={FormCustomization} />
           <Route path="/form/:formId" component={FormDisplay} />
           <Route path="/thank-you" component={ThankYou} />
+          <Route path="/auth/callback" component={AuthCallback} />
           <Route path="/privacy" component={Privacy} />
           <Route path="/terms" component={Terms} />
           <Route path="/cookies" component={Cookies} />
@@ -41,12 +44,14 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <TooltipProvider>
-          <Toaster />
-          <Router />
-        </TooltipProvider>
-      </ThemeProvider>
+      <AuthProvider>
+        <ThemeProvider>
+          <TooltipProvider>
+            <Toaster />
+            <Router />
+          </TooltipProvider>
+        </ThemeProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }
