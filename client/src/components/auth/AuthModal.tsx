@@ -1,50 +1,48 @@
 import { useState } from 'react'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Mail, Loader2, CheckCircle } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
-import { Mail, Loader2 } from 'lucide-react'
 
 interface AuthModalProps {
   open: boolean
   onClose: () => void
-  onSuccess?: () => void
 }
 
-export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
+export function AuthModal({ open, onClose }: AuthModalProps) {
   const { signIn } = useAuth()
   const [email, setEmail] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [sent, setSent] = useState(false)
-  const [error, setError] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
+  const [isEmailSent, setIsEmailSent] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!email) return
-
-    setLoading(true)
-    setError('')
+    setIsLoading(true)
+    setError(null)
 
     try {
       const { error } = await signIn(email)
+      
       if (error) {
         setError(error.message)
       } else {
-        setSent(true)
+        setIsEmailSent(true)
       }
     } catch (err) {
-      setError('An unexpected error occurred')
+      setError('An unexpected error occurred. Please try again.')
     } finally {
-      setLoading(false)
+      setIsLoading(false)
     }
   }
 
   const handleClose = () => {
     setEmail('')
-    setSent(false)
-    setError('')
-    setLoading(false)
+    setIsEmailSent(false)
+    setError(null)
     onClose()
   }
 
@@ -52,78 +50,75 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Mail className="w-5 h-5" />
-            Sign in to FormFlow
-          </DialogTitle>
-          <DialogDescription>
-            Enter your email to receive a magic link for secure sign-in.
-          </DialogDescription>
+          <DialogTitle>Sign In to FormFlow</DialogTitle>
         </DialogHeader>
-
-        {sent ? (
-          <div className="space-y-4">
-            <div className="text-center p-6 bg-green-50 rounded-lg">
-              <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Mail className="w-6 h-6 text-green-600" />
+        
+        <Card className="border-0 shadow-none">
+          <CardHeader className="pb-4">
+            <CardDescription>
+              Sign in to unlock premium features like custom welcome pages and thank you messages.
+            </CardDescription>
+          </CardHeader>
+          
+          <CardContent className="space-y-4">
+            {isEmailSent ? (
+              <div className="text-center py-4">
+                <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-4" />
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">Check your email</h3>
+                <p className="text-sm text-gray-600 mb-4">
+                  We've sent a magic link to <strong>{email}</strong>. 
+                  Click the link in the email to sign in.
+                </p>
+                <Button variant="outline" onClick={handleClose} className="w-full">
+                  Close
+                </Button>
               </div>
-              <h3 className="font-semibold text-green-900 mb-2">Check your email</h3>
-              <p className="text-sm text-green-700">
-                We've sent a magic link to <strong>{email}</strong>. Click the link to sign in.
-              </p>
-            </div>
-            <Button variant="outline" onClick={handleClose} className="w-full">
-              Close
-            </Button>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email address</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="your.email@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                disabled={loading}
-                required
-              />
-            </div>
-
-            {error && (
-              <div className="text-sm text-red-600 bg-red-50 p-3 rounded-md">
-                {error}
-              </div>
-            )}
-
-            <div className="flex gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleClose}
-                disabled={loading}
-                className="flex-1"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                disabled={loading || !email}
-                className="flex-1"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Sending...
-                  </>
-                ) : (
-                  'Send Magic Link'
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email address</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="your@email.com"
+                    required
+                    className="w-full"
+                  />
+                </div>
+                
+                {error && (
+                  <div className="p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded">
+                    {error}
+                  </div>
                 )}
-              </Button>
-            </div>
-          </form>
-        )}
+                
+                <Button
+                  type="submit"
+                  disabled={isLoading || !email}
+                  className="w-full"
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Sending magic link...
+                    </>
+                  ) : (
+                    <>
+                      <Mail className="w-4 h-4 mr-2" />
+                      Send magic link
+                    </>
+                  )}
+                </Button>
+                
+                <p className="text-xs text-gray-500 text-center">
+                  No password required. We'll send you a secure link to sign in.
+                </p>
+              </form>
+            )}
+          </CardContent>
+        </Card>
       </DialogContent>
     </Dialog>
   )

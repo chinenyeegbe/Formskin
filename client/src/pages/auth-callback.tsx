@@ -1,39 +1,90 @@
 import { useEffect } from 'react'
 import { useLocation } from 'wouter'
-import { supabase } from '@/lib/supabase'
+import { useAuth } from '@/contexts/AuthContext'
+import { Card, CardContent } from '@/components/ui/card'
+import { CheckCircle, Loader2, XCircle } from 'lucide-react'
 
 export function AuthCallback() {
-  const [, setLocation] = useLocation()
+  const [, navigate] = useLocation()
+  const { user } = useAuth()
 
   useEffect(() => {
-    const handleAuthCallback = async () => {
-      const { data, error } = await supabase.auth.getSession()
-      
-      if (error) {
-        console.error('Auth callback error:', error)
-        setLocation('/')
-        return
-      }
+    // Check URL for authentication results
+    const urlParams = new URLSearchParams(window.location.search)
+    const error = urlParams.get('error')
+    const errorDescription = urlParams.get('error_description')
 
-      if (data.session) {
-        // Redirect to previous page or dashboard
-        const redirectTo = localStorage.getItem('auth_redirect_to') || '/'
-        localStorage.removeItem('auth_redirect_to')
-        setLocation(redirectTo)
-      } else {
-        setLocation('/')
-      }
+    if (error) {
+      console.error('Auth error:', error, errorDescription)
+      // Redirect to home after a delay
+      setTimeout(() => navigate('/'), 3000)
+    } else if (user) {
+      // Successfully signed in, redirect to home
+      navigate('/')
+    } else {
+      // Still processing authentication
+      setTimeout(() => {
+        if (!user) {
+          // If still no user after timeout, redirect to home
+          navigate('/')
+        }
+      }, 5000)
     }
+  }, [user, navigate])
 
-    handleAuthCallback()
-  }, [setLocation])
+  const urlParams = new URLSearchParams(window.location.search)
+  const error = urlParams.get('error')
+  const errorDescription = urlParams.get('error_description')
 
   return (
-    <div className="min-h-screen flex items-center justify-center">
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-4 border-primary border-t-transparent mx-auto mb-4"></div>
-        <p className="text-gray-600">Completing sign-in...</p>
-      </div>
+    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <Card className="w-full max-w-md">
+        <CardContent className="p-8 text-center">
+          {error ? (
+            <div className="space-y-4">
+              <XCircle className="w-16 h-16 text-red-500 mx-auto" />
+              <div>
+                <h2 className="text-xl font-semibold text-gray-900 mb-2">
+                  Authentication Failed
+                </h2>
+                <p className="text-gray-600 mb-4">
+                  {errorDescription || 'There was an error signing you in.'}
+                </p>
+                <p className="text-sm text-gray-500">
+                  Redirecting you back...
+                </p>
+              </div>
+            </div>
+          ) : user ? (
+            <div className="space-y-4">
+              <CheckCircle className="w-16 h-16 text-green-500 mx-auto" />
+              <div>
+                <h2 className="text-xl font-semibold text-gray-900 mb-2">
+                  Welcome!
+                </h2>
+                <p className="text-gray-600 mb-4">
+                  You've been successfully signed in.
+                </p>
+                <p className="text-sm text-gray-500">
+                  Redirecting you now...
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <Loader2 className="w-16 h-16 text-blue-500 mx-auto animate-spin" />
+              <div>
+                <h2 className="text-xl font-semibold text-gray-900 mb-2">
+                  Signing you in...
+                </h2>
+                <p className="text-gray-600">
+                  Please wait while we process your authentication.
+                </p>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   )
 }

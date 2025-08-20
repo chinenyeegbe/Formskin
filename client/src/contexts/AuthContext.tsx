@@ -1,33 +1,31 @@
-import React, { createContext, useContext, useEffect, useState } from 'react'
-import { auth } from '@/lib/supabase'
-import type { User, Session } from '@supabase/supabase-js'
+import { createContext, useContext, useEffect, useState } from 'react'
+import { supabase } from '@/lib/supabase'
+import type { User } from '@supabase/supabase-js'
 
 interface AuthContextType {
   user: User | null
-  session: Session | null
   loading: boolean
-  signIn: (email: string) => Promise<{ data: any, error: any }>
-  signOut: () => Promise<{ error: any }>
+  signIn: (email: string) => Promise<{ error: Error | null }>
+  signOut: () => Promise<void>
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined)
+const AuthContext = createContext<AuthContextType>({} as AuthContextType)
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
-  const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     // Get initial session
-    auth.getSession().then(({ session }) => {
-      setSession(session)
+    supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null)
       setLoading(false)
     })
 
     // Listen for auth changes
-    const { data: { subscription } } = auth.onAuthStateChange((event, session) => {
-      setSession(session)
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null)
       setLoading(false)
     })
@@ -36,35 +34,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const signIn = async (email: string) => {
-    const result = await auth.signInWithEmail(email)
-    return result
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: {
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
+      },
+    })
+
+    return { error }
   }
 
   const signOut = async () => {
-    const result = await auth.signOut()
-    if (!result.error) {
-      setUser(null)
-      setSession(null)
-    }
-    return result
+    await supabase.auth.signOut()
+  }
+
+  const value = {
+    user,
+    loading,
+    signIn,
+    signOut,
   }
 
   return (
-    <AuthContext.Provider value={{
-      user,
-      session,
-      loading,
-      signIn,
-      signOut
-    }}>
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   )
 }
 
-export function useAuth() {
+export const useAuth = () => {
   const context = useContext(AuthContext)
-  if (context === undefined) {
+  if (!context) {
     throw new Error('useAuth must be used within an AuthProvider')
   }
   return context
