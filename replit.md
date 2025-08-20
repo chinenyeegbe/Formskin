@@ -8,14 +8,6 @@ The application parses Google Forms HTML to extract questions, options, and meta
 
 ## Recent Changes (August 16, 2025)
 
-### ✅ Major Feature Enhancements - Preview vs Deployed Forms & Sharing
-- **Preview vs Deployed Form System**: Implemented complete form lifecycle with preview and deployed states
-- **Enhanced Customization Interface**: Created comprehensive tabbed interface (Design, Settings, Share) with sticky preview panel
-- **Customizable Share Links**: Added custom URL slugs for memorable form links (e.g., `/f/my-awesome-form`)
-- **Complete Sharing Suite**: Direct links, embed codes, iframe widgets with copy-to-clipboard functionality
-- **Form Status Management**: Visual deployment status indicators and dedicated deploy workflow
-- **Improved Spacing**: Enhanced margins throughout interface, especially navbar-to-content and above-footer spacing
-
 ### ✅ Fixed Critical Issues
 - **Form Submission**: Enhanced Google Forms submission with better field name mapping and authentication handling
 - **Type Detection**: Fixed parser to properly distinguish between radio button multiple choice (single selection) and checkbox multiple choice (multiple selection)
@@ -52,14 +44,9 @@ Now supports all major Google Forms input types with proper type distinction:
 - Better option extraction with multiple fallback strategies
 
 ### ✅ Enhanced User Experience
-- **Preview vs Share Workflow**: Clear distinction between testing (preview) and live (deployed) form versions
-- **Advanced Customization Options**: Introduction page settings, custom URL configuration, comprehensive theme system
-- **Professional Sharing Tools**: One-click copy for direct links and embed codes, iframe preview functionality
-- **Improved Visual Hierarchy**: Enhanced spacing between sections, better content flow with sticky preview panels
-- **Custom URL Support**: Pretty URLs with custom slugs for branded form sharing experiences
-- **Deployment Status Tracking**: Visual indicators for form deployment state with deployment confirmation
-- Desktop directional navigation buttons (removed M/N keyboard shortcuts per user request)
+- Desktop directional navigation buttons with keyboard shortcuts (M to continue, N to go back)
 - Shareable form links with theme persistence via URL parameters
+- Debug indicators showing question types for verification
 - Enhanced error handling and validation
 - Mobile-responsive design with smooth animations
 - Comprehensive footer with navigation and legal links

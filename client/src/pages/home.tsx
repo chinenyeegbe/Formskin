@@ -61,7 +61,7 @@ export default function Home() {
       </nav>
 
       {/* Main Content */}
-      <section className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50 pt-24">
+      <section className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50 pt-16">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="mb-12">
             <h1 className="text-5xl md:text-6xl font-bold text-gray-900 mb-6">

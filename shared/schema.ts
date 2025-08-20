@@ -1,23 +1,82 @@
+import { sql } from 'drizzle-orm';
+import {
+  index,
+  jsonb,
+  pgTable,
+  timestamp,
+  varchar,
+  text,
+  boolean,
+  integer,
+} from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-// Form metadata schema
-export const formSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  description: z.string().optional(),
-  actionUrl: z.string(), // Google Form submission endpoint
-  totalQuestions: z.number(),
-  theme: z.string().default("indigo"),
-  status: z.enum(["preview", "deployed"]).default("preview"),
-  customSlug: z.string().optional(), // Custom URL slug for sharing
-  introPage: z.object({
-    enabled: z.boolean().default(false),
-    title: z.string().optional(),
-    description: z.string().optional(),
-    buttonText: z.string().default("Start Form"),
-  }).optional(),
-  createdAt: z.date().default(() => new Date()),
+// Session storage table for authentication
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
+// User storage table for authentication
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: varchar("email").unique(),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
+
+// Forms table - user's transformed Google Forms
+export const forms = pgTable("forms", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  title: varchar("title").notNull(),
+  description: text("description"),
+  actionUrl: text("action_url").notNull(), // Google Form submission endpoint
+  totalQuestions: integer("total_questions").notNull(),
+  theme: varchar("theme").default("indigo").notNull(),
+  introPageEnabled: boolean("intro_page_enabled").default(false),
+  introPageTitle: varchar("intro_page_title"),
+  introPageDescription: text("intro_page_description"),
+  introPageButtonText: varchar("intro_page_button_text").default("Start Form"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Questions table - parsed from Google Forms
+export const questions = pgTable("questions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  formId: varchar("form_id").references(() => forms.id, { onDelete: "cascade" }).notNull(),
+  text: text("text").notNull(),
+  description: text("description"),
+  type: varchar("type").notNull(),
+  required: boolean("required").default(false),
+  options: jsonb("options"), // Array of { value, text } objects
+  fieldName: varchar("field_name").notNull(), // Google Form entry name (e.g., "entry.123456")
+  order: integer("order").notNull(),
+});
+
+// Responses table - form submissions
+export const responses = pgTable("responses", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  formId: varchar("form_id").references(() => forms.id, { onDelete: "cascade" }).notNull(),
+  answers: jsonb("answers").notNull(), // Record of field names to answers
+  submittedAt: timestamp("submitted_at").defaultNow(),
+});
+
+// Zod schemas for validation
+export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertFormSchema = createInsertSchema(forms).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertQuestionSchema = createInsertSchema(questions).omit({ id: true });
+export const insertResponseSchema = createInsertSchema(responses).omit({ id: true, submittedAt: true });
 
 // Question types supported by Google Forms
 export const questionTypeSchema = z.enum([
@@ -42,42 +101,6 @@ export const questionOptionSchema = z.object({
   text: z.string(),
 });
 
-// Individual question schema
-export const questionSchema = z.object({
-  id: z.string(),
-  formId: z.string(),
-  text: z.string(),
-  description: z.string().optional(),
-  type: questionTypeSchema,
-  required: z.boolean().default(false),
-  options: z.array(questionOptionSchema).optional(),
-  fieldName: z.string(), // Google Form entry name (e.g., "entry.123456")
-  order: z.number(),
-});
-
-// Form response schema
-export const responseSchema = z.object({
-  id: z.string(),
-  formId: z.string(),
-  answers: z.record(z.string(), z.union([z.string(), z.array(z.string())])),
-  submittedAt: z.date().default(() => new Date()),
-});
-
-// Insert schemas
-export const insertFormSchema = formSchema.omit({ id: true, createdAt: true });
-export const insertQuestionSchema = questionSchema.omit({ id: true });
-export const insertResponseSchema = responseSchema.omit({ id: true, submittedAt: true });
-
-// Types
-export type Form = z.infer<typeof formSchema>;
-export type Question = z.infer<typeof questionSchema>;
-export type QuestionOption = z.infer<typeof questionOptionSchema>;
-export type Response = z.infer<typeof responseSchema>;
-export type InsertForm = z.infer<typeof insertFormSchema>;
-export type InsertQuestion = z.infer<typeof insertQuestionSchema>;
-export type InsertResponse = z.infer<typeof insertResponseSchema>;
-export type QuestionType = z.infer<typeof questionTypeSchema>;
-
 // API request/response schemas
 export const parseFormRequestSchema = z.object({
   url: z.string().url(),
@@ -93,18 +116,14 @@ export const updateFormThemeRequestSchema = z.object({
   theme: z.string(),
 });
 
-export const deployFormRequestSchema = z.object({
-  formId: z.string(),
-  customSlug: z.string().optional(),
-});
-
-export const updateFormCustomizationSchema = z.object({
-  theme: z.string(),
-  introPage: z.object({
-    enabled: z.boolean(),
-    title: z.string().optional(),
-    description: z.string().optional(),
-    buttonText: z.string().default("Start Form"),
-  }).optional(),
-  customSlug: z.string().optional(),
-});
+// Database types
+export type UpsertUser = typeof users.$inferInsert;
+export type User = typeof users.$inferSelect;
+export type Form = typeof forms.$inferSelect;
+export type Question = typeof questions.$inferSelect;
+export type Response = typeof responses.$inferSelect;
+export type InsertForm = z.infer<typeof insertFormSchema>;
+export type InsertQuestion = z.infer<typeof insertQuestionSchema>;
+export type InsertResponse = z.infer<typeof insertResponseSchema>;
+export type QuestionType = z.infer<typeof questionTypeSchema>;
+export type QuestionOption = z.infer<typeof questionOptionSchema>;

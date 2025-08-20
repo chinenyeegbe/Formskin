@@ -2,19 +2,15 @@ import { useParams, useLocation } from "wouter";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
-import { Copy, Share2, Code2, Eye, Rocket, ExternalLink } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { themeColors } from "@/lib/theme-colors";
 import { useTheme } from "@/lib/theme-context";
-import { useToast } from "@/hooks/use-toast";
 import type { Form } from "@shared/schema";
 
 export default function FormCustomization() {
@@ -32,11 +28,6 @@ export default function FormCustomization() {
   const [introTitle, setIntroTitle] = useState("");
   const [introDescription, setIntroDescription] = useState("");
   const [introButtonText, setIntroButtonText] = useState("Start Form");
-  
-  // Custom sharing settings
-  const [customSlug, setCustomSlug] = useState("");
-  
-  const { toast } = useToast();
 
   const { data, isLoading } = useQuery({
     queryKey: ["/api/forms", formId],
@@ -53,29 +44,12 @@ export default function FormCustomization() {
   }, [themeParam, selectedTheme, applyTheme]);
 
   const updateFormMutation = useMutation({
-    mutationFn: async (updates: { theme: string; introPage?: any; customSlug?: string }) => {
+    mutationFn: async (updates: { theme: string; introPage?: any }) => {
       const response = await apiRequest("PATCH", `/api/forms/${formId}/customize`, updates);
       return response.json();
     },
     onSuccess: () => {
-      navigate(`/form/${formId}?theme=${selectedTheme}&mode=preview`);
-    }
-  });
-
-  const deployFormMutation = useMutation({
-    mutationFn: async () => {
-      const response = await apiRequest("POST", `/api/forms/${formId}/deploy`, {
-        customSlug: customSlug || undefined
-      });
-      return response.json();
-    },
-    onSuccess: () => {
-      toast({
-        title: "Form Deployed!",
-        description: "Your form is now live and ready to be shared.",
-      });
-      // Refresh form data to show deployed status
-      window.location.reload();
+      navigate(`/form/${formId}?theme=${selectedTheme}`);
     }
   });
 
@@ -84,7 +58,7 @@ export default function FormCustomization() {
     applyTheme(theme); // Apply theme immediately for preview
   };
 
-  const handlePreviewForm = () => {
+  const handleStartForm = () => {
     const introPage = introEnabled ? {
       enabled: true,
       title: introTitle || undefined,
@@ -94,57 +68,8 @@ export default function FormCustomization() {
 
     updateFormMutation.mutate({
       theme: selectedTheme,
-      introPage,
-      customSlug: customSlug || undefined
+      introPage
     });
-  };
-
-  const handleDeployForm = () => {
-    const introPage = introEnabled ? {
-      enabled: true,
-      title: introTitle || undefined,
-      description: introDescription || undefined,
-      buttonText: introButtonText || "Start Form"
-    } : { enabled: false };
-
-    // First update the form settings, then deploy
-    updateFormMutation.mutate({
-      theme: selectedTheme,
-      introPage,
-      customSlug: customSlug || undefined
-    });
-    
-    setTimeout(() => {
-      deployFormMutation.mutate();
-    }, 500);
-  };
-
-  const generateShareUrls = () => {
-    const baseUrl = window.location.origin;
-    const formPath = customSlug ? `/f/${customSlug}` : `/form/${formId}`;
-    const themeParam = selectedTheme !== 'indigo' ? `?theme=${selectedTheme}` : '';
-    
-    return {
-      direct: `${baseUrl}${formPath}${themeParam}`,
-      embed: `${baseUrl}${formPath}${themeParam ? themeParam + '&' : '?'}embed=true`,
-      iframe: `<iframe src="${baseUrl}${formPath}${themeParam ? themeParam + '&' : '?'}embed=true" width="100%" height="600" frameborder="0"></iframe>`
-    };
-  };
-
-  const copyToClipboard = async (text: string, type: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast({
-        title: "Copied!",
-        description: `${type} copied to clipboard.`,
-      });
-    } catch (err) {
-      toast({
-        title: "Copy failed",
-        description: "Please copy the link manually.",
-        variant: "destructive"
-      });
-    }
   };
 
   const handleGoBack = () => {
@@ -154,310 +79,251 @@ export default function FormCustomization() {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <Card className="max-w-md w-full">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-4 border-primary border-t-transparent mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading form...</p>
+        </div>
+      </div>
+    );
+  }
+
+  const form: Form | undefined = data?.form;
+
+  if (!form) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <Card>
           <CardContent className="p-8 text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-            <p className="text-gray-600">Loading form data...</p>
+            <p className="text-gray-600 mb-4">Form not found</p>
+            <Button onClick={handleGoBack}>Go Back</Button>
           </CardContent>
         </Card>
       </div>
     );
   }
 
-  const form = data?.form as Form;
-  const shareUrls = generateShareUrls();
-
   return (
-    <section className="min-h-screen bg-gray-50 py-24">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section className="min-h-screen flex items-center justify-center bg-gray-50 pt-16">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
-          <div className="flex items-center justify-center gap-2 mb-4">
-            <h2 className="text-4xl md:text-5xl font-bold text-gray-900">
-              Customize Your Form
-            </h2>
-            {form?.status === 'deployed' && (
-              <Badge variant="default" className="bg-green-100 text-green-800">
-                <Rocket className="w-3 h-3 mr-1" />
-                Deployed
-              </Badge>
-            )}
-          </div>
+          <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
+            Customize Your Form
+          </h2>
           <p className="text-xl text-gray-600">
-            Choose your brand colors, customize settings, and share your form
+            Choose your brand colors and get ready to collect responses
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Main Customization Panel */}
-          <div className="lg:col-span-2">
-            <Tabs defaultValue="design" className="w-full">
-              <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="design">Design</TabsTrigger>
-                <TabsTrigger value="settings">Settings</TabsTrigger>
-                <TabsTrigger value="share">Share</TabsTrigger>
-              </TabsList>
+        <Card className="shadow-xl">
+          <CardContent className="p-8 md:p-12">
+            {/* Form Preview */}
+            <div className="mb-8">
+              <h3 className="text-2xl font-bold text-gray-900 mb-2">
+                {form.title}
+              </h3>
+              {form.description && (
+                <p className="text-gray-600 mb-6">
+                  {form.description}
+                </p>
+              )}
               
-              <TabsContent value="design" className="space-y-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Theme Colors</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-6">
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                      {Object.entries(themeColors).map(([name, colors]) => (
-                        <button
-                          key={name}
-                          onClick={() => handleThemeSelect(name)}
-                          className={`p-4 rounded-xl border-2 transition-all duration-200 hover:scale-105 ${
-                            selectedTheme === name 
-                              ? 'border-gray-900 shadow-lg' 
-                              : 'border-gray-200 hover:border-gray-300'
-                          }`}
-                        >
-                          <div className="flex items-center space-x-2 mb-2">
-                            <div 
-                              className="w-4 h-4 rounded-full"
-                              style={{ backgroundColor: (colors as any).primary || colors.color }}
-                            />
-                            <div 
-                              className="w-4 h-4 rounded-full opacity-60"
-                              style={{ backgroundColor: (colors as any).secondary || colors.color }}
-                            />
-                          </div>
-                          <span className="text-sm font-medium text-gray-900 capitalize">
-                            {name}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              </TabsContent>
+              <div className="bg-gray-50 rounded-xl p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <span className="text-sm text-gray-500">Preview</span>
+                  <span className="text-sm text-gray-500">
+                    {form.totalQuestions} question{form.totalQuestions !== 1 ? 's' : ''}
+                  </span>
+                </div>
+                <Progress value={20} className="mb-4" />
+              </div>
+            </div>
 
-              <TabsContent value="settings" className="space-y-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Introduction Page</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex items-center justify-between mb-4">
-                      <div>
-                        <p className="text-sm text-gray-600">Add a welcome screen before your form questions</p>
-                      </div>
-                      <Switch
-                        checked={introEnabled}
-                        onCheckedChange={setIntroEnabled}
-                      />
-                    </div>
-                    
-                    {introEnabled && (
-                      <div className="space-y-4 mt-4 pt-4 border-t">
-                        <div>
-                          <Label htmlFor="intro-title" className="text-sm font-medium text-gray-700">
-                            Title (leave empty to use form title)
-                          </Label>
-                          <Input
-                            id="intro-title"
-                            value={introTitle}
-                            onChange={(e) => setIntroTitle(e.target.value)}
-                            placeholder="Welcome to our form"
-                            className="mt-1"
-                          />
-                        </div>
-                        
-                        <div>
-                          <Label htmlFor="intro-description" className="text-sm font-medium text-gray-700">
-                            Description (leave empty to use form description)
-                          </Label>
-                          <Textarea
-                            id="intro-description"
-                            value={introDescription}
-                            onChange={(e) => setIntroDescription(e.target.value)}
-                            placeholder="Tell respondents what to expect..."
-                            className="mt-1"
-                            rows={3}
-                          />
-                        </div>
-                        
-                        <div>
-                          <Label htmlFor="intro-button" className="text-sm font-medium text-gray-700">
-                            Button Text
-                          </Label>
-                          <Input
-                            id="intro-button"
-                            value={introButtonText}
-                            onChange={(e) => setIntroButtonText(e.target.value)}
-                            placeholder="Start Form"
-                            className="mt-1"
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Custom URL</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-3">
-                      <Label htmlFor="custom-slug" className="text-sm font-medium text-gray-700">
-                        Custom URL slug (optional)
-                      </Label>
-                      <div className="flex items-center space-x-2">
-                        <span className="text-sm text-gray-500">{window.location.origin}/f/</span>
-                        <Input
-                          id="custom-slug"
-                          value={customSlug}
-                          onChange={(e) => setCustomSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
-                          placeholder="my-awesome-form"
-                          className="flex-1"
-                        />
-                      </div>
-                      <p className="text-xs text-gray-500">
-                        Create a memorable link for your form (letters, numbers, and hyphens only)
-                      </p>
-                    </div>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-
-              <TabsContent value="share" className="space-y-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Share2 className="w-5 h-5" />
-                      Share Your Form
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-6">
-                    <div>
-                      <Label className="text-sm font-medium text-gray-700 mb-2 block">
-                        Direct Link
-                      </Label>
-                      <div className="flex items-center space-x-2">
-                        <Input
-                          value={shareUrls.direct}
-                          readOnly
-                          className="flex-1 bg-gray-50"
-                        />
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => copyToClipboard(shareUrls.direct, "Direct link")}
-                        >
-                          <Copy className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div>
-
-                    <div>
-                      <Label className="text-sm font-medium text-gray-700 mb-2 block">
-                        Embed Code
-                      </Label>
-                      <div className="flex items-center space-x-2">
-                        <Textarea
-                          value={shareUrls.iframe}
-                          readOnly
-                          className="flex-1 bg-gray-50 font-mono text-xs"
-                          rows={3}
-                        />
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => copyToClipboard(shareUrls.iframe, "Embed code")}
-                        >
-                          <Code2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div>
-
-                    <div className="pt-4 border-t">
-                      <Button
-                        className="w-full"
-                        variant="outline"
-                        onClick={() => window.open(shareUrls.direct, '_blank')}
-                      >
-                        <ExternalLink className="w-4 h-4 mr-2" />
-                        Open Form in New Tab
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-            </Tabs>
-          </div>
-
-          {/* Preview Panel */}
-          <div className="lg:col-span-1">
-            <Card className="sticky top-8">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Eye className="w-5 h-5" />
-                  Preview
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
+            {/* Introduction Page Settings */}
+            <div className="mb-8 p-6 bg-gray-50 rounded-xl">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h4 className="text-lg font-semibold text-gray-900">Introduction Page</h4>
+                  <p className="text-sm text-gray-600">Add a welcome screen before your form questions</p>
+                </div>
+                <Switch
+                  checked={introEnabled}
+                  onCheckedChange={setIntroEnabled}
+                />
+              </div>
+              
+              {introEnabled && (
+                <div className="space-y-4 mt-4">
                   <div>
-                    <h3 className="font-semibold text-gray-900 mb-1">
-                      {form?.title}
-                    </h3>
-                    {form?.description && (
-                      <p className="text-sm text-gray-600 mb-4">
-                        {form.description}
-                      </p>
-                    )}
+                    <Label htmlFor="intro-title" className="text-sm font-medium text-gray-700">
+                      Title (leave empty to use form title)
+                    </Label>
+                    <Input
+                      id="intro-title"
+                      value={introTitle}
+                      onChange={(e) => setIntroTitle(e.target.value)}
+                      placeholder="Welcome to our form"
+                      className="mt-1"
+                    />
                   </div>
                   
-                  <div className="bg-gray-50 rounded-lg p-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs text-gray-500">Progress</span>
-                      <span className="text-xs text-gray-500">
-                        1 of {form?.totalQuestions}
-                      </span>
-                    </div>
-                    <Progress value={20} className="mb-3" />
-                    <div className="text-sm text-gray-700">
-                      Sample question preview...
-                    </div>
+                  <div>
+                    <Label htmlFor="intro-description" className="text-sm font-medium text-gray-700">
+                      Description (leave empty to use form description)
+                    </Label>
+                    <Textarea
+                      id="intro-description"
+                      value={introDescription}
+                      onChange={(e) => setIntroDescription(e.target.value)}
+                      placeholder="Tell respondents what to expect..."
+                      className="mt-1"
+                      rows={3}
+                    />
                   </div>
-
-                  <div className="space-y-3 pt-4 border-t">
-                    <Button
-                      className="w-full"
-                      onClick={handlePreviewForm}
-                      disabled={updateFormMutation.isPending}
-                    >
-                      <Eye className="w-4 h-4 mr-2" />
-                      {updateFormMutation.isPending ? "Saving..." : "Preview Form"}
-                    </Button>
-
-                    {form?.status !== 'deployed' && (
-                      <Button
-                        className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700"
-                        onClick={handleDeployForm}
-                        disabled={deployFormMutation.isPending}
-                      >
-                        <Rocket className="w-4 h-4 mr-2" />
-                        {deployFormMutation.isPending ? "Deploying..." : "Deploy Form"}
-                      </Button>
-                    )}
-
-                    <Button
-                      variant="outline"
-                      className="w-full"
-                      onClick={handleGoBack}
-                    >
-                      ← Go Back
-                    </Button>
+                  
+                  <div>
+                    <Label htmlFor="intro-button" className="text-sm font-medium text-gray-700">
+                      Button Text
+                    </Label>
+                    <Input
+                      id="intro-button"
+                      value={introButtonText}
+                      onChange={(e) => setIntroButtonText(e.target.value)}
+                      placeholder="Start Form"
+                      className="mt-1"
+                    />
                   </div>
                 </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
+              )}
+            </div>
+
+            {/* Color Theme Selection */}
+            <div className="mb-8">
+              <h4 className="text-lg font-semibold text-gray-900 mb-4">Choose Your Brand Color</h4>
+              <div className="grid grid-cols-6 gap-3">
+                {themeColors.map((theme) => (
+                  <button
+                    key={theme.name}
+                    onClick={() => handleThemeSelect(theme.name)}
+                    className={`w-12 h-12 rounded-full border-4 border-white shadow-lg hover:scale-110 transition-transform ${
+                      selectedTheme === theme.name ? 'ring-2' : ''
+                    }`}
+                    style={{ 
+                      backgroundColor: theme.color,
+                      ...(selectedTheme === theme.name && {
+                        boxShadow: `0 0 0 2px ${theme.color}`
+                      })
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-4">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={handleGoBack}
+              >
+                ← Back
+              </Button>
+              <Button
+                className="flex-1"
+                onClick={handleStartForm}
+                disabled={updateFormMutation.isPending}
+              >
+                Start Form →
+              </Button>
+            </div>
+            
+            {/* Shareable Link & Embed Code */}
+            <div className="mt-6 space-y-4">
+              {/* Share Link */}
+              <div className="p-4 bg-gray-50 rounded-lg">
+                <h5 className="text-sm font-semibold text-gray-700 mb-2">Share this form</h5>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={`${window.location.origin}/form/${formId}?theme=${selectedTheme}`}
+                    readOnly
+                    className="flex-1 px-3 py-2 text-sm bg-white border border-gray-300 rounded"
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigator.clipboard.writeText(`${window.location.origin}/form/${formId}?theme=${selectedTheme}`)}
+                  >
+                    Copy
+                  </Button>
+                </div>
+              </div>
+
+              {/* Embed Code */}
+              <div className="p-4 bg-gray-50 rounded-lg">
+                <h5 className="text-sm font-semibold text-gray-700 mb-2">Embed on your website</h5>
+                <div className="space-y-3">
+                  {/* Iframe Embed */}
+                  <div>
+                    <Label className="text-xs font-medium text-gray-600">Iframe Embed</Label>
+                    <div className="flex gap-2 mt-1">
+                      <textarea
+                        value={`<iframe src="${window.location.origin}/form/${formId}?theme=${selectedTheme}&embed=true" width="100%" height="600" frameborder="0" style="border: 1px solid #e5e7eb; border-radius: 8px;"></iframe>`}
+                        readOnly
+                        className="flex-1 px-3 py-2 text-xs bg-white border border-gray-300 rounded font-mono resize-none"
+                        rows={3}
+                      />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => navigator.clipboard.writeText(`<iframe src="${window.location.origin}/form/${formId}?theme=${selectedTheme}&embed=true" width="100%" height="600" frameborder="0" style="border: 1px solid #e5e7eb; border-radius: 8px;"></iframe>`)}
+                      >
+                        Copy
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* JavaScript Widget */}
+                  <div>
+                    <Label className="text-xs font-medium text-gray-600">JavaScript Widget</Label>
+                    <div className="flex gap-2 mt-1">
+                      <textarea
+                        value={`<div id="formflow-${formId}"></div>
+<script>
+(function() {
+  var script = document.createElement('script');
+  script.src = '${window.location.origin}/embed.js';
+  script.onload = function() {
+    FormFlow.embed('${formId}', {
+      container: '#formflow-${formId}',
+      theme: '${selectedTheme}',
+      height: '600px'
+    });
+  };
+  document.head.appendChild(script);
+})();
+</script>`}
+                        readOnly
+                        className="flex-1 px-3 py-2 text-xs bg-white border border-gray-300 rounded font-mono resize-none"
+                        rows={6}
+                      />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => navigator.clipboard.writeText(`<div id="formflow-${formId}"></div>\n<script>\n(function() {\n  var script = document.createElement('script');\n  script.src = '${window.location.origin}/embed.js';\n  script.onload = function() {\n    FormFlow.embed('${formId}', {\n      container: '#formflow-${formId}',\n      theme: '${selectedTheme}',\n      height: '600px'\n    });\n  };\n  document.head.appendChild(script);\n})();\n</script>`)}
+                      >
+                        Copy
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="mt-3 text-xs text-gray-500">
+                  <p><strong>Iframe:</strong> Simple embed, works on any website</p>
+                  <p><strong>JavaScript:</strong> More customizable, responsive design</p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </section>
   );

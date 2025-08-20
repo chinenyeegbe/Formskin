@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
 import { 
   parseFormRequestSchema, 
   submitFormRequestSchema, 
@@ -743,11 +744,62 @@ async function parseGoogleForm(url: string) {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Setup authentication first
+  await setupAuth(app);
+
+  // Authentication routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Dashboard - Get user's forms
+  app.get('/api/dashboard/forms', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const forms = await storage.getUserForms(userId);
+      res.json(forms);
+    } catch (error) {
+      console.error("Error fetching user forms:", error);
+      res.status(500).json({ message: "Failed to fetch forms" });
+    }
+  });
+
+  // Delete form
+  app.delete('/api/forms/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.claims.sub;
+      
+      // First check if the form belongs to the user
+      const form = await storage.getForm(id);
+      if (!form || form.userId !== userId) {
+        return res.status(404).json({ message: "Form not found" });
+      }
+      
+      const deleted = await storage.deleteForm(id);
+      if (deleted) {
+        res.json({ success: true });
+      } else {
+        res.status(404).json({ message: "Form not found" });
+      }
+    } catch (error) {
+      console.error("Error deleting form:", error);
+      res.status(500).json({ message: "Failed to delete form" });
+    }
+  });
   
-  // Parse Google Form endpoint
-  app.post('/api/parse', async (req, res) => {
+  // Parse Google Form endpoint (now requires authentication)
+  app.post('/api/parse', isAuthenticated, async (req: any, res) => {
     try {
       const { url } = parseFormRequestSchema.parse(req.body);
+      const userId = req.user.claims.sub;
       
       // Validate that it's a Google Forms URL
       if (!url.includes('docs.google.com/forms')) {
@@ -759,8 +811,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Parse the form
       const formData = await parseGoogleForm(url);
       
-      // Create form in storage
-      const form = await storage.createForm(insertFormSchema.parse(formData));
+      // Create form in storage with user ID
+      const form = await storage.createForm(insertFormSchema.parse({
+        ...formData,
+        userId
+      }));
       
       // Create questions in storage
       const questions = await Promise.all(
@@ -830,11 +885,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Update form customization (theme + intro page)
+  // Update form customization (theme only for now)
   app.patch('/api/forms/:id/customize', async (req, res) => {
     try {
       const { id } = req.params;
-      const { theme, introPage } = req.body;
+      const { theme } = req.body;
       
       const form = await storage.getForm(id);
       if (!form) {
@@ -845,18 +900,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (theme) {
         const updatedForm = await storage.updateFormTheme(id, theme);
         if (updatedForm) {
-          // Update intro page if provided
-          if (introPage !== undefined) {
-            updatedForm.introPage = introPage;
-            await storage.updateForm(id, updatedForm);
-          }
           return res.json(updatedForm);
         }
-      } else if (introPage !== undefined) {
-        // Only update intro page
-        form.introPage = introPage;
-        const updatedForm = await storage.updateForm(id, form);
-        return res.json(updatedForm);
       }
       
       res.status(400).json({ message: 'No updates provided' });
@@ -1009,73 +1054,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ 
         message: error instanceof Error ? error.message : 'Failed to submit form' 
       });
-    }
-  });
-
-  // Update form customization endpoint
-  app.patch('/api/forms/:formId/customize', async (req, res) => {
-    try {
-      const { formId } = req.params;
-      const updates = req.body; // Contains theme, introPage, customSlug
-      
-      const form = await storage.getForm(formId);
-      if (!form) {
-        return res.status(404).json({ message: 'Form not found' });
-      }
-      
-      // Update form with new customizations
-      const updatedForm = await storage.updateForm(formId, updates);
-      
-      res.json({ form: updatedForm });
-    } catch (error) {
-      console.error('Update form customization error:', error);
-      res.status(500).json({ message: 'Failed to update form customization' });
-    }
-  });
-
-  // Deploy form endpoint
-  app.post('/api/forms/:formId/deploy', async (req, res) => {
-    try {
-      const { formId } = req.params;
-      const { customSlug } = req.body;
-      
-      const form = await storage.getForm(formId);
-      if (!form) {
-        return res.status(404).json({ message: 'Form not found' });
-      }
-      
-      // Update form status to deployed
-      const updatedForm = await storage.updateForm(formId, { 
-        status: 'deployed' as const,
-        customSlug: customSlug || undefined
-      });
-      
-      res.json({ form: updatedForm, message: 'Form deployed successfully' });
-    } catch (error) {
-      console.error('Deploy form error:', error);
-      res.status(500).json({ message: 'Failed to deploy form' });
-    }
-  });
-
-  // Get form by custom slug endpoint
-  app.get('/api/forms/slug/:slug', async (req, res) => {
-    try {
-      const { slug } = req.params;
-      
-      // Find form by custom slug
-      const forms = await storage.getForms();
-      const form = forms.find(f => f.customSlug === slug && f.status === 'deployed');
-      
-      if (!form) {
-        return res.status(404).json({ message: 'Form not found' });
-      }
-      
-      const questions = await storage.getQuestionsByFormId(form.id);
-      
-      res.json({ form, questions });
-    } catch (error) {
-      console.error('Get form by slug error:', error);
-      res.status(500).json({ message: 'Failed to get form' });
     }
   });
 
