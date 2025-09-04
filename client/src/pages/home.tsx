@@ -12,6 +12,7 @@ export default function Home() {
   const [, navigate] = useLocation();
   const [formUrl, setFormUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [loginRequiredError, setLoginRequiredError] = useState<{message: string; instructions: string[]} | null>(null);
 
   const parseFormMutation = useMutation({
     mutationFn: async (url: string) => {
@@ -22,6 +23,29 @@ export default function Home() {
       navigate(`/customize/${data.form.id}`);
     },
     onError: (error: any) => {
+      // Clear previous errors
+      setError(null);
+      setLoginRequiredError(null);
+      
+      // Handle login-required error specifically
+      if (error.response && error.response.status === 403) {
+        try {
+          const errorData = typeof error.response.data === 'string' 
+            ? JSON.parse(error.response.data) 
+            : error.response.data;
+          
+          if (errorData.type === 'LOGIN_REQUIRED') {
+            setLoginRequiredError({
+              message: errorData.message,
+              instructions: errorData.instructions || []
+            });
+            return;
+          }
+        } catch (e) {
+          // Fall through to generic error handling
+        }
+      }
+      
       setError(error.message || "Failed to parse form. Please check the URL and try again.");
     }
   });
@@ -297,6 +321,44 @@ export default function Home() {
         message={error || ""}
         onClose={() => setError(null)}
       />
+      
+      {/* Login Required Error Modal */}
+      {loginRequiredError && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6">
+            <div className="text-center mb-6">
+              <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg className="w-8 h-8 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+              </div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">Sign-in Required</h3>
+              <p className="text-gray-600 text-sm mb-6">{loginRequiredError.message}</p>
+            </div>
+            
+            <div className="mb-6">
+              <h4 className="font-medium text-gray-900 mb-3">How to fix this:</h4>
+              <ol className="text-sm text-gray-600 space-y-2">
+                {loginRequiredError.instructions.map((instruction, index) => (
+                  <li key={index} className="flex items-start">
+                    <span className="bg-primary text-white rounded-full w-5 h-5 flex items-center justify-center text-xs font-medium mr-3 mt-0.5 flex-shrink-0">
+                      {index + 1}
+                    </span>
+                    <span>{instruction}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            
+            <Button 
+              onClick={() => setLoginRequiredError(null)}
+              className="w-full"
+            >
+              Got it
+            </Button>
+          </div>
+        </div>
+      )}
     </>
   );
 }

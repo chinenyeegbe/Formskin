@@ -1,5 +1,14 @@
 import { z } from "zod";
 
+// Form section schema for section-based navigation
+export const formSectionSchema = z.object({
+  id: z.string(),
+  title: z.string().optional(),
+  description: z.string().optional(),
+  order: z.number(),
+  questionIds: z.array(z.string()),
+});
+
 // Form metadata schema
 export const formSchema = z.object({
   id: z.string(),
@@ -8,6 +17,8 @@ export const formSchema = z.object({
   actionUrl: z.string(), // Google Form submission endpoint
   totalQuestions: z.number(),
   theme: z.string().default("indigo"),
+  sections: z.array(formSectionSchema).optional(), // Support for form sections
+  requiresLogin: z.boolean().default(false), // Track if form requires Google login
   introPage: z.object({
     enabled: z.boolean().default(false),
     title: z.string().optional(),
@@ -51,6 +62,7 @@ export const questionSchema = z.object({
   options: z.array(questionOptionSchema).optional(),
   fieldName: z.string(), // Google Form entry name (e.g., "entry.123456")
   order: z.number(),
+  sectionId: z.string().optional(), // Reference to the section this question belongs to
 });
 
 // Form response schema
@@ -68,6 +80,7 @@ export const insertResponseSchema = responseSchema.omit({ id: true, submittedAt:
 
 // Types
 export type Form = z.infer<typeof formSchema>;
+export type FormSection = z.infer<typeof formSectionSchema>;
 export type Question = z.infer<typeof questionSchema>;
 export type QuestionOption = z.infer<typeof questionOptionSchema>;
 export type Response = z.infer<typeof responseSchema>;

@@ -8,13 +8,14 @@ import { LoadingOverlay } from "@/components/loading-overlay";
 import { ErrorModal } from "@/components/error-modal";
 import { apiRequest } from "@/lib/queryClient";
 import { useTheme } from "@/lib/theme-context";
-import type { Question, Form } from "@shared/schema";
+import type { Question, Form, FormSection } from "@shared/schema";
 
 export default function FormDisplay() {
   const { formId } = useParams();
   const [, navigate] = useLocation();
   const [showIntroPage, setShowIntroPage] = useState(true);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [currentSectionIndex, setCurrentSectionIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
   const [error, setError] = useState<string | null>(null);
   const { applyTheme } = useTheme();
@@ -24,7 +25,7 @@ export default function FormDisplay() {
   const themeParam = urlParams.get('theme');
   const isEmbedMode = urlParams.get('embed') === 'true';
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading } = useQuery<{ form: Form; questions: Question[] }>({
     queryKey: ["/api/forms", formId],
     enabled: !!formId,
   });
@@ -60,8 +61,30 @@ export default function FormDisplay() {
 
   const form: Form | undefined = data?.form;
   const questions: Question[] = data?.questions || [];
-  const currentQuestion = questions[currentQuestionIndex];
-  const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+  const sections: FormSection[] = form?.sections || [];
+  
+  // Section-based navigation logic
+  const hasMultipleSections = sections.length > 1;
+  const currentSection = hasMultipleSections ? sections[currentSectionIndex] : null;
+  const sectionQuestions = hasMultipleSections && currentSection 
+    ? questions.filter(q => q.sectionId === currentSection.id)
+    : questions;
+  
+  const currentQuestion = sectionQuestions[currentQuestionIndex];
+  
+  // Progress calculation based on sections or total questions
+  let progress: number;
+  if (hasMultipleSections && currentSection) {
+    // Progress within current section
+    const sectionProgress = ((currentQuestionIndex + 1) / sectionQuestions.length) * 100;
+    // Overall progress across all sections
+    const sectionsCompleted = currentSectionIndex;
+    const totalSections = sections.length;
+    const overallProgress = ((sectionsCompleted + (currentQuestionIndex + 1) / sectionQuestions.length) / totalSections) * 100;
+    progress = overallProgress;
+  } else {
+    progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+  }
 
   // Check if introduction page should be shown
   const shouldShowIntroPage = form?.introPage?.enabled && showIntroPage;
@@ -119,17 +142,52 @@ export default function FormDisplay() {
       return;
     }
 
-    if (currentQuestionIndex < questions.length - 1) {
-      setCurrentQuestionIndex(prev => prev + 1);
+    setError(null);
+
+    if (hasMultipleSections && currentSection) {
+      // Section-based navigation
+      if (currentQuestionIndex < sectionQuestions.length - 1) {
+        // Move to next question in current section
+        setCurrentQuestionIndex(prev => prev + 1);
+      } else if (currentSectionIndex < sections.length - 1) {
+        // Move to next section
+        setCurrentSectionIndex(prev => prev + 1);
+        setCurrentQuestionIndex(0);
+      } else {
+        // Last question in last section - submit form
+        submitMutation.mutate(answers);
+      }
     } else {
-      // Submit form
-      submitMutation.mutate(answers);
+      // Traditional single-section navigation
+      if (currentQuestionIndex < questions.length - 1) {
+        setCurrentQuestionIndex(prev => prev + 1);
+      } else {
+        // Submit form
+        submitMutation.mutate(answers);
+      }
     }
   };
 
   const handlePrevious = () => {
-    if (currentQuestionIndex > 0) {
-      setCurrentQuestionIndex(prev => prev - 1);
+    setError(null);
+    
+    if (hasMultipleSections && currentSection) {
+      // Section-based navigation
+      if (currentQuestionIndex > 0) {
+        // Move to previous question in current section
+        setCurrentQuestionIndex(prev => prev - 1);
+      } else if (currentSectionIndex > 0) {
+        // Move to previous section (last question of previous section)
+        setCurrentSectionIndex(prev => prev - 1);
+        const previousSection = sections[currentSectionIndex - 1];
+        const previousSectionQuestions = questions.filter(q => q.sectionId === previousSection.id);
+        setCurrentQuestionIndex(previousSectionQuestions.length - 1);
+      }
+    } else {
+      // Traditional single-section navigation
+      if (currentQuestionIndex > 0) {
+        setCurrentQuestionIndex(prev => prev - 1);
+      }
     }
   };
 
@@ -241,12 +299,26 @@ export default function FormDisplay() {
               )}
               {isEmbedMode && <div className="w-8"></div>}
               <span className="text-sm text-gray-600">
-                Question {currentQuestionIndex + 1} of {questions.length}
+                {hasMultipleSections && currentSection ? (
+                  <>Section {currentSectionIndex + 1} of {sections.length} • Question {currentQuestionIndex + 1} of {sectionQuestions.length}</>
+                ) : (
+                  <>Question {currentQuestionIndex + 1} of {questions.length}</>
+                )}
               </span>
               <div className="w-8"></div> {/* Spacer for alignment */}
             </div>
             <Progress value={progress} className="h-2" />
           </div>
+
+          {/* Section Header */}
+          {hasMultipleSections && currentSection && currentSection.title && currentQuestionIndex === 0 && (
+            <div className="mb-8 text-center">
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">{currentSection.title}</h2>
+              {currentSection.description && (
+                <p className="text-gray-600 max-w-2xl mx-auto">{currentSection.description}</p>
+              )}
+            </div>
+          )}
 
           {/* Question */}
           <div className="transform transition-all duration-500 ease-out">
@@ -256,8 +328,8 @@ export default function FormDisplay() {
               onChange={(value) => handleAnswerChange(currentQuestion.fieldName, value)}
               onNext={handleNext}
               onPrevious={handlePrevious}
-              canGoBack={currentQuestionIndex > 0}
-              isLastQuestion={currentQuestionIndex === questions.length - 1}
+              canGoBack={hasMultipleSections ? (currentQuestionIndex > 0 || currentSectionIndex > 0) : currentQuestionIndex > 0}
+              isLastQuestion={hasMultipleSections ? (currentSectionIndex === sections.length - 1 && currentQuestionIndex === sectionQuestions.length - 1) : currentQuestionIndex === questions.length - 1}
             />
           </div>
 
@@ -265,7 +337,7 @@ export default function FormDisplay() {
           <div className="flex justify-center gap-4 mt-8 hidden md:flex">
             <button
               onClick={handlePrevious}
-              disabled={currentQuestionIndex === 0}
+              disabled={hasMultipleSections ? (currentQuestionIndex === 0 && currentSectionIndex === 0) : currentQuestionIndex === 0}
               className="flex items-center gap-2 px-4 py-2 text-sm text-gray-600 hover:text-gray-800 disabled:text-gray-400 disabled:cursor-not-allowed transition-colors"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -277,7 +349,7 @@ export default function FormDisplay() {
               onClick={handleNext}
               className="flex items-center gap-2 px-4 py-2 text-sm text-primary hover:text-primary-dark transition-colors font-medium"
             >
-              {currentQuestionIndex === questions.length - 1 ? 'Submit' : 'Continue'}
+              {hasMultipleSections ? (currentSectionIndex === sections.length - 1 && currentQuestionIndex === sectionQuestions.length - 1 ? 'Submit' : 'Continue') : (currentQuestionIndex === questions.length - 1 ? 'Submit' : 'Continue')}
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
               </svg>

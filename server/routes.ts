@@ -24,6 +24,19 @@ async function parseGoogleForm(url: string) {
     const html = await response.text();
     const $ = cheerio.load(html);
     
+    // Check if form requires login
+    const requiresLogin = html.includes('Sign in to Google') || 
+                         html.includes('sign-in') ||
+                         html.includes('accounts.google.com') ||
+                         $('a[href*="accounts.google.com"]').length > 0 ||
+                         $('.signin-wrapper').length > 0 ||
+                         html.includes('You need permission') ||
+                         html.includes('Request access');
+    
+    if (requiresLogin) {
+      throw new Error('LOGIN_REQUIRED');
+    }
+    
     // Extract form title - try multiple selectors for modern Google Forms
     const title = $('div[role="heading"]').first().text().trim() || 
                  $('.freebirdFormviewerViewHeaderTitle').text().trim() ||
@@ -47,9 +60,56 @@ async function parseGoogleForm(url: string) {
       }
     }
     
+    // Extract sections first - Google Forms may have section breaks
+    const sections: any[] = [];
+    const sectionSelectors = [
+      '.freebirdFormviewerViewItemsSectionheaderContainer',
+      '.freebirdFormviewerComponentsQuestionSectionheaderRoot',
+      '[role="heading"][aria-level="2"]',
+      '.geS5n[data-section-header="true"]'
+    ];
+    
+    let sectionOrder = 0;
+    let currentSectionId: string | null = null;
+    
+    // Look for section headers
+    for (const selector of sectionSelectors) {
+      $(selector).each((index, element) => {
+        const $section = $(element);
+        const sectionTitle = $section.find('.freebirdFormviewerComponentsQuestionSectionheaderTitle, .M7eMe, h2').text().trim();
+        const sectionDescription = $section.find('.freebirdFormviewerComponentsQuestionSectionheaderDescription, .edhGSc').text().trim();
+        
+        if (sectionTitle) {
+          const sectionId = `section_${sectionOrder++}`;
+          sections.push({
+            id: sectionId,
+            title: sectionTitle,
+            description: sectionDescription || undefined,
+            order: sectionOrder - 1,
+            questionIds: []
+          });
+          console.log(`Found section: "${sectionTitle}"`);
+        }
+      });
+      
+      if (sections.length > 0) break;
+    }
+    
+    // If no sections found, create a default section
+    if (sections.length === 0) {
+      sections.push({
+        id: 'section_0',
+        title: undefined,
+        description: undefined,
+        order: 0,
+        questionIds: []
+      });
+    }
+    
     // Extract questions using multiple selector strategies
     const questions: any[] = [];
     let questionOrder = 0;
+    let currentSectionIndex = 0;
     
     // Modern Google Forms question containers
     const questionSelectors = [
@@ -704,15 +764,41 @@ async function parseGoogleForm(url: string) {
         }
       }
       
-      questions.push({
+      const questionId = `question_${questionOrder}`;
+      
+      // Determine which section this question belongs to
+      // For now, distribute questions evenly across sections
+      // TODO: Improve section detection by analyzing HTML structure
+      const sectionId = sections[currentSectionIndex]?.id || 'section_0';
+      
+      const question = {
+        id: questionId,
         text: questionText,
         description: questionDescription || undefined,
         type: questionType,
         required: isRequired,
         options: options.length > 0 ? options : undefined,
         fieldName,
-        order: questionOrder++
-      });
+        order: questionOrder++,
+        sectionId
+      };
+      
+      questions.push(question);
+      
+      // Add question ID to the appropriate section
+      const section = sections.find(s => s.id === sectionId);
+      if (section) {
+        section.questionIds.push(questionId);
+      }
+      
+      // Move to next section if current section has enough questions
+      // Simple distribution: if we have multiple sections, distribute questions evenly
+      if (sections.length > 1 && questions.length > 0) {
+        const questionsPerSection = Math.ceil(questionOrder / sections.length);
+        if (section && section.questionIds.length >= questionsPerSection && currentSectionIndex < sections.length - 1) {
+          currentSectionIndex++;
+        }
+      }
     });
     
     // Debug logging
@@ -734,6 +820,8 @@ async function parseGoogleForm(url: string) {
       description: description || undefined,
       actionUrl: actionUrl!,
       totalQuestions: questions.length,
+      sections: sections.length > 1 ? sections : undefined, // Only include sections if there are multiple
+      requiresLogin: false, // We already checked and threw error if login required
       questions
     };
   } catch (error) {
@@ -781,6 +869,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: 'Invalid request data' });
       }
+      
+      // Handle login required error specifically
+      if (error instanceof Error && error.message === 'LOGIN_REQUIRED') {
+        return res.status(403).json({ 
+          message: 'This Google Form requires sign-in to access. To make your form accessible, please change the sharing settings in Google Forms.',
+          type: 'LOGIN_REQUIRED',
+          instructions: [
+            'Open your Google Form in edit mode',
+            'Click the "Send" button in the top right',
+            'In the sharing settings, change "Restricted" to "Anyone with the link"',
+            'Or ensure "Anyone can respond" is selected in the form settings'
+          ]
+        });
+      }
+      
       res.status(500).json({ 
         message: error instanceof Error ? error.message : 'Failed to parse form' 
       });
