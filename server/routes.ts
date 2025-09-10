@@ -15,7 +15,50 @@ async function parseGoogleForm(url: string) {
   try {
     // Import cheerio dynamically since it's not in package.json yet
     const cheerio = await import('cheerio');
-    const response = await fetch(url);
+    
+    // Security: Validate URL to prevent SSRF attacks
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(url);
+    } catch {
+      throw new Error('Invalid URL format');
+    }
+    
+    // Only allow HTTPS URLs from Google Forms domains
+    const allowedHosts = ['docs.google.com', 'forms.gle'];
+    if (parsedUrl.protocol !== 'https:' || !allowedHosts.includes(parsedUrl.hostname)) {
+      throw new Error('Only Google Forms URLs (docs.google.com/forms or forms.gle) are allowed');
+    }
+    
+    // Ensure it's a forms URL (but allow forms.gle short links)
+    if (parsedUrl.hostname === 'docs.google.com' && !parsedUrl.pathname.includes('/forms/')) {
+      throw new Error('URL must be a valid Google Forms URL');
+    }
+    // forms.gle URLs are short links that redirect to docs.google.com, so allow them without /forms/ check
+    
+    // Normalize the URL - convert preview/edit URLs to viewform
+    let normalizedUrl = url;
+    if (url.includes('/edit') || url.includes('/preview')) {
+      normalizedUrl = url.replace(/\/(edit|preview).*$/, '/viewform');
+    } else if (!url.includes('/viewform') && !url.includes('/formResponse')) {
+      // Add viewform if no specific endpoint is specified
+      normalizedUrl = url.replace(/\/$/, '') + '/viewform';
+    }
+    
+    console.log(`Fetching form from: ${normalizedUrl}`);
+    
+    // Fetch with timeout and size limits
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+    
+    const response = await fetch(normalizedUrl, {
+      signal: controller.signal,
+      headers: {
+        'User-Agent': 'FormFlow/1.0'
+      }
+    });
+    
+    clearTimeout(timeoutId);
     
     if (!response.ok) {
       throw new Error(`Failed to fetch form: ${response.status}`);
@@ -24,14 +67,14 @@ async function parseGoogleForm(url: string) {
     const html = await response.text();
     const $ = cheerio.load(html);
     
-    // Check if form requires login
-    const requiresLogin = html.includes('Sign in to Google') || 
-                         html.includes('sign-in') ||
-                         html.includes('accounts.google.com') ||
-                         $('a[href*="accounts.google.com"]').length > 0 ||
-                         $('.signin-wrapper').length > 0 ||
-                         html.includes('You need permission') ||
-                         html.includes('Request access');
+    // Check if form requires login - be more specific to avoid false positives
+    const requiresLogin = html.includes('You need permission') ||
+                         html.includes('Request access') ||
+                         html.includes('Sign in to continue to Google Forms') ||
+                         (html.includes('Sign in') && (html.includes('restricted') || html.includes('permission'))) ||
+                         $('div:contains("You need permission")').length > 0 ||
+                         $('div:contains("Request access")').length > 0 ||
+                         (html.includes('accounts.google.com') && (html.includes('signin') || html.includes('permission')));
     
     if (requiresLogin) {
       throw new Error('LOGIN_REQUIRED');
@@ -51,10 +94,10 @@ async function parseGoogleForm(url: string) {
     // Extract form action URL (for submission)
     let actionUrl = $('form').attr('action');
     if (!actionUrl) {
-      // Fallback: construct action URL from form ID
-      const formIdMatch = url.match(/\/forms\/d\/([a-zA-Z0-9-_]+)/);
+      // Fallback: construct action URL from form ID (handle both /d/{id} and /d/e/{id} formats)
+      const formIdMatch = normalizedUrl.match(/\/forms\/d\/(?:e\/)?([a-zA-Z0-9-_]+)/);
       if (formIdMatch) {
-        actionUrl = `https://docs.google.com/forms/d/${formIdMatch[1]}/formResponse`;
+        actionUrl = `https://docs.google.com/forms/d/e/${formIdMatch[1]}/formResponse`;
       } else {
         throw new Error('Could not extract form action URL');
       }
@@ -72,7 +115,10 @@ async function parseGoogleForm(url: string) {
     let sectionOrder = 0;
     let currentSectionId: string | null = null;
     
-    // Look for section headers
+    // Create a map to track section headers by their position in the DOM
+    const sectionHeaders = new Map<number, {id: string, title: string, description?: string}>();
+    
+    // Look for section headers and record their positions
     for (const selector of sectionSelectors) {
       $(selector).each((index, element) => {
         const $section = $(element);
@@ -81,19 +127,32 @@ async function parseGoogleForm(url: string) {
         
         if (sectionTitle) {
           const sectionId = `section_${sectionOrder++}`;
-          sections.push({
+          // Get the position of this section header relative to all elements
+          const position = Array.from($('*')).indexOf(element);
+          sectionHeaders.set(position, {
             id: sectionId,
             title: sectionTitle,
-            description: sectionDescription || undefined,
-            order: sectionOrder - 1,
-            questionIds: []
+            description: sectionDescription || undefined
           });
-          console.log(`Found section: "${sectionTitle}"`);
+          console.log(`Found section at position ${position}: "${sectionTitle}"`);
         }
       });
       
-      if (sections.length > 0) break;
+      if (sectionHeaders.size > 0) break;
     }
+    
+    // Convert section headers to ordered sections array
+    const sortedSectionPositions = Array.from(sectionHeaders.keys()).sort((a, b) => a - b);
+    sortedSectionPositions.forEach((position, index) => {
+      const sectionData = sectionHeaders.get(position)!;
+      sections.push({
+        id: sectionData.id,
+        title: sectionData.title,
+        description: sectionData.description,
+        order: index,
+        questionIds: []
+      });
+    });
     
     // If no sections found, create a default section
     if (sections.length === 0) {
@@ -104,6 +163,9 @@ async function parseGoogleForm(url: string) {
         order: 0,
         questionIds: []
       });
+      console.log('No sections detected, created default section');
+    } else {
+      console.log(`Detected ${sections.length} sections:`, sections.map(s => s.title || s.id));
     }
     
     // Extract questions using multiple selector strategies
@@ -130,6 +192,25 @@ async function parseGoogleForm(url: string) {
     
     $questionContainers.each((index, element) => {
       const $question = $(element);
+      
+      // Determine which section this question belongs to
+      let assignedSectionId = 'section_0'; // Default to first section
+      
+      if (sectionHeaders.size > 0) {
+        const questionPosition = Array.from($('*')).indexOf(element);
+        
+        // Find the most recent section header before this question
+        for (const sectionPosition of sortedSectionPositions) {
+          if (sectionPosition < questionPosition) {
+            const sectionData = sectionHeaders.get(sectionPosition)!;
+            assignedSectionId = sectionData.id;
+          } else {
+            break;
+          }
+        }
+      }
+      
+      currentSectionId = assignedSectionId;
       
 
       
@@ -766,10 +847,10 @@ async function parseGoogleForm(url: string) {
       
       const questionId = `question_${questionOrder}`;
       
-      // Determine which section this question belongs to
-      // For now, distribute questions evenly across sections
-      // TODO: Improve section detection by analyzing HTML structure
-      const sectionId = sections[currentSectionIndex]?.id || 'section_0';
+      // Use the section ID determined by DOM position analysis
+      const sectionId = currentSectionId || 'section_0';
+      
+      console.log(`Question "${questionText}" assigned to section: ${sectionId}`);
       
       const question = {
         id: questionId,
@@ -780,24 +861,30 @@ async function parseGoogleForm(url: string) {
         options: options.length > 0 ? options : undefined,
         fieldName,
         order: questionOrder++,
-        sectionId
+        sectionId // Ensure sectionId is included in the question object
       };
       
       questions.push(question);
       
-      // Add question ID to the appropriate section
+      // Add question ID to the appropriate section (ensure we always have at least one section)
+      if (sections.length === 0) {
+        sections.push({
+          id: 'section_0',
+          title: undefined,
+          description: undefined,
+          order: 0,
+          questionIds: []
+        });
+      }
+      
       const section = sections.find(s => s.id === sectionId);
       if (section) {
         section.questionIds.push(questionId);
-      }
-      
-      // Move to next section if current section has enough questions
-      // Simple distribution: if we have multiple sections, distribute questions evenly
-      if (sections.length > 1 && questions.length > 0) {
-        const questionsPerSection = Math.ceil(questionOrder / sections.length);
-        if (section && section.questionIds.length >= questionsPerSection && currentSectionIndex < sections.length - 1) {
-          currentSectionIndex++;
-        }
+        console.log(`Added question "${questionText}" to section "${section.title || section.id}"`);
+      } else {
+        console.warn(`Could not find section ${sectionId} for question ${questionText}`);
+        // Fallback: add to first section
+        sections[0].questionIds.push(questionId);
       }
     });
     
