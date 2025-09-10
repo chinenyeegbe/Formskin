@@ -57,8 +57,8 @@ export default function Home() {
       return;
     }
     
-    if (!formUrl.includes("docs.google.com/forms")) {
-      setError("Please provide a valid Google Forms URL");
+    if (!formUrl.includes("docs.google.com/forms") && !formUrl.includes("forms.gle")) {
+      setError("Please provide a valid Google Forms URL (docs.google.com/forms or forms.gle)");
       return;
     }
     
@@ -95,7 +95,7 @@ export default function Home() {
               </span>
             </h1>
             <p className="text-xl md:text-2xl text-gray-600 mb-8 max-w-3xl mx-auto leading-relaxed">
-              Paste any Google Form link and instantly create a Typeform-style experience with one question per screen and smooth transitions.
+              Turn your plain Google Form into a stunning survey in seconds. Paste any Google Form link and instantly create a Typeform-style experience with one question per screen and smooth transitions.
             </p>
           </div>
 

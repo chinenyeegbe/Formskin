@@ -292,7 +292,7 @@ export function CustomizationSidebar({
         <div className="space-y-3">
           <Button onClick={onStartForm} className="w-full">
             <Eye className="w-4 h-4 mr-2" />
-            Preview Form
+            Share Form
           </Button>
         </div>
       </div>

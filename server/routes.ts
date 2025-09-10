@@ -38,10 +38,13 @@ async function parseGoogleForm(url: string) {
     
     // Normalize the URL - convert preview/edit URLs to viewform
     let normalizedUrl = url;
-    if (url.includes('/edit') || url.includes('/preview')) {
+    if (parsedUrl.hostname === 'forms.gle') {
+      // Don't modify forms.gle URLs - let them redirect naturally
+      normalizedUrl = url;
+    } else if (url.includes('/edit') || url.includes('/preview')) {
       normalizedUrl = url.replace(/\/(edit|preview).*$/, '/viewform');
     } else if (!url.includes('/viewform') && !url.includes('/formResponse')) {
-      // Add viewform if no specific endpoint is specified
+      // Add viewform if no specific endpoint is specified  
       normalizedUrl = url.replace(/\/$/, '') + '/viewform';
     }
     
@@ -109,7 +112,15 @@ async function parseGoogleForm(url: string) {
       '.freebirdFormviewerViewItemsSectionheaderContainer',
       '.freebirdFormviewerComponentsQuestionSectionheaderRoot',
       '[role="heading"][aria-level="2"]',
-      '.geS5n[data-section-header="true"]'
+      '.geS5n[data-section-header="true"]',
+      // Additional selectors for different Google Forms layouts
+      '.freebirdFormviewerViewItemsPagebreakContainer',
+      '.M7eMe:has(+ .edhGSc)',
+      'div:contains("Section"):has([role="heading"])',
+      '.Qr7Oae:contains("Section")',
+      // Try to find any heading-like elements that might be sections
+      'div[jscontroller]:has(.M7eMe)',
+      'div[data-params]:has(.M7eMe):not(:has(input)):not(:has(textarea)):not(:has(select))'
     ];
     
     let sectionOrder = 0;
@@ -122,7 +133,24 @@ async function parseGoogleForm(url: string) {
     for (const selector of sectionSelectors) {
       $(selector).each((index, element) => {
         const $section = $(element);
-        const sectionTitle = $section.find('.freebirdFormviewerComponentsQuestionSectionheaderTitle, .M7eMe, h2').text().trim();
+        // Try multiple ways to extract section title
+        let sectionTitle = $section.find('.freebirdFormviewerComponentsQuestionSectionheaderTitle').text().trim() ||
+                          $section.find('.M7eMe').first().text().trim() ||
+                          $section.find('h2').text().trim() ||
+                          $section.find('[role="heading"]').text().trim() ||
+                          $section.text().trim();
+        
+        // Clean up section title - remove common question indicators
+        if (sectionTitle && !sectionTitle.match(/^\d+\./)) {
+          // Additional heuristics to identify if this is really a section header
+          const isLikelySection = sectionTitle.length < 100 && 
+                                 !sectionTitle.includes('?') &&
+                                 !$section.find('input, textarea, select').length;
+          if (!isLikelySection) {
+            sectionTitle = '';
+          }
+        }
+        
         const sectionDescription = $section.find('.freebirdFormviewerComponentsQuestionSectionheaderDescription, .edhGSc').text().trim();
         
         if (sectionTitle) {
@@ -153,6 +181,10 @@ async function parseGoogleForm(url: string) {
         questionIds: []
       });
     });
+    
+    console.log(`Section detection: Found ${sectionHeaders.size} section headers`);
+    console.log('Section positions:', sortedSectionPositions);
+    console.log('Sections created:', sections.map(s => ({id: s.id, title: s.title})));
     
     // If no sections found, create a default section
     if (sections.length === 0) {
