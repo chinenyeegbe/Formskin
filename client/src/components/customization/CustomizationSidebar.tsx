@@ -151,31 +151,6 @@ export function CustomizationSidebar({
                 </div>
               </div>
 
-              {/* Embed Options Toggle */}
-              <div className="space-y-3">
-                <Button
-                  variant="ghost"
-                  className="w-full justify-between p-0 h-auto"
-                  onClick={() => setShowEmbedOptions(!showEmbedOptions)}
-                >
-                  <div className="flex items-center gap-2">
-                    <Code className="w-4 h-4" />
-                    <span className="text-sm">Embed Code</span>
-                  </div>
-                  <ChevronRight className={`w-4 h-4 transition-transform ${showEmbedOptions ? 'rotate-90' : ''}`} />
-                </Button>
-                
-                {showEmbedOptions && (
-                  <div className="pl-6">
-                    <EmbedCustomizer
-                      formId={form.id}
-                      theme={selectedTheme}
-                      baseUrl={window.location.origin}
-                      onCopy={onEmbedCodeCopy}
-                    />
-                  </div>
-                )}
-              </div>
             </CardContent>
           </Card>
 

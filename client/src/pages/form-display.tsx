@@ -113,8 +113,8 @@ export default function FormDisplay() {
     progress = ((currentQuestionIndex + 1) / questions.length) * 100;
   }
 
-  // Check if introduction page should be shown
-  const shouldShowIntroPage = form?.introPage?.enabled && showIntroPage;
+  // Check if introduction page should be shown - show by default
+  const shouldShowIntroPage = showIntroPage;
 
   // Apply theme with priority: URL parameter > form stored theme
   useEffect(() => {
