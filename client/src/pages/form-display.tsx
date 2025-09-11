@@ -328,9 +328,8 @@ export default function FormDisplay() {
               onChange={(value) => handleAnswerChange(currentQuestion.fieldName, value)}
               onNext={handleNext}
               onPrevious={handlePrevious}
-              canGoBack={false}  {/* Disabled navigation buttons for shared forms */}
+              canGoBack={false}
               isLastQuestion={hasMultipleSections ? (currentSectionIndex === sections.length - 1 && currentQuestionIndex === sectionQuestions.length - 1) : currentQuestionIndex === questions.length - 1}
-              hideNavigation={true}  {/* Hide all navigation buttons */}
             />
           </div>
 

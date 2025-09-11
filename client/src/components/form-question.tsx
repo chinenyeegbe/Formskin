@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -6,6 +7,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertCircle } from "lucide-react";
 import type { Question } from "@shared/schema";
 
 // Helper function to format time for display
@@ -36,6 +39,27 @@ export function FormQuestion({
   canGoBack,
   isLastQuestion
 }: FormQuestionProps) {
+  const [validationError, setValidationError] = useState<string | null>(null);
+  
+  const handleNext = () => {
+    // Clear previous validation error
+    setValidationError(null);
+    
+    // Validate if question is required
+    if (question.required) {
+      const isEmpty = !value || 
+        (typeof value === 'string' && value.trim() === '') ||
+        (Array.isArray(value) && value.length === 0);
+      
+      if (isEmpty) {
+        setValidationError('This question is required. Please provide an answer before continuing.');
+        return;
+      }
+    }
+    
+    // Call the original onNext function
+    onNext();
+  };
 
   const handleCheckboxChange = (optionValue: string, checked: boolean) => {
     const currentValues = Array.isArray(value) ? value : [];
@@ -292,6 +316,14 @@ export function FormQuestion({
 
         <div className="mb-8">
           {renderInput()}
+          
+          {/* Validation Error */}
+          {validationError && (
+            <Alert variant="destructive" className="mt-4">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>{validationError}</AlertDescription>
+            </Alert>
+          )}
         </div>
 
         <div className="flex items-center justify-between">
@@ -318,7 +350,7 @@ export function FormQuestion({
             )}
             <Button
               className="bg-primary hover:bg-primary-dark text-white font-medium transition-colors"
-              onClick={onNext}
+              onClick={handleNext}
             >
               {isLastQuestion ? (
                 <>
