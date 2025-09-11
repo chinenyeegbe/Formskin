@@ -315,16 +315,7 @@ export default function FormDisplay() {
           
           {/* Progress Header */}
           <div className="mb-8">
-            <div className="flex items-center justify-between mb-4">
-              {!isEmbedMode && (
-                <button 
-                  onClick={handleGoBack}
-                  className="text-gray-500 hover:text-gray-700 transition-colors"
-                >
-                  ← Back
-                </button>
-              )}
-              {isEmbedMode && <div className="w-8"></div>}
+            <div className="flex items-center justify-center mb-4">
               <span className="text-sm text-gray-600">
                 {hasMultipleSections && currentSection ? (
                   <>Section {currentSectionIndex + 1} of {sections.length} • Question {currentQuestionIndex + 1} of {sectionQuestions.length}</>
@@ -332,7 +323,6 @@ export default function FormDisplay() {
                   <>Question {currentQuestionIndex + 1} of {questions.length}</>
                 )}
               </span>
-              <div className="w-8"></div> {/* Spacer for alignment */}
             </div>
             <Progress value={progress} className="h-2" />
           </div>
