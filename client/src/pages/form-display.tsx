@@ -328,33 +328,13 @@ export default function FormDisplay() {
               onChange={(value) => handleAnswerChange(currentQuestion.fieldName, value)}
               onNext={handleNext}
               onPrevious={handlePrevious}
-              canGoBack={hasMultipleSections ? (currentQuestionIndex > 0 || currentSectionIndex > 0) : currentQuestionIndex > 0}
+              canGoBack={false}  {/* Disabled navigation buttons for shared forms */}
               isLastQuestion={hasMultipleSections ? (currentSectionIndex === sections.length - 1 && currentQuestionIndex === sectionQuestions.length - 1) : currentQuestionIndex === questions.length - 1}
+              hideNavigation={true}  {/* Hide all navigation buttons */}
             />
           </div>
 
-          {/* Navigation Buttons - Desktop Only */}
-          <div className="flex justify-center gap-4 mt-8 hidden md:flex">
-            <button
-              onClick={handlePrevious}
-              disabled={hasMultipleSections ? (currentQuestionIndex === 0 && currentSectionIndex === 0) : currentQuestionIndex === 0}
-              className="flex items-center gap-2 px-4 py-2 text-sm text-gray-600 hover:text-gray-800 disabled:text-gray-400 disabled:cursor-not-allowed transition-colors"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-              Go Back
-            </button>
-            <button
-              onClick={handleNext}
-              className="flex items-center gap-2 px-4 py-2 text-sm text-primary hover:text-primary-dark transition-colors font-medium"
-            >
-              {hasMultipleSections ? (currentSectionIndex === sections.length - 1 && currentQuestionIndex === sectionQuestions.length - 1 ? 'Submit' : 'Continue') : (currentQuestionIndex === questions.length - 1 ? 'Submit' : 'Continue')}
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
-            </button>
-          </div>
+          {/* Navigation buttons removed for cleaner shared form experience */}
         </div>
       </section>
 

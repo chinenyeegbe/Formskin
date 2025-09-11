@@ -149,9 +149,10 @@ export default function FormCustomization() {
       </div>
 
       {/* Main Content */}
-      <div className="flex h-[calc(100vh-4rem)]">
-        {/* Preview Section */}
-        <div className="flex-1 p-6 overflow-y-auto">
+      {/* Mobile-responsive layout */}
+      <div className="flex flex-col lg:flex-row h-[calc(100vh-4rem)]">
+        {/* Preview Section - Takes full width on mobile, left side on desktop */}
+        <div className="flex-1 p-3 sm:p-6 overflow-y-auto min-h-[50vh] lg:min-h-0">
           <FormPreview
             form={form}
             questions={questions}
@@ -161,17 +162,19 @@ export default function FormCustomization() {
           />
         </div>
 
-        {/* Customization Sidebar */}
-        <CustomizationSidebar
-          form={form}
-          selectedTheme={selectedTheme}
-          onThemeChange={handleThemeChange}
-          onShareLinkCopy={handleShareLinkCopy}
-          onEmbedCodeCopy={handleEmbedCodeCopy}
-          onIntroPageChange={handleIntroPageChange}
-          onEndPageChange={handleEndPageChange}
-          onStartForm={handleStartForm}
-        />
+        {/* Customization Sidebar - Full width on mobile, sidebar on desktop */}
+        <div className="lg:w-80 xl:w-96 border-t lg:border-t-0 lg:border-l border-gray-200">
+          <CustomizationSidebar
+            form={form}
+            selectedTheme={selectedTheme}
+            onThemeChange={handleThemeChange}
+            onShareLinkCopy={handleShareLinkCopy}
+            onEmbedCodeCopy={handleEmbedCodeCopy}
+            onIntroPageChange={handleIntroPageChange}
+            onEndPageChange={handleEndPageChange}
+            onStartForm={handleStartForm}
+          />
+        </div>
       </div>
     </div>
   );
