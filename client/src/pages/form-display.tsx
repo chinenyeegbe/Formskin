@@ -322,15 +322,22 @@ export default function FormDisplay() {
 
           {/* Question */}
           <div className="transform transition-all duration-500 ease-out">
-            <FormQuestion
-              question={currentQuestion}
-              value={answers[currentQuestion.fieldName] || (currentQuestion.type === 'checkboxes' ? [] : '')}
-              onChange={(value) => handleAnswerChange(currentQuestion.fieldName, value)}
-              onNext={handleNext}
-              onPrevious={handlePrevious}
-              canGoBack={false}
-              isLastQuestion={hasMultipleSections ? (currentSectionIndex === sections.length - 1 && currentQuestionIndex === sectionQuestions.length - 1) : currentQuestionIndex === questions.length - 1}
-            />
+            {currentQuestion ? (
+              <FormQuestion
+                question={currentQuestion}
+                value={answers[currentQuestion.fieldName] || (currentQuestion.type === 'checkboxes' ? [] : '')}
+                onChange={(value) => handleAnswerChange(currentQuestion.fieldName, value)}
+                onNext={handleNext}
+                onPrevious={handlePrevious}
+                canGoBack={false}
+                isLastQuestion={hasMultipleSections ? (currentSectionIndex === sections.length - 1 && currentQuestionIndex === sectionQuestions.length - 1) : currentQuestionIndex === questions.length - 1}
+              />
+            ) : (
+              <div className="bg-white rounded-2xl shadow-xl p-8 md:p-12 border border-gray-100 text-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-4 border-primary border-t-transparent mx-auto mb-4"></div>
+                <p className="text-gray-600">Loading question...</p>
+              </div>
+            )}
           </div>
 
           {/* Navigation buttons removed for cleaner shared form experience */}
