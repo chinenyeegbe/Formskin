@@ -123,6 +123,62 @@ export function CustomizationSidebar({
             </CardContent>
           </Card>
 
+          {/* Share Options */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Share2 className="w-4 h-4" />
+                Share Form
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {/* Direct Link */}
+              <div className="space-y-2">
+                <Label className="text-xs font-medium">Share Link</Label>
+                <div className="flex gap-2">
+                  <Input
+                    value={shareLink}
+                    readOnly
+                    className="text-xs"
+                  />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onShareLinkCopy(shareLink)}
+                  >
+                    Copy
+                  </Button>
+                </div>
+              </div>
+
+              {/* Embed Options Toggle */}
+              <div className="space-y-3">
+                <Button
+                  variant="ghost"
+                  className="w-full justify-between p-0 h-auto"
+                  onClick={() => setShowEmbedOptions(!showEmbedOptions)}
+                >
+                  <div className="flex items-center gap-2">
+                    <Code className="w-4 h-4" />
+                    <span className="text-sm">Embed Code</span>
+                  </div>
+                  <ChevronRight className={`w-4 h-4 transition-transform ${showEmbedOptions ? 'rotate-90' : ''}`} />
+                </Button>
+                
+                {showEmbedOptions && (
+                  <div className="pl-6">
+                    <EmbedCustomizer
+                      formId={form.id}
+                      theme={selectedTheme}
+                      baseUrl={window.location.origin}
+                      onCopy={onEmbedCodeCopy}
+                    />
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Welcome Page - Auth Required */}
           <Card>
             <CardHeader className="pb-3">
@@ -228,62 +284,6 @@ export function CustomizationSidebar({
           </Card>
 
           <Separator />
-
-          {/* Share Options */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Share2 className="w-4 h-4" />
-                Share Form
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* Direct Link */}
-              <div className="space-y-2">
-                <Label className="text-xs font-medium">Share Link</Label>
-                <div className="flex gap-2">
-                  <Input
-                    value={shareLink}
-                    readOnly
-                    className="text-xs"
-                  />
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onShareLinkCopy(shareLink)}
-                  >
-                    Copy
-                  </Button>
-                </div>
-              </div>
-
-              {/* Embed Options Toggle */}
-              <div className="space-y-3">
-                <Button
-                  variant="ghost"
-                  className="w-full justify-between p-0 h-auto"
-                  onClick={() => setShowEmbedOptions(!showEmbedOptions)}
-                >
-                  <div className="flex items-center gap-2">
-                    <Code className="w-4 h-4" />
-                    <span className="text-sm">Embed Code</span>
-                  </div>
-                  <ChevronRight className={`w-4 h-4 transition-transform ${showEmbedOptions ? 'rotate-90' : ''}`} />
-                </Button>
-                
-                {showEmbedOptions && (
-                  <div className="pl-6">
-                    <EmbedCustomizer
-                      formId={form.id}
-                      theme={selectedTheme}
-                      baseUrl={window.location.origin}
-                      onCopy={onEmbedCodeCopy}
-                    />
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
         </div>
       </div>
 
