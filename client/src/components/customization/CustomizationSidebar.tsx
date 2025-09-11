@@ -62,7 +62,7 @@ export function CustomizationSidebar({
   // End page state (placeholder for future implementation)
   const [endEnabled, setEndEnabled] = useState(false)
 
-  const shareLink = `${window.location.origin}/form/${form.id}?theme=${selectedTheme}`
+  const shareLink = `${window.location.origin}/form/${form.id}?theme=${selectedTheme}&embed=true`
 
   const handleIntroPageSave = () => {
     onIntroPageChange(introEnabled, {

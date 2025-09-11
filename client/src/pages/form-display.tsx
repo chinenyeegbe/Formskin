@@ -63,12 +63,39 @@ export default function FormDisplay() {
   const questions: Question[] = data?.questions || [];
   const sections: FormSection[] = form?.sections || [];
   
-  // Section-based navigation logic
+  
+  // Section-based navigation logic with fallback for mismatched section IDs
   const hasMultipleSections = sections.length > 1;
   const currentSection = hasMultipleSections ? sections[currentSectionIndex] : null;
-  const sectionQuestions = hasMultipleSections && currentSection 
-    ? questions.filter(q => q.sectionId === currentSection.id)
-    : questions;
+  
+  let sectionQuestions: Question[];
+  if (hasMultipleSections && currentSection) {
+    // Try to get questions for the current section
+    sectionQuestions = questions.filter(q => q.sectionId === currentSection.id);
+    
+    // Fallback: if no questions found for current section, find the correct section
+    if (sectionQuestions.length === 0) {
+      // Find the first section that actually has questions
+      const sectionsWithQuestions = sections.filter(section => 
+        questions.some(q => q.sectionId === section.id)
+      );
+      
+      if (sectionsWithQuestions.length > 0) {
+        // Update the current section index to match the section that has questions
+        const correctedSectionIndex = sections.findIndex(s => s.id === sectionsWithQuestions[0].id);
+        if (correctedSectionIndex !== -1 && correctedSectionIndex !== currentSectionIndex) {
+          setCurrentSectionIndex(correctedSectionIndex);
+          // Use questions from the corrected section
+          sectionQuestions = questions.filter(q => q.sectionId === sectionsWithQuestions[0].id);
+        }
+      } else {
+        // Ultimate fallback: just use all questions if section logic completely fails
+        sectionQuestions = questions;
+      }
+    }
+  } else {
+    sectionQuestions = questions;
+  }
   
   const currentQuestion = sectionQuestions[currentQuestionIndex];
   
