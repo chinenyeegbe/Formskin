@@ -7,7 +7,8 @@ import { useTheme } from "@/lib/theme-context";
 import { useToast } from "@/hooks/use-toast";
 import { FormPreview } from "@/components/form-preview/FormPreview";
 import { CustomizationSidebar } from "@/components/customization/CustomizationSidebar";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Settings } from "lucide-react";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import type { Form, Question } from "@shared/schema";
 
 export default function FormCustomization() {
@@ -149,10 +150,10 @@ export default function FormCustomization() {
       </div>
 
       {/* Main Content */}
-      {/* Mobile-responsive layout */}
-      <div className="flex flex-col lg:flex-row h-[calc(100vh-4rem)]">
-        {/* Preview Section - Takes full width on mobile, left side on desktop */}
-        <div className="flex-1 p-3 sm:p-6 overflow-y-auto min-h-[50vh] lg:min-h-0">
+      {/* Desktop layout with collapsible mobile sidebar */}
+      <div className="flex h-[calc(100vh-4rem)]">
+        {/* Preview Section */}
+        <div className="flex-1 p-6 overflow-y-auto">
           <FormPreview
             form={form}
             questions={questions}
@@ -162,8 +163,8 @@ export default function FormCustomization() {
           />
         </div>
 
-        {/* Customization Sidebar - Full width on mobile, sidebar on desktop */}
-        <div className="lg:w-80 xl:w-96 border-t lg:border-t-0 lg:border-l border-gray-200">
+        {/* Customization Sidebar - Hidden on mobile, shown as sidebar on desktop */}
+        <div className="hidden md:block">
           <CustomizationSidebar
             form={form}
             selectedTheme={selectedTheme}
@@ -175,6 +176,34 @@ export default function FormCustomization() {
             onStartForm={handleStartForm}
           />
         </div>
+      </div>
+      
+      {/* Mobile Customization Sheet */}
+      <div className="md:hidden fixed bottom-6 right-6 z-50">
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button 
+              size="lg" 
+              className="rounded-full shadow-lg hover:shadow-xl transition-shadow"
+              data-testid="button-mobile-customize"
+            >
+              <Settings className="w-5 h-5 mr-2" />
+              Customize
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="right" className="w-full sm:w-96 p-0">
+            <CustomizationSidebar
+              form={form}
+              selectedTheme={selectedTheme}
+              onThemeChange={handleThemeChange}
+              onShareLinkCopy={handleShareLinkCopy}
+              onEmbedCodeCopy={handleEmbedCodeCopy}
+              onIntroPageChange={handleIntroPageChange}
+              onEndPageChange={handleEndPageChange}
+              onStartForm={handleStartForm}
+            />
+          </SheetContent>
+        </Sheet>
       </div>
     </div>
   );
