@@ -966,10 +966,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { url } = parseFormRequestSchema.parse(req.body);
       
-      // Validate that it's a Google Forms URL
-      if (!url.includes('docs.google.com/forms')) {
+      // Validate that it's a Google Forms URL (allow both docs.google.com/forms and forms.gle)
+      if (!url.includes('docs.google.com/forms') && !url.includes('forms.gle')) {
         return res.status(400).json({ 
-          message: 'Invalid URL. Please provide a valid Google Forms URL.' 
+          message: 'Invalid URL. Please provide a valid Google Forms URL (docs.google.com/forms or forms.gle).' 
         });
       }
       
