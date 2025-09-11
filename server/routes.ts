@@ -27,8 +27,11 @@ async function parseGoogleForm(url: string) {
     // Only allow HTTPS URLs from Google Forms domains
     const allowedHosts = ['docs.google.com', 'forms.gle'];
     if (parsedUrl.protocol !== 'https:' || !allowedHosts.includes(parsedUrl.hostname)) {
+      console.log(`Invalid URL: protocol=${parsedUrl.protocol}, hostname=${parsedUrl.hostname}`);
       throw new Error('Only Google Forms URLs (docs.google.com/forms or forms.gle) are allowed');
     }
+    
+    console.log(`Valid URL detected: ${parsedUrl.hostname}`);
     
     // Ensure it's a forms URL (but allow forms.gle short links)
     if (parsedUrl.hostname === 'docs.google.com' && !parsedUrl.pathname.includes('/forms/')) {
@@ -41,11 +44,14 @@ async function parseGoogleForm(url: string) {
     if (parsedUrl.hostname === 'forms.gle') {
       // Don't modify forms.gle URLs - let them redirect naturally
       normalizedUrl = url;
+      console.log(`forms.gle URL detected, using as-is: ${normalizedUrl}`);
     } else if (url.includes('/edit') || url.includes('/preview')) {
       normalizedUrl = url.replace(/\/(edit|preview).*$/, '/viewform');
+      console.log(`Converted edit/preview URL to viewform: ${normalizedUrl}`);
     } else if (!url.includes('/viewform') && !url.includes('/formResponse')) {
       // Add viewform if no specific endpoint is specified  
       normalizedUrl = url.replace(/\/$/, '') + '/viewform';
+      console.log(`Added viewform to URL: ${normalizedUrl}`);
     }
     
     console.log(`Fetching form from: ${normalizedUrl}`);
@@ -56,10 +62,15 @@ async function parseGoogleForm(url: string) {
     
     const response = await fetch(normalizedUrl, {
       signal: controller.signal,
+      redirect: 'follow',  // Important for forms.gle URLs
       headers: {
-        'User-Agent': 'FormFlow/1.0'
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.5'
       }
     });
+    
+    console.log(`Response status: ${response.status}, Final URL: ${response.url}`);
     
     clearTimeout(timeoutId);
     
@@ -166,7 +177,6 @@ async function parseGoogleForm(url: string) {
         }
       });
       
-      if (sectionHeaders.size > 0) break;
     }
     
     // Convert section headers to ordered sections array
