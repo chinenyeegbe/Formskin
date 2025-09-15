@@ -31,54 +31,45 @@ export default function ThankYou() {
     }
   };
 
-  const currentDateTime = new Date().toLocaleString();
-
   return (
     <section className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 via-white to-emerald-50 pt-16 pb-16">
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 text-center mb-12">
-        <div className="mb-8">
-          <div className="w-20 h-20 bg-gradient-to-r from-green-500 to-emerald-500 rounded-full flex items-center justify-center mx-auto mb-6 animate-bounce">
-            <div className="text-white text-2xl">✓</div>
-          </div>
+      <div className="max-w-lg mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        {/* Success Icon */}
+        <div className="w-24 h-24 bg-gradient-to-r from-green-500 to-emerald-500 rounded-full flex items-center justify-center mx-auto mb-8 shadow-lg">
+          <svg className="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+
+        {/* Main Content */}
+        <div className="mb-12">
           <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
             Thank You!
           </h1>
-          <p className="text-xl text-gray-600 mb-8">
-            Your response has been submitted successfully and is now available in the original Google Sheet.
+          <p className="text-lg text-gray-600">
+            Your response has been submitted successfully.
           </p>
         </div>
 
-        <Card className="shadow-xl mb-8">
-          <CardContent className="p-8">
-            <div className="flex items-center justify-center space-x-4 mb-6">
-              <div className="text-2xl text-green-600">📊</div>
-              <div className="text-gray-400">→</div>
-              <div className="text-2xl text-green-600">📋</div>
-              <div className="text-gray-400">→</div>
-              <div className="text-2xl text-green-600">📈</div>
-            </div>
-            <p className="text-gray-600 mb-4">
-              Your data has been automatically saved to the form creator's Google Sheet for analysis.
-            </p>
-            <div className="text-sm text-gray-500 bg-gray-50 rounded-lg p-4">
-              ℹ️ Response submitted on {currentDateTime}
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="flex flex-col sm:flex-row gap-4">
+        {/* Action Buttons */}
+        <div className="space-y-4">
           <Button
-            className="flex-1 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700"
+            size="lg"
+            className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white py-4 rounded-xl shadow-lg hover:shadow-xl transition-all"
             onClick={handleCreateNewForm}
+            data-testid="button-create-form"
           >
-            ✨ Transform Another Form
+            <span className="text-lg">✨ Make your own Google Forms beautiful</span>
           </Button>
+          
           <Button
+            size="lg"
             variant="outline"
-            className="flex-1"
+            className="w-full py-4 rounded-xl border-2 hover:bg-gray-50 transition-all"
             onClick={handleShareExperience}
+            data-testid="button-share-formflow"
           >
-            🔗 Share FormFlow
+            <span className="text-lg">🔗 Share FormFlow</span>
           </Button>
         </div>
       </div>
