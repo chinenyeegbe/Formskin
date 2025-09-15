@@ -368,22 +368,73 @@ async function parseGoogleForm(url: string) {
         });
       }
       
-      // Method 6: Generate a proper field name based on form structure
+      // Method 6: Enhanced HTML content analysis for entry IDs
       if (!fieldName) {
-        // Extract the base entry number from the original HTML if possible
         const htmlContent = $question.html();
         if (htmlContent) {
-          const entryMatch = htmlContent.match(/entry\.(\d+)/);
+          // Try multiple regex patterns to find entry IDs
+          const entryPatterns = [
+            /entry\.(\d+)/g,
+            /entry["']:(\d+)/g,
+            /entry[.,](\d+)/g,
+            /entry_id["']?[:\s]+(\d+)/g
+          ];
+          
+          for (const pattern of entryPatterns) {
+            let match;
+            while ((match = pattern.exec(htmlContent)) !== null) {
+              fieldName = `entry.${match[1]}`;
+              console.log(`Found entry ID using pattern ${pattern}: ${fieldName}`);
+              break;
+            }
+            if (fieldName) break;
+          }
+        }
+      }
+      
+      // Method 7: Search parent containers for entry IDs
+      if (!fieldName) {
+        let $container = $question;
+        for (let i = 0; i < 3; i++) { // Check up to 3 levels up
+          const containerHtml = $container.html() || '';
+          const entryMatch = containerHtml.match(/entry\.(\d+)/);
           if (entryMatch) {
             fieldName = `entry.${entryMatch[1]}`;
-          } else {
-            // Last resort: Generate a field name using timestamp for uniqueness
-            fieldName = `entry.${Date.now()}_${questionOrder}`;
+            console.log(`Found entry ID in parent container level ${i}: ${fieldName}`);
+            break;
           }
-        } else {
-          // Fallback if HTML is null
-          fieldName = `entry.${Date.now()}_${questionOrder}`;
+          $container = $container.parent();
+          if ($container.length === 0) break;
         }
+      }
+      
+      // Method 8: Look for any script tags or JSON data containing entry info
+      if (!fieldName) {
+        const scripts = $('script').toArray();
+        for (const script of scripts) {
+          const scriptContent = $(script).html() || '';
+          if (scriptContent.includes('entry.')) {
+            const entryMatch = scriptContent.match(/entry\.(\d+)/);
+            if (entryMatch) {
+              fieldName = `entry.${entryMatch[1]}`;
+              console.log(`Found entry ID in script tag: ${fieldName}`);
+              break;
+            }
+          }
+        }
+      }
+      
+      // Strict validation: Only accept valid Google Forms entry IDs
+      if (fieldName && !/^entry\.\d+$/.test(fieldName)) {
+        console.warn(`Invalid field name format detected: "${fieldName}" for question: "${questionText}". Setting to empty.`);
+        fieldName = '';
+      }
+      
+      // Log the result of field name extraction
+      if (fieldName) {
+        console.log(`✓ Valid entry ID found: ${fieldName} for question: "${questionText}"`);
+      } else {
+        console.warn(`✗ No valid entry ID found for question: "${questionText}". This question will be marked as unsupported.`);
       }
       
       // Determine question type and extract options
@@ -869,22 +920,11 @@ async function parseGoogleForm(url: string) {
         }
       }
       
-      // Generate fallback fieldName if still empty - but log this issue
+      // If no valid field name found, question is unsupported - do not generate synthetic IDs
       if (!fieldName) {
-        console.warn(`No field name found for question: "${questionText}". This may cause submission issues.`);
-        fieldName = `entry.${Date.now()}_${questionOrder}`;
-      }
-      
-      // For timestamp-based fallback field names, try to find the actual entry ID
-      if (fieldName.includes('_')) {
-        // Try harder to find actual entry field names by examining the HTML more thoroughly
-        const questionHtml = $question.html() || '';
-        const entryMatches = questionHtml.match(/entry\.(\d+)/g);
-        if (entryMatches && entryMatches.length > 0) {
-          // Use the first entry ID we find
-          fieldName = entryMatches[0];
-          console.log(`Found actual entry ID in HTML: ${fieldName} for question: "${questionText}"`);
-        }
+        console.warn(`🚫 Question "${questionText}" has no valid entry ID and will be marked as unsupported.`);
+        console.warn(`   This question cannot accept responses but will be displayed for informational purposes.`);
+        // Keep fieldName as null - do not generate synthetic entry IDs
       }
       
       const questionId = `question_${questionOrder}`;
@@ -1141,44 +1181,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const question = questions.find(q => q.fieldName === fieldName);
         console.log(`Processing field: ${fieldName}, value: ${value}, question type: ${question?.type}`);
         
-        // Clean up field name - remove any suffixes we might have added during parsing
-        let actualFieldName = fieldName.replace('_sentinel', '').replace(/_\d+$/, '');
-        
-        // Special handling for timestamp-based field names (fallbacks)
-        if (actualFieldName.includes('_')) {
-          console.warn(`Using fallback field name: ${fieldName} - this may not work with Google Forms`);
-          // Try to extract a valid entry ID from the original field name
-          const entryMatch = fieldName.match(/entry\.(\d+)/);
-          if (entryMatch) {
-            actualFieldName = `entry.${entryMatch[1]}`;
-          } else {
-            console.error(`Cannot extract valid entry ID from: ${fieldName}, submission may fail`);
-            return; // Skip this field if we can't get a valid entry ID
-          }
-        }
-        
-        // Ensure we have a proper entry format
-        if (!actualFieldName.startsWith('entry.')) {
-          console.error(`Field name doesn't start with 'entry.': ${actualFieldName}, skipping`);
+        // Simple validation: field name must be in entry.XXX format
+        if (!/^entry\.\d+$/.test(fieldName)) {
+          console.error(`Invalid field name format: ${fieldName} (must be entry.XXX), skipping`);
           return;
         }
         
-        console.log(`Using actual field name: ${actualFieldName}`);
+        console.log(`Using field name: ${fieldName}`);
         
         // Submit the data to Google Forms using the correct format
         if (Array.isArray(value)) {
           // For checkboxes, append each value separately
           value.forEach(v => {
             if (v && v.trim()) {
-              formData.append(actualFieldName, v.trim());
-              console.log(`Added checkbox value: ${actualFieldName} = ${v.trim()}`);
+              formData.append(fieldName, v.trim());
+              console.log(`Added checkbox value: ${fieldName} = ${v.trim()}`);
             }
           });
         } else if (value !== undefined && value !== null && value.toString().trim()) {
           // For all other input types, append the single value
           const stringValue = value.toString().trim();
-          formData.append(actualFieldName, stringValue);
-          console.log(`Added single value: ${actualFieldName} = ${stringValue}`);
+          formData.append(fieldName, stringValue);
+          console.log(`Added single value: ${fieldName} = ${stringValue}`);
         } else {
           console.warn(`Empty or undefined value for field: ${fieldName}, skipping`);
         }
@@ -1188,11 +1212,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('Form data being submitted:', Object.fromEntries(formData.entries()));
       
       // Enhanced headers to better mimic a real browser request
+      // Note: Content-Type is automatically set by fetch when using URLSearchParams
       const response = await fetch(form.actionUrl, {
         method: 'POST',
         body: formData,
         headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
           'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
           'Accept-Language': 'en-US,en;q=0.5',
