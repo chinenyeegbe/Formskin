@@ -7,6 +7,8 @@ import { LoadingOverlay } from "@/components/loading-overlay";
 import { ErrorModal } from "@/components/error-modal";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { HomeSEO } from "@/components/seo-head";
+import { analytics } from "@/lib/analytics";
 
 export default function Home() {
   const [, navigate] = useLocation();
@@ -20,6 +22,7 @@ export default function Home() {
       return response.json();
     },
     onSuccess: (data) => {
+      analytics.trackFormParsed(true);
       navigate(`/customize/${data.form.id}`);
     },
     onError: (error: any) => {
@@ -46,6 +49,7 @@ export default function Home() {
         }
       }
       
+      analytics.trackFormParsed(false, error.message);
       setError(error.message || "Failed to parse form. Please check the URL and try again.");
     }
   });
@@ -67,6 +71,7 @@ export default function Home() {
 
   return (
     <>
+      <HomeSEO />
       {/* Navigation */}
       <nav className="fixed top-0 w-full bg-white/80 backdrop-blur-sm border-b border-gray-200 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

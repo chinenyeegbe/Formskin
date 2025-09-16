@@ -1,0 +1,94 @@
+import { db } from "./db";
+import { forms, questions, responses } from "@shared/schema";
+import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse } from "@shared/schema";
+import { eq } from "drizzle-orm";
+import { randomUUID } from "crypto";
+import type { IStorage } from "./storage";
+
+export class DbStorage implements IStorage {
+  async createForm(insertForm: InsertForm): Promise<Form> {
+    const id = randomUUID();
+    const formData = {
+      ...insertForm,
+      id,
+      theme: insertForm.theme || "indigo",
+      requiresLogin: insertForm.requiresLogin || false,
+      createdAt: new Date()
+    };
+
+    await db.insert(forms).values([formData]);
+    
+    // Return the created form
+    const createdForm = await db.select().from(forms).where(eq(forms.id, id)).limit(1);
+    return createdForm[0] as Form;
+  }
+
+  async getForm(id: string): Promise<Form | undefined> {
+    const result = await db.select().from(forms).where(eq(forms.id, id)).limit(1);
+    return result[0] as Form | undefined;
+  }
+
+  async updateForm(id: string, updatedForm: Form): Promise<Form | undefined> {
+    await db.update(forms).set({
+      title: updatedForm.title,
+      description: updatedForm.description,
+      theme: updatedForm.theme,
+      actionUrl: updatedForm.actionUrl,
+      totalQuestions: updatedForm.totalQuestions,
+      sections: updatedForm.sections,
+      introPage: updatedForm.introPage,
+      requiresLogin: updatedForm.requiresLogin
+    }).where(eq(forms.id, id));
+
+    return this.getForm(id);
+  }
+
+  async updateFormTheme(id: string, theme: string): Promise<Form | undefined> {
+    await db.update(forms).set({ theme }).where(eq(forms.id, id));
+    return this.getForm(id);
+  }
+
+  async createQuestion(insertQuestion: InsertQuestion): Promise<Question> {
+    const id = randomUUID();
+    const questionData = {
+      ...insertQuestion,
+      id,
+      required: insertQuestion.required || false
+    };
+
+    await db.insert(questions).values([questionData]);
+    
+    // Return the created question
+    const createdQuestion = await db.select().from(questions).where(eq(questions.id, id)).limit(1);
+    return createdQuestion[0] as Question;
+  }
+
+  async getQuestionsByFormId(formId: string): Promise<Question[]> {
+    const result = await db.select().from(questions)
+      .where(eq(questions.formId, formId))
+      .orderBy(questions.order);
+    return result as Question[];
+  }
+
+  async createResponse(insertResponse: InsertResponse): Promise<Response> {
+    const id = randomUUID();
+    const responseData = {
+      ...insertResponse,
+      id,
+      submittedAt: new Date()
+    };
+
+    await db.insert(responses).values([responseData]);
+    
+    // Return the created response
+    const createdResponse = await db.select().from(responses).where(eq(responses.id, id)).limit(1);
+    return createdResponse[0] as Response;
+  }
+
+  async getResponsesByFormId(formId: string): Promise<Response[]> {
+    const result = await db.select().from(responses)
+      .where(eq(responses.formId, formId))
+      .orderBy(responses.submittedAt);
+    return result as Response[];
+  }
+}

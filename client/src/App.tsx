@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/lib/theme-context";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { Footer } from "@/components/footer";
+import { CookieConsent } from "@/components/cookie-consent";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import FormCustomization from "@/pages/form-customization";
@@ -37,6 +38,7 @@ function Router() {
         </Switch>
       </div>
       <Footer />
+      <CookieConsent />
     </div>
   );
 }

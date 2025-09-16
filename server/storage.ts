@@ -31,8 +31,13 @@ export class MemStorage implements IStorage {
   async createForm(insertForm: InsertForm): Promise<Form> {
     const id = randomUUID();
     const form: Form = { 
-      ...insertForm, 
+      ...insertForm,
+      description: insertForm.description || undefined, // Convert null to undefined
+      sections: (insertForm.sections as any) || undefined, // Type assertion for array compatibility
+      introPage: (insertForm.introPage as any) || undefined, // Type assertion for compatibility
       id,
+      theme: insertForm.theme || "indigo",
+      requiresLogin: insertForm.requiresLogin || false,
       createdAt: new Date()
     };
     this.forms.set(id, form);
@@ -61,7 +66,15 @@ export class MemStorage implements IStorage {
 
   async createQuestion(insertQuestion: InsertQuestion): Promise<Question> {
     const id = randomUUID();
-    const question: Question = { ...insertQuestion, id };
+    const question: Question = { 
+      ...insertQuestion,
+      description: insertQuestion.description || undefined, // Convert null to undefined
+      options: (insertQuestion.options as any) || undefined, // Type assertion for array compatibility
+      sectionId: insertQuestion.sectionId || undefined, // Convert null to undefined
+      id,
+      required: insertQuestion.required || false,
+      type: insertQuestion.type as any // Type assertion for enum compatibility
+    };
     this.questions.set(id, question);
     return question;
   }
@@ -75,7 +88,8 @@ export class MemStorage implements IStorage {
   async createResponse(insertResponse: InsertResponse): Promise<Response> {
     const id = randomUUID();
     const response: Response = { 
-      ...insertResponse, 
+      ...insertResponse,
+      answers: insertResponse.answers as Record<string, string | string[]>, // Type assertion for compatibility
       id,
       submittedAt: new Date()
     };
@@ -90,4 +104,9 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+import { DbStorage } from "./db-storage";
+
+// Use database storage in production, memory storage in development
+export const storage: IStorage = process.env.DATABASE_URL 
+  ? new DbStorage() 
+  : new MemStorage();

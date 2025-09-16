@@ -55,7 +55,19 @@ export default function FormDisplay() {
       }
     },
     onError: (error: any) => {
-      setError(error.message || "Failed to submit form. Please try again.");
+      const errorMessage = error.message || "Failed to submit form. Please try again.";
+      console.error("Form submission error:", error);
+      
+      // Provide user-friendly error messages
+      if (errorMessage.includes("network") || errorMessage.includes("fetch")) {
+        setError("Network connection error. Please check your internet connection and try again.");
+      } else if (errorMessage.includes("rate limit") || errorMessage.includes("too many")) {
+        setError("You're sending requests too quickly. Please wait a moment and try again.");
+      } else if (errorMessage.includes("validation") || errorMessage.includes("invalid")) {
+        setError("Some of your answers appear to be invalid. Please review and try again.");
+      } else {
+        setError(errorMessage);
+      }
     }
   });
 

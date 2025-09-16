@@ -1,0 +1,191 @@
+// Simple, privacy-focused analytics system
+interface AnalyticsEvent {
+  event: string;
+  timestamp: number;
+  page?: string;
+  properties?: Record<string, any>;
+}
+
+class AnalyticsService {
+  private isEnabled: boolean = false;
+  private queue: AnalyticsEvent[] = [];
+  private sessionId: string;
+
+  constructor() {
+    this.sessionId = this.generateSessionId();
+    this.initializeFromConsent();
+  }
+
+  private generateSessionId(): string {
+    return `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  }
+
+  private initializeFromConsent(): void {
+    try {
+      const consent = localStorage.getItem('formflow-cookie-consent');
+      if (consent) {
+        const preferences = JSON.parse(consent);
+        this.isEnabled = preferences.analytics === true;
+      }
+    } catch (error) {
+      console.warn('Failed to read analytics consent:', error);
+      this.isEnabled = false;
+    }
+  }
+
+  public setEnabled(enabled: boolean): void {
+    this.isEnabled = enabled;
+    if (!enabled) {
+      // Clear queued events if analytics is disabled
+      this.queue = [];
+    }
+  }
+
+  public track(event: string, properties?: Record<string, any>): void {
+    if (!this.isEnabled) {
+      return;
+    }
+
+    const analyticsEvent: AnalyticsEvent = {
+      event,
+      timestamp: Date.now(),
+      page: window.location.pathname,
+      properties: this.sanitizeProperties(properties)
+    };
+
+    this.queue.push(analyticsEvent);
+    
+    // Send events in batches to avoid overwhelming the server
+    if (this.queue.length >= 5) {
+      this.flush();
+    }
+  }
+
+  private sanitizeProperties(properties?: Record<string, any>): Record<string, any> | undefined {
+    if (!properties) return undefined;
+
+    // Remove any potentially sensitive data
+    const sanitized: Record<string, any> = {};
+    
+    Object.entries(properties).forEach(([key, value]) => {
+      // Only allow basic data types and specific keys
+      if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+        // Exclude potentially sensitive keys
+        const sensitiveKeys = ['email', 'password', 'token', 'auth', 'key', 'secret'];
+        if (!sensitiveKeys.some(sensitive => key.toLowerCase().includes(sensitive))) {
+          sanitized[key] = value;
+        }
+      }
+    });
+
+    return Object.keys(sanitized).length > 0 ? sanitized : undefined;
+  }
+
+  public flush(): void {
+    if (!this.isEnabled || this.queue.length === 0) {
+      return;
+    }
+
+    // Send to server (async, non-blocking)
+    this.sendEvents([...this.queue])
+      .catch(error => {
+        console.warn('Analytics tracking failed:', error);
+      });
+
+    this.queue = [];
+  }
+
+  private async sendEvents(events: AnalyticsEvent[]): Promise<void> {
+    try {
+      const response = await fetch('/api/analytics', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          sessionId: this.sessionId,
+          events
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Analytics request failed: ${response.status}`);
+      }
+    } catch (error) {
+      // Fail silently for analytics - don't impact user experience
+      console.warn('Failed to send analytics events:', error);
+    }
+  }
+
+  // Page tracking
+  public trackPageView(page?: string): void {
+    this.track('page_view', {
+      page: page || window.location.pathname,
+      referrer: document.referrer || undefined
+    });
+  }
+
+  // Form tracking
+  public trackFormParsed(success: boolean, error?: string): void {
+    this.track('form_parsed', {
+      success,
+      error_type: error ? 'parse_error' : undefined
+    });
+  }
+
+  public trackFormCustomized(theme: string): void {
+    this.track('form_customized', {
+      theme
+    });
+  }
+
+  public trackFormShared(): void {
+    this.track('form_shared');
+  }
+
+  public trackFormSubmitted(): void {
+    this.track('form_submitted');
+  }
+
+  // User interaction tracking
+  public trackFeatureUsage(feature: string): void {
+    this.track('feature_used', {
+      feature
+    });
+  }
+}
+
+// Create singleton instance
+export const analytics = new AnalyticsService();
+
+// Hook for React components to track page views
+export function usePageTracking() {
+  const trackPage = (page?: string) => {
+    analytics.trackPageView(page);
+  };
+
+  return { trackPage };
+}
+
+// Initialize page tracking on route changes
+if (typeof window !== 'undefined') {
+  // Track initial page load
+  analytics.trackPageView();
+
+  // Flush any pending events when user leaves the page
+  window.addEventListener('beforeunload', () => {
+    analytics.flush();
+  });
+
+  // Listen for consent changes
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'formflow-cookie-consent' && e.newValue) {
+      try {
+        const preferences = JSON.parse(e.newValue);
+        analytics.setEnabled(preferences.analytics === true);
+      } catch (error) {
+        console.warn('Failed to parse analytics consent:', error);
+      }
+    }
+  });
+}

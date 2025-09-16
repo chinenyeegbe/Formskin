@@ -1,8 +1,10 @@
 import { Link } from "wouter";
+import { PrivacySEO } from "@/components/seo-head";
 
 export default function Privacy() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <PrivacySEO />
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
           <div className="mb-8">
@@ -58,9 +60,10 @@ export default function Privacy() {
                 Your data security is our priority:
               </p>
               <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-2">
-                <li><strong>No Permanent Storage:</strong> Form responses are processed in memory and immediately submitted to Google</li>
-                <li><strong>Temporary Caching:</strong> Form structure cached briefly to improve performance</li>
-                <li><strong>Secure Transmission:</strong> All data encrypted in transit using HTTPS</li>
+                <li><strong>Secure Database Storage:</strong> Form metadata and structure stored securely in our database for reliability</li>
+                <li><strong>Response Processing:</strong> Form responses are processed and immediately submitted to Google Forms - not stored permanently</li>
+                <li><strong>Caching:</strong> Form structure cached to improve performance and reduce load times</li>
+                <li><strong>Secure Transmission:</strong> All data encrypted in transit using HTTPS with security headers</li>
                 <li><strong>No Personal Data Collection:</strong> We don't store personal information from form responses</li>
               </ul>
             </section>

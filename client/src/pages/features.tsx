@@ -1,8 +1,10 @@
 import { Link } from "wouter";
+import { FeaturesSEO } from "@/components/seo-head";
 
 export default function Features() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <FeaturesSEO />
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
           <div className="mb-8">

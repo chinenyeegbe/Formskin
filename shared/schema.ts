@@ -1,4 +1,41 @@
 import { z } from "zod";
+import { pgTable, varchar, text, integer, boolean, timestamp, jsonb, serial } from "drizzle-orm/pg-core";
+import { createInsertSchema, createSelectSchema } from "drizzle-zod";
+import { sql } from "drizzle-orm";
+
+// Drizzle table definitions - designed to match legacy types
+export const forms = pgTable("forms", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: varchar("title", { length: 500 }).notNull(),
+  description: text("description"),
+  actionUrl: text("action_url").notNull(),
+  totalQuestions: integer("total_questions").notNull(),
+  theme: varchar("theme", { length: 50 }).notNull().default("indigo"),
+  sections: jsonb("sections").$type<{ id: string; title?: string; description?: string; order: number; questionIds: string[] }[]>(),
+  requiresLogin: boolean("requires_login").notNull().default(false),
+  introPage: jsonb("intro_page").$type<{ enabled?: boolean; title?: string; description?: string; buttonText?: string }>(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const questions = pgTable("questions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  formId: varchar("form_id", { length: 36 }).notNull().references(() => forms.id, { onDelete: 'cascade' }),
+  text: text("text").notNull(),
+  description: text("description"),
+  type: varchar("type", { length: 50 }).notNull().$type<"short_answer" | "paragraph" | "multiple_choice" | "checkboxes" | "dropdown" | "linear_scale" | "rating" | "multiple_choice_grid" | "checkbox_grid" | "file_upload" | "date" | "time" | "datetime">(),
+  required: boolean("required").notNull().default(false),
+  options: jsonb("options").$type<{ value: string; text: string }[]>(),
+  fieldName: varchar("field_name", { length: 100 }).notNull(),
+  order: integer("order").notNull(),
+  sectionId: varchar("section_id", { length: 36 }),
+});
+
+export const responses = pgTable("responses", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  formId: varchar("form_id", { length: 36 }).notNull().references(() => forms.id, { onDelete: 'cascade' }),
+  answers: jsonb("answers").notNull().$type<Record<string, string | string[]>>(),
+  submittedAt: timestamp("submitted_at").notNull().defaultNow(),
+});
 
 // Form section schema for section-based navigation
 export const formSectionSchema = z.object({
@@ -73,12 +110,15 @@ export const responseSchema = z.object({
   submittedAt: z.date().default(() => new Date()),
 });
 
-// Insert schemas
-export const insertFormSchema = formSchema.omit({ id: true, createdAt: true });
-export const insertQuestionSchema = questionSchema.omit({ id: true });
-export const insertResponseSchema = responseSchema.omit({ id: true, submittedAt: true });
+// Drizzle-generated schemas
+export const insertFormSchema = createInsertSchema(forms).omit({ id: true, createdAt: true });
+export const selectFormSchema = createSelectSchema(forms);
+export const insertQuestionSchema = createInsertSchema(questions).omit({ id: true });
+export const selectQuestionSchema = createSelectSchema(questions);
+export const insertResponseSchema = createInsertSchema(responses).omit({ id: true, submittedAt: true });
+export const selectResponseSchema = createSelectSchema(responses);
 
-// Types
+// Types - use the legacy Zod types for compatibility
 export type Form = z.infer<typeof formSchema>;
 export type FormSection = z.infer<typeof formSectionSchema>;
 export type Question = z.infer<typeof questionSchema>;

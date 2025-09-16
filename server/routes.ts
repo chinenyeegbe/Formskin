@@ -9,9 +9,23 @@ import {
   insertQuestionSchema 
 } from "@shared/schema";
 import { z } from "zod";
+import { getCachedForm, setCachedForm, getCacheStats } from "./cache";
 
 // Google Form parser using cheerio
 async function parseGoogleForm(url: string) {
+  // Check cache first
+  const cachedData = getCachedForm(url);
+  if (cachedData) {
+    return {
+      title: cachedData.title,
+      description: cachedData.description,
+      questions: cachedData.questions,
+      sections: cachedData.sections,
+      actionUrl: cachedData.actionUrl,
+      formId: cachedData.formId
+    };
+  }
+
   try {
     // Import cheerio dynamically since it's not in package.json yet
     const cheerio = await import('cheerio');
@@ -984,7 +998,7 @@ async function parseGoogleForm(url: string) {
       options: q.options?.slice(0, 3).map((opt: any) => opt.text) // Show first 3 options for debugging
     })));
 
-    return {
+    const parsedData = {
       title,
       description: description || undefined,
       actionUrl: actionUrl!,
@@ -993,6 +1007,23 @@ async function parseGoogleForm(url: string) {
       requiresLogin: false, // We already checked and threw error if login required
       questions
     };
+
+    // Cache the parsed data
+    try {
+      setCachedForm(url, {
+        title,
+        description: description || "",
+        questions,
+        sections: sections.length > 1 ? sections : [],
+        actionUrl: actionUrl!,
+        formId: normalizedUrl // Use normalized URL as temporary formId for caching
+      });
+    } catch (cacheError) {
+      console.warn('Failed to cache form data:', cacheError);
+      // Don't throw - caching failure shouldn't break form parsing
+    }
+
+    return parsedData;
   } catch (error) {
     console.error('Error parsing Google Form:', error);
     throw new Error('Failed to parse Google Form. Please check the URL and try again.');
@@ -1137,6 +1168,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: 'Failed to update form' });
     }
   });
+
+  // Basic analytics endpoint
+  app.post('/api/analytics', async (req, res) => {
+    try {
+      const { sessionId, events } = req.body;
+      
+      // Validate request
+      if (!sessionId || !Array.isArray(events)) {
+        return res.status(400).json({ message: 'Invalid analytics data' });
+      }
+      
+      // Basic logging for now (could be enhanced with proper analytics storage)
+      console.log(`Analytics [${sessionId}]: ${events.length} events`);
+      events.forEach(event => {
+        console.log(`  - ${event.event} at ${event.page}`);
+      });
+      
+      res.json({ success: true, processed: events.length });
+    } catch (error) {
+      console.error('Analytics error:', error);
+      res.status(500).json({ message: 'Analytics processing failed' });
+    }
+  });
   
   // Serve embed JavaScript
   app.get('/embed.js', (req, res) => {
@@ -1210,6 +1264,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log('Submitting to Google Forms:', form.actionUrl);
       console.log('Form data being submitted:', Object.fromEntries(formData.entries()));
+      
+      // Security: Validate actionUrl before submission
+      let submitUrl;
+      try {
+        submitUrl = new URL(form.actionUrl);
+      } catch {
+        throw new Error('Invalid form action URL');
+      }
+      
+      // Only allow HTTPS URLs from Google Forms domains
+      const allowedHosts = ['docs.google.com'];
+      if (submitUrl.protocol !== 'https:' || !allowedHosts.includes(submitUrl.hostname)) {
+        throw new Error('Invalid form action URL - must be from docs.google.com');
+      }
+      
+      // Ensure it's a form response endpoint
+      if (!submitUrl.pathname.includes('/formResponse')) {
+        throw new Error('Invalid form action URL - must be a formResponse endpoint');
+      }
       
       // Enhanced headers to better mimic a real browser request
       // Note: Content-Type is automatically set by fetch when using URLSearchParams
