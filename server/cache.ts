@@ -78,7 +78,8 @@ export function getCacheStats() {
     size: formCache.size,
     maxSize: CACHE_MAX_SIZE,
     ttl: CACHE_TTL,
-    hitRate: formCache.calculatedSize / (formCache.calculatedSize + formCache.size)
+    hitRate: formCache.calculatedSize / (formCache.calculatedSize + formCache.size),
+    entries: formCache.entries()
   };
 }
 
