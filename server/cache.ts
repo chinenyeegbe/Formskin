@@ -8,6 +8,7 @@ interface FormCacheEntry {
   sections: any[];
   actionUrl: string;
   formId: string;
+  totalQuestions: number;
   cachedAt: number;
 }
 

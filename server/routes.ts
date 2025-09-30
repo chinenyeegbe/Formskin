@@ -22,7 +22,8 @@ async function parseGoogleForm(url: string) {
       questions: cachedData.questions,
       sections: cachedData.sections,
       actionUrl: cachedData.actionUrl,
-      formId: cachedData.formId
+      formId: cachedData.formId,
+      totalQuestions: cachedData.totalQuestions
     };
   }
 
@@ -1014,7 +1015,8 @@ async function parseGoogleForm(url: string) {
         questions,
         sections: sections.length > 1 ? sections : [],
         actionUrl: actionUrl!,
-        formId: normalizedUrl // Use normalized URL as temporary formId for caching
+        formId: normalizedUrl, // Use normalized URL as temporary formId for caching
+        totalQuestions: questions.length
       });
     } catch (cacheError) {
       console.warn('Failed to cache form data:', cacheError);
