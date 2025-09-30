@@ -15,6 +15,9 @@ Sentry.init({
 
 const app = express();
 
+// Trust proxy - required for rate limiting and IP detection behind proxies (Replit, etc.)
+app.set('trust proxy', true);
+
 // Sentry middleware (optional) - only if DSN is configured
 if (process.env.SENTRY_DSN) {
   // Basic request tracking without deprecated handlers

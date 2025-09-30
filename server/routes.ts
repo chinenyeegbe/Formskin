@@ -95,14 +95,12 @@ async function parseGoogleForm(url: string) {
     const html = await response.text();
     const $ = cheerio.load(html);
     
-    // Check if form requires login - be more specific to avoid false positives
-    const requiresLogin = html.includes('You need permission') ||
-                         html.includes('Request access') ||
-                         html.includes('Sign in to continue to Google Forms') ||
-                         (html.includes('Sign in') && (html.includes('restricted') || html.includes('permission'))) ||
-                         $('div:contains("You need permission")').length > 0 ||
-                         $('div:contains("Request access")').length > 0 ||
-                         (html.includes('accounts.google.com') && (html.includes('signin') || html.includes('permission')));
+    // Check if form requires login - only trigger on actual permission barriers
+    const requiresLogin = 
+      html.includes('You need permission to access this form') ||
+      html.includes('Request access to this form') ||
+      html.includes('This form can only be viewed by users in the owner') ||
+      ($('div:contains("You need permission")').length > 0 && $('div:contains("Request access")').length > 0);
     
     if (requiresLogin) {
       throw new Error('LOGIN_REQUIRED');
