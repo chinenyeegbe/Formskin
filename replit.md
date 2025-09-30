@@ -6,9 +6,18 @@ FormFlow is a web application that transforms Google Forms into beautiful, Typef
 
 The application parses Google Forms HTML to extract questions, options, and metadata, then displays them in a modern, mobile-responsive interface with progress tracking and keyboard navigation.
 
-## Recent Changes (August 16, 2025)
+## Recent Changes (September 30, 2025)
 
-### ✅ Fixed Critical Issues
+### ✅ Production Deployment Fixes
+- **LOGIN_REQUIRED False Positive Fix**: Fixed parser incorrectly flagging public Google Forms as requiring login - now uses specific permission barrier detection instead of broad HTML pattern matching
+- **Trust Proxy Configuration**: Fixed rate limiter validation error by properly configuring Express proxy trust (`app.set('trust proxy', 1)`)
+- **Checkbox Options Extraction**: Enhanced fallback logic - when checkboxes/radio/dropdown questions have no extractable options, they gracefully convert to text input to maintain form functionality
+- **Field Name Normalization**: Strips "_sentinel" suffixes from field names (e.g., "entry.123_sentinel" → "entry.123") to pass validation and enable proper form submission
+- **Cache Completeness**: Fixed Zod validation errors by ensuring `totalQuestions` field is included in all cached form data
+- **Authentication Error Handling**: Improved error messaging for forms requiring authentication - 401/403 responses now show clear user guidance with step-by-step instructions to fix sharing settings
+- **Frontend Error Compatibility**: Updated frontend to handle both `LOGIN_REQUIRED` and `AUTHENTICATION_REQUIRED` error types for consistent user experience
+
+### ✅ Previous Enhancements (August 16, 2025)
 - **Form Submission**: Enhanced Google Forms submission with better field name mapping and authentication handling
 - **Type Detection**: Fixed parser to properly distinguish between radio button multiple choice (single selection) and checkbox multiple choice (multiple selection)
 - **Dropdown Detection**: Enhanced dropdown multiple choice detection to use proper dropdown UI instead of radio buttons
