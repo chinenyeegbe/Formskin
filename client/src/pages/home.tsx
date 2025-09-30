@@ -37,7 +37,7 @@ export default function Home() {
             ? JSON.parse(error.response.data) 
             : error.response.data;
           
-          if (errorData.type === 'LOGIN_REQUIRED') {
+          if (errorData.type === 'LOGIN_REQUIRED' || errorData.type === 'AUTHENTICATION_REQUIRED') {
             setLoginRequiredError({
               message: errorData.message,
               instructions: errorData.instructions || []

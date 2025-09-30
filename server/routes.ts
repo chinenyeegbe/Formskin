@@ -90,6 +90,10 @@ async function parseGoogleForm(url: string) {
     clearTimeout(timeoutId);
     
     if (!response.ok) {
+      // Provide specific error messages based on status code
+      if (response.status === 401 || response.status === 403) {
+        throw new Error('AUTHENTICATION_REQUIRED');
+      }
       throw new Error(`Failed to fetch form: ${response.status}`);
     }
     
@@ -435,6 +439,13 @@ async function parseGoogleForm(url: string) {
             }
           }
         }
+      }
+      
+      // Normalize field names: strip _sentinel suffix (common in modern Google Forms)
+      if (fieldName && fieldName.includes('_sentinel')) {
+        const normalized = fieldName.replace('_sentinel', '');
+        console.log(`Normalized field name from "${fieldName}" to "${normalized}"`);
+        fieldName = normalized;
       }
       
       // Strict validation: Only accept valid Google Forms entry IDs
@@ -940,6 +951,12 @@ async function parseGoogleForm(url: string) {
         // Keep fieldName as null - do not generate synthetic entry IDs
       }
       
+      // Fallback: If checkbox/radio/dropdown has no options, convert to short_answer so form still works
+      if ((questionType === 'checkboxes' || questionType === 'multiple_choice' || questionType === 'dropdown') && options.length === 0 && fieldName) {
+        console.warn(`⚠️ ${questionType} question "${questionText}" has no options. Converting to short_answer as fallback.`);
+        questionType = 'short_answer';
+      }
+      
       const questionId = `question_${questionOrder}`;
       
       // Use the section ID determined by DOM position analysis
@@ -1070,11 +1087,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: 'Invalid request data' });
       }
       
-      // Handle login required error specifically
-      if (error instanceof Error && error.message === 'LOGIN_REQUIRED') {
+      // Handle login/authentication required errors specifically
+      if (error instanceof Error && (error.message === 'LOGIN_REQUIRED' || error.message === 'AUTHENTICATION_REQUIRED')) {
         return res.status(403).json({ 
-          message: 'This Google Form requires sign-in to access. To make your form accessible, please change the sharing settings in Google Forms.',
-          type: 'LOGIN_REQUIRED',
+          message: 'This Google Form requires sign-in or authentication to access. To make your form accessible, please change the sharing settings in Google Forms.',
+          type: 'AUTHENTICATION_REQUIRED',
           instructions: [
             'Open your Google Form in edit mode',
             'Click the "Send" button in the top right',
