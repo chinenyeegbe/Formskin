@@ -8,12 +8,7 @@ if (!process.env.DATABASE_URL) {
 
 // Create the connection
 const connectionString = process.env.DATABASE_URL;
-// Ensure connection string doesn't contain incorrect db. prefix
-const correctedConnectionString = connectionString.replace('db.dmtpjcsncsxcbfboentj.supabase.co', 'dmtpjcsncsxcbfboentj.supabase.co');
-// Add longer timeout for connection (30 seconds)
-const sql = postgres(correctedConnectionString, {
-  connect_timeout: 30,
-});
+const sql = postgres(connectionString);
 export const db = drizzle(sql, {
   schema: { forms, questions, responses },
 });

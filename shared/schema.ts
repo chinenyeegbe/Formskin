@@ -56,7 +56,6 @@ export const formSchema = z.object({
   theme: z.string().default("indigo"),
   sections: z.array(formSectionSchema).optional(), // Support for form sections
   requiresLogin: z.boolean().default(false), // Track if form requires Google login
-  isTemporary: z.boolean().default(false), // Track if form is temporary
   introPage: z.object({
     enabled: z.boolean().default(false),
     title: z.string().optional(),

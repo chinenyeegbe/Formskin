@@ -24,7 +24,6 @@ interface CustomizationSidebarProps {
   onIntroPageChange: (enabled: boolean, data?: any) => void
   onEndPageChange: (enabled: boolean, data?: any) => void
   onStartForm: () => void
-  onShareForm?: () => void
 }
 
 const themes = [
@@ -133,31 +132,9 @@ export function CustomizationSidebar({
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {/* Save Permanently Button */}
-              {form.isTemporary && (
-                <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-md">
-                  <p className="text-xs text-amber-800 mb-2">
-                    This form is temporary and will be lost after server restart.
-                  </p>
-                  <Button 
-                    size="sm" 
-                    className="w-full"
-                    onClick={() => onShareForm()}
-                  >
-                    <Lock className="w-4 h-4 mr-2" />
-                    Save Permanently
-                  </Button>
-                </div>
-              )}
-              
               {/* Direct Link */}
               <div className="space-y-2">
-                <div className="flex justify-between items-center">
-                  <Label className="text-xs font-medium">Share Link</Label>
-                  {form.isTemporary && (
-                    <span className="text-xs text-amber-600 bg-amber-50 px-2 py-1 rounded-full">Temporary</span>
-                  )}
-                </div>
+                <Label className="text-xs font-medium">Share Link</Label>
                 <div className="flex gap-2">
                   <Input
                     value={shareLink}
@@ -168,34 +145,6 @@ export function CustomizationSidebar({
                     size="sm"
                     variant="outline"
                     onClick={() => onShareLinkCopy(shareLink)}
-                    disabled={form.isTemporary}
-                    title={form.isTemporary ? "Save form permanently to enable sharing" : "Copy link"}
-                  >
-                    Copy
-                  </Button>
-                </div>
-              </div>
-
-              {/* Embed Code */}
-              <div className="space-y-2">
-                <div className="flex justify-between items-center">
-                  <h3 className="text-sm font-medium">Embed Code</h3>
-                  {form.isTemporary && (
-                    <span className="text-xs text-amber-600 bg-amber-50 px-2 py-1 rounded-full">Temporary</span>
-                  )}
-                </div>
-                <div className="flex space-x-2">
-                  <Textarea
-                    value={`<iframe src="${window.location.origin}/form/${form.id}/embed" width="100%" height="600" frameborder="0"></iframe>`}
-                    readOnly
-                    className="flex-1 text-xs h-20"
-                  />
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onEmbedCodeCopy(`<iframe src="${window.location.origin}/form/${form.id}/embed" width="100%" height="600" frameborder="0"></iframe>`)}
-                    disabled={form.isTemporary}
-                    title={form.isTemporary ? "Save form permanently to enable embedding" : "Copy embed code"}
                   >
                     Copy
                   </Button>

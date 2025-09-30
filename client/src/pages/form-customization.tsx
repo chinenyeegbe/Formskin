@@ -1,6 +1,6 @@
 import { useParams, useLocation } from "wouter";
 import { useState, useEffect } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import { useTheme } from "@/lib/theme-context";
@@ -15,7 +15,6 @@ export default function FormCustomization() {
   const { formId } = useParams();
   const [, navigate] = useLocation();
   const { toast } = useToast();
-  const queryClient = useQueryClient();
   
   // Extract theme from URL parameters or default to indigo
   const urlParams = new URLSearchParams(window.location.search);
@@ -53,29 +52,10 @@ export default function FormCustomization() {
       });
     }
   });
-  
-  const shareFormMutation = useMutation({
-    mutationFn: async () => {
-      const response = await apiRequest("POST", `/api/forms/${formId}/share`, {});
-      return response.json();
-    },
-    onSuccess: (data) => {
-      toast({
-        title: "Form saved permanently",
-        description: "Your form has been saved and can now be shared safely."
-      });
-      // Refresh the form data to update the isTemporary flag
-      queryClient.invalidateQueries(["/api/forms", formId]);
-    }
-  });
 
   const handleThemeChange = (theme: string) => {
     setSelectedTheme(theme);
     applyTheme(theme);
-  };
-
-  const handleShareForm = () => {
-    shareFormMutation.mutate();
   };
 
   const handleShareLinkCopy = (link: string) => {
@@ -186,15 +166,14 @@ export default function FormCustomization() {
         {/* Customization Sidebar - Hidden on mobile, shown as sidebar on desktop */}
         <div className="hidden md:block">
           <CustomizationSidebar
-            form={data.form}
-            selectedTheme={theme}
+            form={form}
+            selectedTheme={selectedTheme}
             onThemeChange={handleThemeChange}
             onShareLinkCopy={handleShareLinkCopy}
             onEmbedCodeCopy={handleEmbedCodeCopy}
             onIntroPageChange={handleIntroPageChange}
             onEndPageChange={handleEndPageChange}
             onStartForm={handleStartForm}
-            onShareForm={handleShareForm}
           />
         </div>
       </div>
