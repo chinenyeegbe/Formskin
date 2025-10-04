@@ -118,9 +118,12 @@ async function parseGoogleForm(url: string) {
                  $('.Qr7Oae').text().trim() ||
                  'Untitled Form';
     
-    // Extract form description
-    const description = $('.freebirdFormviewerViewHeaderDescription').text().trim() ||
-                       $('.M7eMe').text().trim();
+    // Extract form description - ONLY from header region, not from questions
+    // Scope to header container to avoid capturing question texts
+    const headerContainer = $('.freebirdFormviewerViewHeader, .freebirdFormviewerViewHeaderHeader');
+    const description = headerContainer.find('.freebirdFormviewerViewHeaderDescription, .freebirdFormviewerViewDescription, div[jsname="F0H1gb"]').text().trim() || 
+                       $('.freebirdFormviewerViewHeaderDescription').text().trim() ||
+                       undefined;
     
     // Extract form action URL (for submission)
     let actionUrl = $('form').attr('action');
