@@ -64,6 +64,15 @@ export const responses = pgTable("responses", {
   submittedAt: timestamp("submitted_at").notNull().defaultNow(),
 });
 
+// Guest links table for shareable form access with 24-hour expiry
+export const guestLinks = pgTable("guest_links", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  formId: varchar("form_id", { length: 36 }).notNull().references(() => forms.id, { onDelete: 'cascade' }),
+  token: varchar("token", { length: 100 }).notNull().unique(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  expiresAt: timestamp("expires_at").notNull(),
+});
+
 // Form section schema for section-based navigation
 export const formSectionSchema = z.object({
   id: z.string(),
@@ -144,6 +153,8 @@ export const insertQuestionSchema = createInsertSchema(questions).omit({ id: tru
 export const selectQuestionSchema = createSelectSchema(questions);
 export const insertResponseSchema = createInsertSchema(responses).omit({ id: true, submittedAt: true });
 export const selectResponseSchema = createSelectSchema(responses);
+export const insertGuestLinkSchema = createInsertSchema(guestLinks).omit({ id: true, createdAt: true });
+export const selectGuestLinkSchema = createSelectSchema(guestLinks);
 
 // Types - use the legacy Zod types for compatibility
 export type Form = z.infer<typeof formSchema>;
@@ -155,6 +166,8 @@ export type InsertForm = z.infer<typeof insertFormSchema>;
 export type InsertQuestion = z.infer<typeof insertQuestionSchema>;
 export type InsertResponse = z.infer<typeof insertResponseSchema>;
 export type QuestionType = z.infer<typeof questionTypeSchema>;
+export type GuestLink = typeof guestLinks.$inferSelect;
+export type InsertGuestLink = z.infer<typeof insertGuestLinkSchema>;
 
 // API request/response schemas
 export const parseFormRequestSchema = z.object({

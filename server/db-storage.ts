@@ -1,7 +1,7 @@
 import { db } from "./db";
-import { forms, questions, responses, users } from "@shared/schema";
-import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse, type User, type UpsertUser } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { forms, questions, responses, users, guestLinks } from "@shared/schema";
+import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse, type User, type UpsertUser, type GuestLink, type InsertGuestLink } from "@shared/schema";
+import { eq, lt } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import type { IStorage } from "./storage";
 
@@ -111,5 +111,42 @@ export class DbStorage implements IStorage {
       .where(eq(responses.formId, formId))
       .orderBy(responses.submittedAt);
     return result as Response[];
+  }
+
+  // Guest link operations
+  async createGuestLink(insertGuestLink: InsertGuestLink): Promise<GuestLink> {
+    const id = randomUUID();
+    const guestLinkData = {
+      ...insertGuestLink,
+      id,
+      createdAt: new Date(),
+    };
+
+    await db.insert(guestLinks).values([guestLinkData]);
+    
+    // Return the created guest link
+    const createdLink = await db.select().from(guestLinks).where(eq(guestLinks.id, id)).limit(1);
+    return createdLink[0] as GuestLink;
+  }
+
+  async getGuestLink(token: string): Promise<GuestLink | undefined> {
+    const result = await db.select().from(guestLinks)
+      .where(eq(guestLinks.token, token))
+      .limit(1);
+    
+    const link = result[0] as GuestLink | undefined;
+    if (!link) return undefined;
+    
+    // Check if expired
+    if (link.expiresAt < new Date()) {
+      await db.delete(guestLinks).where(eq(guestLinks.token, token));
+      return undefined;
+    }
+    
+    return link;
+  }
+
+  async deleteExpiredGuestLinks(): Promise<void> {
+    await db.delete(guestLinks).where(lt(guestLinks.expiresAt, new Date()));
   }
 }

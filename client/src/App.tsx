@@ -11,6 +11,7 @@ import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import FormCustomization from "@/pages/form-customization";
 import FormDisplay from "@/pages/form-display";
+import GuestFormDisplay from "@/pages/guest-form";
 import ThankYou from "@/pages/thank-you";
 import { AuthCallback } from "@/pages/auth-callback";
 import Privacy from "@/pages/privacy";
@@ -27,6 +28,7 @@ function Router() {
           <Route path="/" component={Home} />
           <Route path="/customize/:formId" component={FormCustomization} />
           <Route path="/form/:formId" component={FormDisplay} />
+          <Route path="/guest/:token" component={GuestFormDisplay} />
           <Route path="/thank-you" component={ThankYou} />
           <Route path="/auth/callback" component={AuthCallback} />
           <Route path="/privacy" component={Privacy} />

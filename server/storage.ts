@@ -1,4 +1,4 @@
-import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse, type User, type UpsertUser } from "@shared/schema";
+import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse, type User, type UpsertUser, type GuestLink, type InsertGuestLink } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -19,6 +19,11 @@ export interface IStorage {
   // Response operations
   createResponse(response: InsertResponse): Promise<Response>;
   getResponsesByFormId(formId: string): Promise<Response[]>;
+  
+  // Guest link operations
+  createGuestLink(guestLink: InsertGuestLink): Promise<GuestLink>;
+  getGuestLink(token: string): Promise<GuestLink | undefined>;
+  deleteExpiredGuestLinks(): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
@@ -26,12 +31,14 @@ export class MemStorage implements IStorage {
   private forms: Map<string, Form>;
   private questions: Map<string, Question>;
   private responses: Map<string, Response>;
+  private guestLinks: Map<string, GuestLink>;
 
   constructor() {
     this.users = new Map();
     this.forms = new Map();
     this.questions = new Map();
     this.responses = new Map();
+    this.guestLinks = new Map();
   }
 
   // User operations (IMPORTANT: mandatory for Replit Auth)
@@ -127,6 +134,42 @@ export class MemStorage implements IStorage {
     return Array.from(this.responses.values())
       .filter(response => response.formId === formId)
       .sort((a, b) => b.submittedAt.getTime() - a.submittedAt.getTime());
+  }
+
+  // Guest link operations
+  async createGuestLink(insertGuestLink: InsertGuestLink): Promise<GuestLink> {
+    const id = randomUUID();
+    const guestLink: GuestLink = {
+      id,
+      formId: insertGuestLink.formId,
+      token: insertGuestLink.token,
+      createdAt: new Date(),
+      expiresAt: insertGuestLink.expiresAt,
+    };
+    this.guestLinks.set(guestLink.token, guestLink);
+    return guestLink;
+  }
+
+  async getGuestLink(token: string): Promise<GuestLink | undefined> {
+    const link = this.guestLinks.get(token);
+    if (!link) return undefined;
+    
+    // Check if expired
+    if (link.expiresAt < new Date()) {
+      this.guestLinks.delete(token);
+      return undefined;
+    }
+    
+    return link;
+  }
+
+  async deleteExpiredGuestLinks(): Promise<void> {
+    const now = new Date();
+    for (const [token, link] of this.guestLinks.entries()) {
+      if (link.expiresAt < now) {
+        this.guestLinks.delete(token);
+      }
+    }
   }
 }
 

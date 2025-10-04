@@ -10,6 +10,7 @@ import {
 } from "@shared/schema";
 import { z } from "zod";
 import { getCachedForm, setCachedForm, getCacheStats } from "./cache";
+import { nanoid } from "nanoid";
 
 // Google Form parser using cheerio
 async function parseGoogleForm(url: string) {
@@ -1357,6 +1358,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Update customize error:', error);
       res.status(500).json({ message: 'Failed to update form' });
+    }
+  });
+
+  // Create guest link for form sharing (24-hour expiry)
+  app.post('/api/forms/:id/guest-link', async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Check if form exists
+      const form = await storage.getForm(id);
+      if (!form) {
+        return res.status(404).json({ message: 'Form not found' });
+      }
+      
+      // Generate unique token and set expiry to 24 hours from now
+      const token = nanoid(32);
+      const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+      
+      const guestLink = await storage.createGuestLink({
+        formId: id,
+        token,
+        expiresAt,
+      });
+      
+      res.json({
+        token: guestLink.token,
+        expiresAt: guestLink.expiresAt,
+        url: `${req.protocol}://${req.get('host')}/guest/${guestLink.token}`
+      });
+    } catch (error) {
+      console.error('Create guest link error:', error);
+      res.status(500).json({ message: 'Failed to create guest link' });
+    }
+  });
+
+  // Access form via guest link
+  app.get('/api/guest/:token', async (req, res) => {
+    try {
+      const { token } = req.params;
+      
+      // Get guest link (this will also check if expired and clean up)
+      const guestLink = await storage.getGuestLink(token);
+      if (!guestLink) {
+        return res.status(404).json({ 
+          message: 'Guest link not found or expired',
+          expired: true
+        });
+      }
+      
+      // Get form and questions
+      const form = await storage.getForm(guestLink.formId);
+      if (!form) {
+        return res.status(404).json({ message: 'Form not found' });
+      }
+      
+      const questions = await storage.getQuestionsByFormId(guestLink.formId);
+      
+      res.json({
+        form,
+        questions,
+        expiresAt: guestLink.expiresAt
+      });
+    } catch (error) {
+      console.error('Get guest link error:', error);
+      res.status(500).json({ message: 'Failed to access guest link' });
     }
   });
 
