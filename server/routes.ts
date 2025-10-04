@@ -465,62 +465,150 @@ async function parseGoogleForm(url: string) {
       let questionType = 'short_answer';
       let options: any[] = [];
       
-      // Universal option extraction strategy - try to find option-like text patterns
+      // Enhanced universal option extraction strategy for modern Google Forms
       const extractPotentialOptions = () => {
         const potentialOptions: any[] = [];
         const seenTexts = new Set(); // Prevent duplicates
         
-        // Look for any elements that could be options - more specific selectors first
-        const selectors = [
-          '[data-value]',
+        console.log(`[Options Extraction] Starting extraction for question: "${questionText}"`);
+        
+        // Strategy 1: Look for elements with data-value attribute (most reliable)
+        $question.find('[data-value]').each((i, elem) => {
+          const $elem = $(elem);
+          const dataValue = $elem.attr('data-value');
+          const text = $elem.text().trim();
+          
+          if (dataValue && text && !seenTexts.has(text.toLowerCase())) {
+            console.log(`[Strategy 1] Found option via data-value: "${text}" = "${dataValue}"`);
+            seenTexts.add(text.toLowerCase());
+            potentialOptions.push({ value: dataValue, text: text, method: 'data-value' });
+          }
+        });
+        
+        if (potentialOptions.length > 0) {
+          console.log(`[Strategy 1] Success: Found ${potentialOptions.length} options via data-value`);
+          return potentialOptions;
+        }
+        
+        // Strategy 2: Look for role-based elements (radio/checkbox)
+        const roleSelectors = [
+          '[role="radio"]',
+          '[role="checkbox"]',
+          'div[role="radio"]',
+          'div[role="checkbox"]',
           'span[role="radio"]',
-          'span[role="checkbox"]', 
-          '.exportLabel',
-          '.freebirdFormviewerComponentsQuestionRadioLabel span',
-          '.freebirdFormviewerComponentsQuestionCheckboxLabel span',
-          'div[role="radio"] > span:first-child',  // More specific to avoid nested content
-          'div[role="checkbox"] > span:first-child',
-          'label > span:first-child',
-          '[role="radiogroup"] > div > span',
-          '[role="group"] > div > span'
+          'span[role="checkbox"]'
         ];
         
-        for (const selector of selectors) {
+        for (const selector of roleSelectors) {
           $question.find(selector).each((i, elem) => {
             const $elem = $(elem);
+            // Get all text but prefer direct children
+            let text = $elem.clone().children().remove().end().text().trim();
+            if (!text || text.length === 0) {
+              text = $elem.find('span').first().text().trim();
+            }
+            if (!text || text.length === 0) {
+              text = $elem.text().trim();
+            }
             
-            // Get direct text content only, not including child elements
-            const directText = $elem.clone().children().remove().end().text().trim();
-            const dataValue = $elem.attr('data-value');
+            const dataValue = $elem.attr('data-value') || $elem.find('[data-value]').attr('data-value');
             
-            // Also try getting text from direct children
-            const childText = $elem.children().first().text().trim();
-            const text = directText || childText;
-            
-            // Filter out non-option text and prevent duplicates
-            if (text && 
-                text.length > 0 && 
-                text.length < 100 && 
-                !text.includes('Required question') &&
-                !text.includes('required') &&
-                !text.toLowerCase().includes('question') &&
+            if (text && text.length > 0 && text.length < 150 && 
                 text !== questionText &&
+                !text.toLowerCase().includes('required question') &&
                 !seenTexts.has(text.toLowerCase())) {
-              
+              console.log(`[Strategy 2] Found option via ${selector}: "${text}"`);
               seenTexts.add(text.toLowerCase());
-              potentialOptions.push({
-                value: dataValue || text,
-                text: text,
-                selector: selector
-              });
+              potentialOptions.push({ value: dataValue || text, text: text, method: 'role-based' });
             }
           });
           
           if (potentialOptions.length > 0) {
+            console.log(`[Strategy 2] Success: Found ${potentialOptions.length} options via ${selector}`);
             break;
           }
         }
         
+        if (potentialOptions.length > 0) return potentialOptions;
+        
+        // Strategy 3: Look for label elements (traditional forms)
+        $question.find('label').each((i, elem) => {
+          const $elem = $(elem);
+          const text = $elem.clone().children('input, select').remove().end().text().trim();
+          const input = $elem.find('input[type="radio"], input[type="checkbox"]').first();
+          const value = input.attr('value') || input.attr('data-value') || text;
+          
+          if (text && text.length > 0 && text.length < 150 &&
+              text !== questionText &&
+              !seenTexts.has(text.toLowerCase())) {
+            console.log(`[Strategy 3] Found option via label: "${text}"`);
+            seenTexts.add(text.toLowerCase());
+            potentialOptions.push({ value: value, text: text, method: 'label' });
+          }
+        });
+        
+        if (potentialOptions.length > 0) {
+          console.log(`[Strategy 3] Success: Found ${potentialOptions.length} options via labels`);
+          return potentialOptions;
+        }
+        
+        // Strategy 4: Generic div/span search within question container
+        // Look for divs that might contain option text
+        const $children = $question.children('div, [role="radiogroup"], [role="group"]').first().children('div');
+        $children.each((i, elem) => {
+          const $elem = $(elem);
+          // Get direct text content
+          const text = $elem.clone().children().remove().end().text().trim();
+          
+          if (text && 
+              text.length > 0 && 
+              text.length < 150 && 
+              text !== questionText &&
+              !text.toLowerCase().includes('required') &&
+              !text.toLowerCase().includes('optional') &&
+              !seenTexts.has(text.toLowerCase())) {
+            console.log(`[Strategy 4] Found option via generic div: "${text}"`);
+            seenTexts.add(text.toLowerCase());
+            potentialOptions.push({ value: text, text: text, method: 'generic-div' });
+          }
+        });
+        
+        if (potentialOptions.length > 0) {
+          console.log(`[Strategy 4] Success: Found ${potentialOptions.length} options via generic divs`);
+          return potentialOptions;
+        }
+        
+        // Strategy 5: Look for common Google Forms class patterns
+        const classSelectors = [
+          '.freebirdFormviewerComponentsQuestionRadioLabel',
+          '.freebirdFormviewerComponentsQuestionCheckboxLabel',
+          '.exportLabel',
+          '.freebirdFormviewerComponentsQuestionRadioChoice',
+          '.freebirdFormviewerComponentsQuestionCheckboxChoice'
+        ];
+        
+        for (const selector of classSelectors) {
+          $question.find(selector).each((i, elem) => {
+            const $elem = $(elem);
+            const text = $elem.find('span').first().text().trim() || $elem.text().trim();
+            
+            if (text && text.length > 0 && text.length < 150 &&
+                text !== questionText &&
+                !seenTexts.has(text.toLowerCase())) {
+              console.log(`[Strategy 5] Found option via class ${selector}: "${text}"`);
+              seenTexts.add(text.toLowerCase());
+              potentialOptions.push({ value: text, text: text, method: 'class-based' });
+            }
+          });
+          
+          if (potentialOptions.length > 0) {
+            console.log(`[Strategy 5] Success: Found ${potentialOptions.length} options via ${selector}`);
+            break;
+          }
+        }
+        
+        console.log(`[Options Extraction] Final result: ${potentialOptions.length} options found`);
         return potentialOptions;
       };
 
