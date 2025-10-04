@@ -612,39 +612,16 @@ async function parseGoogleForm(url: string) {
         return potentialOptions;
       };
 
-      // Check for time input FIRST - Higher priority than date for "end time", "start time" patterns
+      // IMPORTANT: Check structural elements FIRST (checkbox, radio, dropdown) before text-pattern matching (date, time)
+      // This prevents false positives from text patterns like "when", "time", "date" in question text
+      
       const questionTextLower = questionText.toLowerCase();
-      const isTimeQuestion = questionTextLower.includes('time') || 
-                             questionTextLower.includes('hour') ||
-                             questionTextLower.includes('minute') ||
-                             questionTextLower.match(/\b(end|start)\s+time\b/) ||
-                             questionTextLower.match(/\b(appointment|meeting|schedule)\s+time\b/) ||
-                             ($question.text().toLowerCase().includes('time') && $question.find('[role="radiogroup"]').length > 0 && 
-                              $question.text().match(/\b(AM|PM|am|pm)\b/));
       
-      const hasTimeInputElements = $question.find('[type="time"], [aria-label*="Time"], .quantumWizTextinputTimePaperinputInput, [placeholder*="time"]').length > 0;
-      
-      if (hasTimeInput || hasTimeInputElements || isTimeQuestion) {
-        questionType = 'time';
-        console.log(`Detected time question: "${questionText}" - timeInput: ${hasTimeInput}, elements: ${hasTimeInputElements}, textPattern: ${isTimeQuestion}`);
-      }
-      // Check for date input AFTER time - Look for date patterns in question text and form structure
-      else if (hasDateInput || $question.find('[type="date"], [aria-label*="Date"], .quantumWizTextinputDatePaperinputInput, [placeholder*="date"], [placeholder*="dd/mm/yyyy"], [placeholder*="mm/dd/yyyy"]').length > 0 ||
-               questionTextLower.includes('date') || 
-               questionTextLower.includes('when') ||
-               questionTextLower.includes('day') ||
-               questionTextLower.includes('month') ||
-               questionTextLower.includes('year') ||
-               questionTextLower.match(/\b(birth|born|deadline|due)\b/) ||
-               (questionTextLower.includes('start') && !questionTextLower.includes('time'))) {
-        questionType = 'date';
-        console.log(`Detected date question: "${questionText}" - dateInput: ${hasDateInput}, textPattern: contains date keywords`);
-      }
-      // Check for textarea (paragraph)
-      else if (hasTextarea) {
+      // Check for textarea (paragraph) - structural element
+      if (hasTextarea) {
         questionType = 'paragraph';
       }
-      // Check for dropdown FIRST - Modern Google Forms use div-based dropdowns
+      // Check for dropdown - structural element
       else if (hasSelect || hasDropdownPattern) {
         questionType = 'dropdown';
         
@@ -966,6 +943,16 @@ async function parseGoogleForm(url: string) {
         }
       }
 
+      // Check for date/time inputs - AFTER structural elements to avoid false positives from text patterns
+      // Only trigger on actual HTML input elements, not text patterns like "when", "time" in question text
+      else if (hasTimeInput || $question.find('[type="time"], [aria-label*="Time"], .quantumWizTextinputTimePaperinputInput').length > 0) {
+        questionType = 'time';
+        console.log(`Detected time question: "${questionText}" - found time input element`);
+      }
+      else if (hasDateInput || $question.find('[type="date"], [aria-label*="Date"], .quantumWizTextinputDatePaperinputInput').length > 0) {
+        questionType = 'date';
+        console.log(`Detected date question: "${questionText}" - found date input element`);
+      }
       // Check for file upload
       else if (hasFileInput || $question.find('[type="file"]').length > 0) {
         questionType = 'file_upload';
