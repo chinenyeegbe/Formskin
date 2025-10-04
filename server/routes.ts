@@ -234,6 +234,7 @@ async function parseGoogleForm(url: string) {
     const questions: any[] = [];
     let questionOrder = 0;
     let currentSectionIndex = 0;
+    const usedEntryIds = new Set<string>(); // Track used entry IDs to prevent duplicates
     
     // Modern Google Forms question containers
     const questionSelectors = [
@@ -350,13 +351,72 @@ async function parseGoogleForm(url: string) {
         }
       }
       
-      // Method 3: Extract from data attributes (Google Forms specific)
+      // Method 3: Extract from data-params attribute (PRIMARY method for modern forms)
+      // Modern Google Forms store entry IDs in escaped JSON: [[\"1653218439_sentinel\",…]]
       if (!fieldName) {
         const dataParams = $question.attr('data-params');
         if (dataParams) {
-          const match = dataParams.match(/entry\.(\d+)/);
-          if (match) {
-            fieldName = `entry.${match[1]}`;
+          try {
+            // HTML-unescape the data-params value
+            const unescapedParams = dataParams
+              .replace(/&quot;/g, '"')
+              .replace(/&#39;/g, "'")
+              .replace(/&amp;/g, '&')
+              .replace(/&lt;/g, '<')
+              .replace(/&gt;/g, '>');
+            
+            // Parse as JSON array
+            const parsedParams = JSON.parse(unescapedParams);
+            
+            // Collect all potential entry IDs from the JSON structure
+            const candidateIds: string[] = [];
+            
+            if (Array.isArray(parsedParams)) {
+              // Walk through the nested array structure to find all entry IDs
+              const walkArray = (arr: any) => {
+                if (!Array.isArray(arr)) return;
+                for (const item of arr) {
+                  if (typeof item === 'string') {
+                    // Extract entry ID from string like "1653218439_sentinel" or "entry.1653218439"
+                    const entryMatch = item.match(/(\d+)(?:_sentinel)?/) || item.match(/entry\.(\d+)/);
+                    if (entryMatch && entryMatch[1]) {
+                      candidateIds.push(`entry.${entryMatch[1]}`);
+                    }
+                  } else if (Array.isArray(item)) {
+                    walkArray(item);
+                  }
+                }
+              };
+              walkArray(parsedParams);
+            }
+            
+            // Find first entry ID that hasn't been used yet
+            for (const candidate of candidateIds) {
+              if (!usedEntryIds.has(candidate)) {
+                fieldName = candidate;
+                console.log(`[Method 3] Found unused entry ID in data-params: ${fieldName}`);
+                break;
+              } else {
+                console.log(`[Method 3] Skipping already-used entry ID: ${candidate}`);
+              }
+            }
+          } catch (e) {
+            // If JSON parsing fails, fall back to regex on raw data-params
+            console.warn(`Failed to parse data-params as JSON for question "${questionText.substring(0, 50)}...":`, e);
+            const matches = dataParams.match(/(\d+)(?:_sentinel)?/g);
+            if (matches) {
+              for (const match of matches) {
+                const entryMatch = match.match(/(\d+)/);
+                if (entryMatch) {
+                  const candidate = `entry.${entryMatch[1]}`;
+                  if (!usedEntryIds.has(candidate)) {
+                    fieldName = candidate;
+                    console.log(`[Method 3 Regex Fallback] Found unused entry ID: ${fieldName}`);
+                    break;
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -370,6 +430,7 @@ async function parseGoogleForm(url: string) {
       }
       
       // Method 5: Extract from any element containing 'entry.' in attributes
+      // ONLY use if not already found by previous methods, and skip already-used IDs
       if (!fieldName) {
         $question.find('*').each((i, elem) => {
           const $elem = $(elem);
@@ -379,22 +440,28 @@ async function parseGoogleForm(url: string) {
             const attr = attributes[i];
             if (attr.value && attr.value.includes('entry.')) {
               const match = attr.value.match(/entry\.(\d+)/);
-              if (match && !fieldName) {
-                fieldName = `entry.${match[1]}`;
-                return false; // Break out of each loop
+              if (match) {
+                const candidateField = `entry.${match[1]}`;
+                // Skip if this entry ID is already used by another question
+                if (!usedEntryIds.has(candidateField)) {
+                  fieldName = candidateField;
+                  console.log(`[Method 5] Found unused entry ID in attributes: ${fieldName}`);
+                  return false; // Break out of each loop
+                }
               }
             }
           }
         });
       }
       
-      // Method 6: Enhanced HTML content analysis for entry IDs
+      // Method 6: Enhanced HTML content analysis for entry IDs (skip already-used IDs)
       if (!fieldName) {
         const htmlContent = $question.html();
         if (htmlContent) {
           // Try multiple regex patterns to find entry IDs
           const entryPatterns = [
             /entry\.(\d+)/g,
+            /(\d+)_sentinel/g,  // Modern forms use _sentinel suffix
             /entry["']:(\d+)/g,
             /entry[.,](\d+)/g,
             /entry_id["']?[:\s]+(\d+)/g
@@ -402,47 +469,55 @@ async function parseGoogleForm(url: string) {
           
           for (const pattern of entryPatterns) {
             let match;
+            const candidates: string[] = [];
             while ((match = pattern.exec(htmlContent)) !== null) {
-              fieldName = `entry.${match[1]}`;
-              console.log(`Found entry ID using pattern ${pattern}: ${fieldName}`);
-              break;
+              candidates.push(`entry.${match[1]}`);
+            }
+            
+            // Find first unused candidate
+            for (const candidate of candidates) {
+              if (!usedEntryIds.has(candidate)) {
+                fieldName = candidate;
+                console.log(`[Method 6] Found unused entry ID using pattern ${pattern}: ${fieldName}`);
+                break;
+              }
             }
             if (fieldName) break;
           }
         }
       }
       
-      // Method 7: Search parent containers for entry IDs
+      // Method 7: Search parent containers for entry IDs (skip already-used IDs)
       if (!fieldName) {
         let $container = $question;
         for (let i = 0; i < 3; i++) { // Check up to 3 levels up
           const containerHtml = $container.html() || '';
-          const entryMatch = containerHtml.match(/entry\.(\d+)/);
-          if (entryMatch) {
-            fieldName = `entry.${entryMatch[1]}`;
-            console.log(`Found entry ID in parent container level ${i}: ${fieldName}`);
-            break;
+          const entryMatches = containerHtml.match(/entry\.(\d+)/g) || [];
+          
+          // Try each match until we find an unused one
+          for (const matchStr of entryMatches) {
+            const idMatch = matchStr.match(/entry\.(\d+)/);
+            if (idMatch) {
+              const candidateField = `entry.${idMatch[1]}`;
+              if (!usedEntryIds.has(candidateField)) {
+                fieldName = candidateField;
+                console.log(`[Method 7] Found unused entry ID in parent container level ${i}: ${fieldName}`);
+                break;
+              }
+            }
           }
+          if (fieldName) break;
+          
           $container = $container.parent();
           if ($container.length === 0) break;
         }
       }
       
-      // Method 8: Look for any script tags or JSON data containing entry info
-      if (!fieldName) {
-        const scripts = $('script').toArray();
-        for (const script of scripts) {
-          const scriptContent = $(script).html() || '';
-          if (scriptContent.includes('entry.')) {
-            const entryMatch = scriptContent.match(/entry\.(\d+)/);
-            if (entryMatch) {
-              fieldName = `entry.${entryMatch[1]}`;
-              console.log(`Found entry ID in script tag: ${fieldName}`);
-              break;
-            }
-          }
-        }
-      }
+      // Method 8: DISABLED - Global script search causes duplicate IDs
+      // This method searches ALL script tags and causes all questions to get the same ID
+      // if (!fieldName) {
+      //   console.warn(`[Method 8] Skipped - global script search disabled to prevent duplicate IDs`);
+      // }
       
       // Normalize field names: strip _sentinel suffix (common in modern Google Forms)
       if (fieldName && fieldName.includes('_sentinel')) {
@@ -1027,6 +1102,10 @@ async function parseGoogleForm(url: string) {
         console.warn(`🚫 Question "${questionText}" has no valid entry ID and will be marked as unsupported.`);
         console.warn(`   This question cannot accept responses but will be displayed for informational purposes.`);
         // Keep fieldName as null - do not generate synthetic entry IDs
+      } else {
+        // Mark this entry ID as used to prevent other questions from using it
+        usedEntryIds.add(fieldName);
+        console.log(`✓ Assigned unique entry ID: ${fieldName} to question: "${questionText.substring(0, 50)}..."`);
       }
       
       // Fallback: If checkbox/radio/dropdown has no options, convert to short_answer so form still works
