@@ -1,11 +1,32 @@
 import { db } from "./db";
-import { forms, questions, responses } from "@shared/schema";
-import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse } from "@shared/schema";
+import { forms, questions, responses, users } from "@shared/schema";
+import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse, type User, type UpsertUser } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import type { IStorage } from "./storage";
 
 export class DbStorage implements IStorage {
+  // User operations (IMPORTANT: mandatory for Replit Auth)
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return user;
+  }
+
   async createForm(insertForm: InsertForm): Promise<Form> {
     const id = randomUUID();
     const formData = {

@@ -1205,6 +1205,23 @@ async function parseGoogleForm(url: string) {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Import auth setup - based on blueprint:javascript_log_in_with_replit
+  const { setupAuth, isAuthenticated } = await import('./replitAuth');
+  
+  // Setup authentication (IMPORTANT: must be done before routes)
+  await setupAuth(app);
+
+  // Auth routes  
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
   
   // Parse Google Form endpoint
   app.post('/api/parse', async (req, res) => {
