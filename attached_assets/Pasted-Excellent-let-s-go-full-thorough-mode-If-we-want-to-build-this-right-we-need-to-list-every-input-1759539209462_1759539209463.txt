@@ -1,0 +1,222 @@
+Excellent — let’s go full thorough mode. If we want to build this right, we need to list every input type that Google Forms supports (no hand-waving, no “etc.”) and then bake in user stories for:
+Input field rendering
+
+
+Guest vs. authenticated share behavior
+
+
+Subscription & billing
+
+
+A few critical product extras (branding, dashboard, limits, etc.)
+
+
+Here’s a consolidated backlog.
+
+Google Form Input Fields (Comprehensive List)
+Google Forms supports these field/input types (as of now):
+Short Answer (Text) – single-line input.
+
+
+Paragraph (Long Answer) – multi-line input.
+
+
+Multiple Choice – single option selection via radio buttons.
+
+
+Checkboxes – multiple selectable options.
+
+
+Dropdown – single option from a dropdown menu.
+
+
+Linear Scale – numeric scale (e.g., 1–5, with optional labels).
+
+
+Multiple Choice Grid – grid with radio buttons (one per row).
+
+
+Checkbox Grid – grid with checkboxes (multiple per row).
+
+
+Date – date picker (YYYY-MM-DD).
+
+
+Time – time picker (HH:MM, with optional duration format).
+
+
+File Upload – user uploads a file (requires Google account).
+
+
+We should support all 11, even if some (like file upload) initially just show a message saying: “Please complete this question on Google Forms” until implemented.
+
+User Stories (Expanded Set)
+
+Input Rendering
+Story: As a user, I want each Google Form input type above to render correctly in Formskin, so the form feels consistent with the original.
+Acceptance Criteria:
+All 11 input types render correctly (see list above).
+
+
+No substitution of field types (e.g., checkbox never shown as text).
+
+
+Unsupported fields (e.g., file upload if not implemented) display a graceful fallback message.
+
+
+Note: currently the input types aren’t being rendered properly, the input types aren’t being identified properly, when users enter values into the input fields and navigate to the next question whatever input they provided remains persistent instead of saving and clearing automatically the input field so that the user can provide the input for the next question. 
+
+For multichoice questions(dropdown, checkbox, regular multichoice)  the options aren’t being rendered properly. 
+
+When testing this ensure that you open the google form link and confirm that what is shown on the original google form link is what’s being rendered in our beautiful form skin version
+
+Guest Share Links
+Story: As a guest user, when I try to share a form, I should be prompted to sign in so I understand that otherwise the link will expire in 24 hours.
+Acceptance Criteria:
+On clicking “Share,” prompt: “Sign in to keep this form link active forever. Continue as guest?”
+
+
+If guest continues, form is created with 24-hour expiry.
+
+
+Expired links display message: “This link has expired. Sign in to create permanent forms.”
+
+
+
+Authenticated User Dashboard
+Story: As an authenticated user, I want a dashboard where I can see all my forms, so I can manage them easily.
+Acceptance Criteria:
+Dashboard lists all created forms with title, date created, status (active/expired).
+
+
+Each form entry has “View,” “Share,” “Deactivate,” and “Delete.”
+
+
+Unlimited storage for authenticated users.
+
+
+
+Branding
+Story: As a user filling a form, I should see “Transformed by Formskin” branding on each page, so the origin is clear.
+Acceptance Criteria:
+Footer present on every page.
+
+
+Branding is visible but unobtrusive.
+
+
+Branding persists on expired links.
+
+
+
+
+Subscription & Billing
+Subscription Purchase
+
+
+Story: As a user, I want to subscribe to a paid plan, so I can create unlimited forms and customize branding. 
+
+
+Acceptance: Plans are selectable (Individual $8/month, Team $95/month). Payment is processed via billing provider.
+We are using paddle as our payment service provider
+Subscription Renewal & Billing
+
+
+Story: As a user, my subscription should renew automatically unless canceled, so I don’t lose access.
+
+
+Acceptance: Recurring billing works monthly. Grace period if payment fails.
+
+
+Team Seats Management
+
+
+Story: As a team admin, I want to invite/manage up to 10 seats under the team subscription.
+
+
+Acceptance: Admin can send invites, revoke seats, see usage.
+
+
+Billing History
+
+
+Story: As a user, I want to view my billing history and invoices.
+
+
+Acceptance: Billing page shows invoices, downloadable PDFs.
+
+
+Plan Upgrade/Downgrade
+
+
+Story: As a user, I want to switch between plans (Individual ↔ Team).
+
+
+Acceptance: Switching updates billing cycle appropriately.
+
+
+Subscription Features
+
+
+Individual plan: Unlimited forms + submissions, basic customization.
+
+
+Team plan: Unlimited forms + submissions, templates, team management, brand/logo support.
+
+
+
+Error-Free Submission
+Story: As a user, I want every response I enter to be correctly sent to Google Forms, so no data is lost.
+Acceptance Criteria:
+All inputs map 1:1 with Google Form fields.
+
+
+No server 500 errors.
+
+
+Data in Google Sheet matches responses submitted via Formskin.
+
+
+
+Form Sections and Logic
+Story: As a user, I want multi-section forms with conditional branching to behave the same way they do in Google Forms.
+Acceptance Criteria:
+Sections display correctly.
+
+
+“Next” and “Back” work.
+
+
+Conditional logic directs to correct section.
+
+
+
+Customization (Future)
+Story: As an authenticated user, I want to customize intro and thank-you pages, typography, and logos, so my form feels branded.
+Acceptance Criteria:
+Intro page editable (title, description, image).
+
+
+Thank-you page editable.
+
+
+User can add logo + brand colors.
+
+
+
+This backlog gives us a clean split:
+Immediate blockers (inputs, submissions, sections, guest/expiry logic).
+
+
+Core product features (dashboard, branding).
+
+
+Subscription & billing (payments, seats, invoices).
+
+
+Future growth (deep customization).
+
+
+
+
+

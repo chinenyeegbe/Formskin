@@ -240,41 +240,52 @@ export function FormQuestion({
 
       case 'file_upload':
         return (
-          <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-primary transition-colors">
-            <input
-              type="file"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) {
-                  onChange(file.name);
-                }
-              }}
-              className="hidden"
-              id="file-upload"
-            />
-            <label htmlFor="file-upload" className="cursor-pointer">
+          <div className="p-6 bg-blue-50 border-2 border-blue-200 rounded-lg">
+            <div className="text-center">
               <div className="text-4xl mb-4">📎</div>
-              <div className="text-lg font-medium text-gray-700 mb-2">
-                Click to upload a file
+              <div className="text-lg font-medium text-blue-800 mb-2">
+                File Upload Question
               </div>
-              <div className="text-sm text-gray-500">
-                {value ? `Selected: ${value}` : 'No file selected'}
+              <div className="text-blue-700 mb-4">
+                File uploads require a Google account and must be completed on the original Google Form.
               </div>
-            </label>
+              {question.fieldName && (
+                <a 
+                  href={`https://docs.google.com/forms/d/e/${question.fieldName}/viewform`}
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="inline-block px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  Complete on Google Forms →
+                </a>
+              )}
+            </div>
           </div>
         );
 
       case 'multiple_choice_grid':
       case 'checkbox_grid':
-        // For now, display as a message since grid implementation is complex
         return (
-          <div className="p-6 bg-yellow-50 border border-yellow-200 rounded-lg">
-            <div className="text-lg font-medium text-yellow-800 mb-2">
-              Grid Question Type
-            </div>
-            <div className="text-yellow-700">
-              This question type ({question.type.replace('_', ' ')}) is not yet fully supported in the Typeform-style interface. 
-              Please visit the original Google Form to answer this question.
+          <div className="p-6 bg-yellow-50 border-2 border-yellow-200 rounded-lg">
+            <div className="text-center">
+              <div className="text-4xl mb-4">📊</div>
+              <div className="text-lg font-medium text-yellow-800 mb-2">
+                Grid Question Type
+              </div>
+              <div className="text-yellow-700 mb-4">
+                Grid questions ({question.type.replace('_', ' ')}) are not supported in the one-question-at-a-time interface. 
+                Please complete this on the original Google Form.
+              </div>
+              {question.fieldName && (
+                <a 
+                  href={`https://docs.google.com/forms/d/e/${question.fieldName}/viewform`}
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="inline-block px-6 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors"
+                >
+                  Complete on Google Forms →
+                </a>
+              )}
             </div>
           </div>
         );
