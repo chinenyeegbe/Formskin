@@ -57,14 +57,7 @@ export function FormPreview({ form, questions, theme, currentQuestionIndex, onQu
           </div>
         </div>
 
-        {/* Progress Bar */}
-        <div className="mb-6">
-          <div className="flex justify-between text-xs text-gray-500 mb-2">
-            <span>Progress</span>
-            <span>{Math.round(progress)}%</span>
-          </div>
-          <Progress value={progress} className="h-2" />
-        </div>
+        {/* Removed outer setup-stage progress bar to avoid duplication */}
 
         {/* Actual Interactive Form Preview */}
         {showActualPreview && currentQuestion ? (

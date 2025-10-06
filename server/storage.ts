@@ -165,20 +165,26 @@ export class MemStorage implements IStorage {
 
   async deleteExpiredGuestLinks(): Promise<void> {
     const now = new Date();
-    for (const [token, link] of this.guestLinks.entries()) {
+    this.guestLinks.forEach((link, token) => {
       if (link.expiresAt < now) {
         this.guestLinks.delete(token);
       }
-    }
+    });
   }
 }
 
-import { DbStorage } from "./db-storage";
-
 // Use database storage only in production, memory storage in development
-// This ensures development works reliably even with DATABASE_URL set
-export const storage: IStorage = process.env.NODE_ENV === 'production' && process.env.DATABASE_URL
-  ? new DbStorage() 
-  : new MemStorage();
+// Avoid importing db-storage (and thus db.ts) in development to prevent env errors
+const isProd = process.env.NODE_ENV === 'production';
+let storageImpl: IStorage;
 
-console.log(`Using ${process.env.NODE_ENV === 'production' && process.env.DATABASE_URL ? 'Database' : 'Memory'} storage`);
+if (isProd && process.env.DATABASE_URL) {
+  const { DbStorage } = require("./db-storage") as { DbStorage: new () => IStorage };
+  storageImpl = new DbStorage();
+} else {
+  storageImpl = new MemStorage();
+}
+
+export const storage: IStorage = storageImpl;
+
+console.log(`Using ${isProd && process.env.DATABASE_URL ? 'Database' : 'Memory'} storage`);

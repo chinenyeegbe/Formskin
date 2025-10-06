@@ -78,7 +78,7 @@ export default function Privacy() {
               <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-2">
                 <li><strong>Google Forms:</strong> We parse public Google Forms and submit responses directly to Google's servers</li>
                 <li><strong>Analytics:</strong> Anonymous usage analytics to improve our service</li>
-                <li><strong>Hosting:</strong> Secure hosting on Replit infrastructure</li>
+                <li><strong>Hosting:</strong> Secure hosting on managed cloud infrastructure</li>
               </ul>
             </section>
 

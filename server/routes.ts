@@ -120,11 +120,19 @@ async function parseGoogleForm(url: string) {
                  'Untitled Form';
     
     // Extract form description - ONLY from header region, not from questions
-    // Scope to header container to avoid capturing question texts
+    // Scope strictly to header container to avoid capturing question texts
     const headerContainer = $('.freebirdFormviewerViewHeader, .freebirdFormviewerViewHeaderHeader');
-    const description = headerContainer.find('.freebirdFormviewerViewHeaderDescription, .freebirdFormviewerViewDescription, div[jsname="F0H1gb"]').text().trim() || 
-                       $('.freebirdFormviewerViewHeaderDescription').text().trim() ||
-                       undefined;
+    // Prefer the explicit header description class inside the header container
+    let description = headerContainer.find('.freebirdFormviewerViewHeaderDescription').first().text().trim();
+    // Fallback to known header description jsname inside header only
+    if (!description) {
+      description = headerContainer.find('div[jsname="F0H1gb"]').first().text().trim();
+    }
+    // Final fallback: use global header description if present; otherwise undefined (no auto-generated text)
+    if (!description) {
+      const globalHeaderDesc = $('.freebirdFormviewerViewHeaderDescription').first().text().trim();
+      description = globalHeaderDesc || undefined;
+    }
     
     // Extract form action URL (for submission)
     let actionUrl = $('form').attr('action');
@@ -1206,16 +1214,15 @@ async function parseGoogleForm(url: string) {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Import auth setup - based on blueprint:javascript_log_in_with_replit
-  const { setupAuth, isAuthenticated } = await import('./replitAuth');
+  // Use Supabase auth instead of Replit
+  const { setupAuth, supabaseAuthMiddleware } = await import('./supabaseAuth');
   
-  // Setup authentication (IMPORTANT: must be done before routes)
   await setupAuth(app);
 
   // Auth routes  
-  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+  app.get('/api/auth/user', supabaseAuthMiddleware, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.id;
       const user = await storage.getUser(userId);
       res.json(user);
     } catch (error) {

@@ -61,3 +61,44 @@ Transform any Google Form into a beautiful Typeform-style experience with one qu
 ```bash
 git clone <repository-url>
 cd formflow
+ 
+2. Install dependencies and configure environment:
+```bash
+npm install
+```
+
+Create a `.env` file in the project root with:
+```
+VITE_SUPABASE_URL=<your-supabase-project-url>
+VITE_SUPABASE_ANON_KEY=<your-supabase-anon-key>
+# Optional server-side (if different from VITE_*)
+SUPABASE_URL=<your-supabase-project-url>
+SUPABASE_ANON_KEY=<your-supabase-anon-key>
+```
+
+3. Run the development server:
+```bash
+PORT=3001 npm run dev
+```
+
+### Authentication
+
+The app uses Supabase authentication with magic link email sign-in.
+
+- Client initializes Supabase via `client/src/lib/supabase.ts`.
+- API requests include the Supabase access token in the `Authorization` header.
+- Server validates requests using Supabase middleware (`server/supabaseAuth.ts`).
+- The authenticated user is upserted into storage for downstream usage.
+
+### Migration Notes
+
+- Replit authentication and tooling have been removed.
+- Removed Replit Vite plugins and dev banner script.
+- Replit-specific files (`server/replitAuth.ts`, legacy `client/src/hooks/useAuth.ts`) were deleted.
+- `.replit` and `replit.md` have been removed as part of migration.
+
+### Production Build
+
+```bash
+npm run build
+npm run start

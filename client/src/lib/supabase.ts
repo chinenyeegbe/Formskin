@@ -1,10 +1,17 @@
 import { createClient } from '@supabase/supabase-js'
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+const isDev = import.meta.env.MODE !== 'production'
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || (isDev ? 'http://localhost' : '')
+const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY || (isDev ? 'dev-key' : '')
 
 if (!supabaseUrl || !supabaseKey) {
-  throw new Error('Missing Supabase environment variables')
+  // In production, enforce required envs; in dev, just warn
+  const message = 'Missing Supabase environment variables'
+  if (isDev) {
+    console.warn(message + ' - using development fallbacks')
+  } else {
+    throw new Error(message)
+  }
 }
 
 export const supabase = createClient(supabaseUrl, supabaseKey, {
