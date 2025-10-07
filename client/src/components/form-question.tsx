@@ -175,7 +175,7 @@ export function FormQuestion({
               placeholder="Select a time"
             />
             <div className="text-sm text-gray-500 text-center">
-              {value ? `Selected: ${formatTime(value as string)}` : 'Choose a time'}
+              {value ? `Selected: ${formatTime(value as string)}` : 'Choose a time from the picker'}
             </div>
           </div>
         );

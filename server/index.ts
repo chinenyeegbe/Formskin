@@ -38,14 +38,16 @@ app.use(helmet({
     directives: {
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"], // Needed for Vite in dev
+      scriptSrcAttr: ["'unsafe-inline'"], // Allow inline event handlers for embed testing
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       imgSrc: ["'self'", "data:", "https:"],
       connectSrc: ["'self'", "ws:", "wss:"],
       fontSrc: ["'self'", "data:", "https://fonts.gstatic.com"],
-      frameSrc: ["'none'"],
+      frameSrc: ["'self'"], // Allow same-origin iframe embedding for forms
     },
   },
   crossOriginEmbedderPolicy: false, // Allow embedding for form display
+  frameguard: { action: 'sameorigin' }, // Explicitly set X-Frame-Options to SAMEORIGIN
 }));
 
 // Rate limiting for API endpoints

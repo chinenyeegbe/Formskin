@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FormFlow Embed Test</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f8fafc;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .test-section {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        .test-section h2 {
+            margin-top: 0;
+            color: #1f2937;
+        }
+        .embed-container {
+            border: 2px dashed #e5e7eb;
+            border-radius: 8px;
+            min-height: 400px;
+            margin: 16px 0;
+        }
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin: 16px 0;
+        }
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        button:hover {
+            background: #2563eb;
+        }
+        button.secondary {
+            background: #6b7280;
+        }
+        button.secondary:hover {
+            background: #4b5563;
+        }
+        .status {
+            padding: 12px;
+            border-radius: 6px;
+            margin: 12px 0;
+            font-weight: 500;
+        }
+        .status.success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+        .status.error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+        .code {
+            background: #f3f4f6;
+            padding: 12px;
+            border-radius: 6px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 14px;
+            margin: 12px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>FormFlow Embed Testing Suite</h1>
+        
+        <!-- Basic Embed Test -->
+        <div class="test-section">
+            <h2>1. Basic Embed Test</h2>
+            <p>Testing basic form embedding with default options</p>
+            <div class="button-group">
+                <button onclick="testBasicEmbed()">Load Basic Embed</button>
+                <button class="secondary" onclick="clearEmbed('basic-embed')">Clear</button>
+            </div>
+            <div id="basic-embed" class="embed-container"></div>
+            <div id="basic-status"></div>
+        </div>
+
+        <!-- Themed Embed Test -->
+        <div class="test-section">
+            <h2>2. Themed Embed Test</h2>
+            <p>Testing form embedding with different themes</p>
+            <div class="button-group">
+                <button onclick="testThemedEmbed('blue')">Blue Theme</button>
+                <button onclick="testThemedEmbed('green')">Green Theme</button>
+                <button onclick="testThemedEmbed('purple')">Purple Theme</button>
+                <button class="secondary" onclick="clearEmbed('themed-embed')">Clear</button>
+            </div>
+            <div id="themed-embed" class="embed-container"></div>
+            <div id="themed-status"></div>
+        </div>
+
+        <!-- Custom Height Embed Test -->
+        <div class="test-section">
+            <h2>3. Custom Height Embed Test</h2>
+            <p>Testing form embedding with custom height settings</p>
+            <div class="button-group">
+                <button onclick="testCustomHeight('400px')">400px Height</button>
+                <button onclick="testCustomHeight('800px')">800px Height</button>
+                <button onclick="testCustomHeight('100vh')">Full Viewport</button>
+                <button class="secondary" onclick="clearEmbed('height-embed')">Clear</button>
+            </div>
+            <div id="height-embed" class="embed-container"></div>
+            <div id="height-status"></div>
+        </div>
+
+        <!-- Modal Test -->
+        <div class="test-section">
+            <h2>4. Modal Embed Test</h2>
+            <p>Testing form embedding in modal popup</p>
+            <div class="button-group">
+                <button onclick="testModal()">Open Modal</button>
+                <button onclick="testModalWithTheme('indigo')">Open Modal (Indigo Theme)</button>
+            </div>
+            <div id="modal-status"></div>
+        </div>
+
+        <!-- Auto-resize Test -->
+        <div class="test-section">
+            <h2>5. Auto-resize Test</h2>
+            <p>Testing auto-resize functionality</p>
+            <div class="button-group">
+                <button onclick="testAutoResize(true)">With Auto-resize</button>
+                <button onclick="testAutoResize(false)">Without Auto-resize</button>
+                <button class="secondary" onclick="clearEmbed('resize-embed')">Clear</button>
+            </div>
+            <div id="resize-embed" class="embed-container"></div>
+            <div id="resize-status"></div>
+        </div>
+
+        <!-- Error Handling Test -->
+        <div class="test-section">
+            <h2>6. Error Handling Test</h2>
+            <p>Testing error handling for invalid form IDs and containers</p>
+            <div class="button-group">
+                <button onclick="testInvalidFormId()">Invalid Form ID</button>
+                <button onclick="testInvalidContainer()">Invalid Container</button>
+                <button onclick="testMissingFormId()">Missing Form ID</button>
+            </div>
+            <div id="error-status"></div>
+        </div>
+    </div>
+
+    <!-- Load FormFlow Embed SDK -->
+    <script src="http://localhost:3001/embed.js"></script>
+    
+    <script>
+        // Test form ID (using the one from our tests)
+        const TEST_FORM_ID = 'de51a30c-3a86-4743-8ad3-6f1d3094100a';
+        
+        function showStatus(elementId, message, type = 'success') {
+            const statusEl = document.getElementById(elementId);
+            statusEl.className = `status ${type}`;
+            statusEl.textContent = message;
+        }
+
+        function clearEmbed(containerId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            const statusId = containerId.replace('-embed', '-status');
+            document.getElementById(statusId).textContent = '';
+        }
+
+        function testBasicEmbed() {
+            try {
+                FormFlow.embed(TEST_FORM_ID, {
+                    container: '#basic-embed'
+                });
+                showStatus('basic-status', 'Basic embed loaded successfully!');
+            } catch (error) {
+                showStatus('basic-status', `Error: ${error.message}`, 'error');
+            }
+        }
+
+        function testThemedEmbed(theme) {
+            try {
+                FormFlow.embed(TEST_FORM_ID, {
+                    container: '#themed-embed',
+                    theme: theme
+                });
+                showStatus('themed-status', `${theme} themed embed loaded successfully!`);
+            } catch (error) {
+                showStatus('themed-status', `Error: ${error.message}`, 'error');
+            }
+        }
+
+        function testCustomHeight(height) {
+            try {
+                FormFlow.embed(TEST_FORM_ID, {
+                    container: '#height-embed',
+                    height: height
+                });
+                showStatus('height-status', `Custom height (${height}) embed loaded successfully!`);
+            } catch (error) {
+                showStatus('height-status', `Error: ${error.message}`, 'error');
+            }
+        }
+
+        function testModal() {
+            try {
+                FormFlow.modal(TEST_FORM_ID, {
+                    onSubmit: function(data) {
+                        showStatus('modal-status', 'Form submitted successfully in modal!');
+                    }
+                });
+                showStatus('modal-status', 'Modal opened successfully!');
+            } catch (error) {
+                showStatus('modal-status', `Error: ${error.message}`, 'error');
+            }
+        }
+
+        function testModalWithTheme(theme) {
+            try {
+                FormFlow.modal(TEST_FORM_ID, {
+                    theme: theme,
+                    onSubmit: function(data) {
+                        showStatus('modal-status', `Form submitted successfully in ${theme} themed modal!`);
+                    }
+                });
+                showStatus('modal-status', `${theme} themed modal opened successfully!`);
+            } catch (error) {
+                showStatus('modal-status', `Error: ${error.message}`, 'error');
+            }
+        }
+
+        function testAutoResize(autoResize) {
+            try {
+                FormFlow.embed(TEST_FORM_ID, {
+                    container: '#resize-embed',
+                    autoResize: autoResize
+                });
+                showStatus('resize-status', `Auto-resize ${autoResize ? 'enabled' : 'disabled'} embed loaded successfully!`);
+            } catch (error) {
+                showStatus('resize-status', `Error: ${error.message}`, 'error');
+            }
+        }
+
+        function testInvalidFormId() {
+            try {
+                FormFlow.embed('invalid-form-id', {
+                    container: '#basic-embed'
+                });
+                showStatus('error-status', 'Invalid form ID test completed (check console for errors)', 'error');
+            } catch (error) {
+                showStatus('error-status', `Expected error caught: ${error.message}`, 'success');
+            }
+        }
+
+        function testInvalidContainer() {
+            try {
+                FormFlow.embed(TEST_FORM_ID, {
+                    container: '#non-existent-container'
+                });
+                showStatus('error-status', 'Invalid container test completed (check console for errors)', 'error');
+            } catch (error) {
+                showStatus('error-status', `Expected error caught: ${error.message}`, 'success');
+            }
+        }
+
+        function testMissingFormId() {
+            try {
+                FormFlow.embed('', {
+                    container: '#basic-embed'
+                });
+                showStatus('error-status', 'Missing form ID test completed (check console for errors)', 'error');
+            } catch (error) {
+                showStatus('error-status', `Expected error caught: ${error.message}`, 'success');
+            }
+        }
+
+        // Log when SDK is loaded
+        console.log('FormFlow SDK loaded:', typeof FormFlow !== 'undefined');
+    </script>
+</body>
+</html>

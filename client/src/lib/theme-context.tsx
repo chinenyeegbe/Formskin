@@ -3,7 +3,9 @@ import { createContext, useContext, useEffect, useState } from 'react';
 interface ThemeContextType {
   theme: string;
   setTheme: (theme: string) => void;
-  applyTheme: (themeName: string) => void;
+  applyTheme: (themeName: string, customColor?: string) => void;
+  customColor?: string;
+  setCustomColor: (color: string) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -23,18 +25,59 @@ const themeColors = {
   dark: { primary: 'hsl(215, 28%, 17%)', primaryHover: 'hsl(215, 28%, 7%)' },
 };
 
+// Helper function to convert hex to HSL
+function hexToHsl(hex: string): { h: number; s: number; l: number } {
+  const r = parseInt(hex.slice(1, 3), 16) / 255;
+  const g = parseInt(hex.slice(3, 5), 16) / 255;
+  const b = parseInt(hex.slice(5, 7), 16) / 255;
+
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  let h = 0;
+  let s = 0;
+  const l = (max + min) / 2;
+
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+      case g: h = (b - r) / d + 2; break;
+      case b: h = (r - g) / d + 4; break;
+    }
+    h /= 6;
+  }
+
+  return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState('indigo');
+  const [customColor, setCustomColor] = useState('#6366f1');
 
-  const applyTheme = (themeName: string) => {
-    const colors = themeColors[themeName as keyof typeof themeColors] || themeColors.indigo;
-    
-    // Update CSS custom properties
-    document.documentElement.style.setProperty('--primary', colors.primary);
-    document.documentElement.style.setProperty('--primary-hover', colors.primaryHover);
-    
-    // Update ring color for focus states
-    document.documentElement.style.setProperty('--ring', colors.primary);
+  const applyTheme = (themeName: string, customColorValue?: string) => {
+    if (themeName === 'custom') {
+      const colorToUse = customColorValue || customColor;
+      const hsl = hexToHsl(colorToUse);
+      
+      // Apply custom color
+      document.documentElement.style.setProperty('--primary', `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`);
+      document.documentElement.style.setProperty('--primary-hover', `hsl(${hsl.h}, ${hsl.s}%, ${Math.max(hsl.l - 10, 0)}%)`);
+      document.documentElement.style.setProperty('--ring', `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`);
+      
+      if (customColorValue) {
+        setCustomColor(customColorValue);
+      }
+    } else {
+      const colors = themeColors[themeName as keyof typeof themeColors] || themeColors.indigo;
+      
+      // Update CSS custom properties
+      document.documentElement.style.setProperty('--primary', colors.primary);
+      document.documentElement.style.setProperty('--primary-hover', colors.primaryHover);
+      
+      // Update ring color for focus states
+      document.documentElement.style.setProperty('--ring', colors.primary);
+    }
     
     setTheme(themeName);
   };
@@ -45,7 +88,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, applyTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme, applyTheme, customColor, setCustomColor }}>
       {children}
     </ThemeContext.Provider>
   );

@@ -252,36 +252,6 @@ export default function GuestFormDisplay() {
           canGoBack={currentQuestionIndex > 0 || currentSectionIndex > 0}
           isLastQuestion={isLastQuestion}
         />
-
-        <div className="flex gap-4 mt-8">
-          {(currentQuestionIndex > 0 || currentSectionIndex > 0) && (
-            <Button
-              variant="outline"
-              onClick={handlePrevious}
-              disabled={submitMutation.isPending}
-              data-testid="button-previous"
-            >
-              Previous
-            </Button>
-          )}
-          <Button
-            onClick={handleNext}
-            disabled={currentQuestion.required && !answers[currentQuestion.fieldName]}
-            className="flex-1"
-            data-testid={isLastQuestion ? "button-submit" : "button-next"}
-          >
-            {submitMutation.isPending ? (
-              <span className="flex items-center gap-2">
-                <span className="animate-spin">⏳</span>
-                Submitting...
-              </span>
-            ) : isLastQuestion ? (
-              "Submit"
-            ) : (
-              "Next"
-            )}
-          </Button>
-        </div>
       </div>
 
       {error && (

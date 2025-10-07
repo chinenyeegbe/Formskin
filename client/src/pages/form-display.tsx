@@ -271,7 +271,7 @@ export default function FormDisplay() {
                 {form.introPage?.title || form.title}
               </h1>
               {(form.introPage?.description || form.description) && (
-                <p className="text-lg text-gray-600 leading-relaxed max-w-xl mx-auto">
+                <p className="text-lg text-gray-600 leading-relaxed max-w-xl mx-auto whitespace-pre-wrap" data-testid="text-form-description">
                   {form.introPage?.description || form.description}
                 </p>
               )}

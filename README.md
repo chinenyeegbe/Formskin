@@ -95,10 +95,11 @@ The app uses Supabase authentication with magic link email sign-in.
 - Replit authentication and tooling have been removed.
 - Removed Replit Vite plugins and dev banner script.
 - Replit-specific files (`server/replitAuth.ts`, legacy `client/src/hooks/useAuth.ts`) were deleted.
-- `.replit` and `replit.md` have been removed as part of migration.
+- `.replit` and `replit.md` remain for historical context; they are not required.
 
 ### Production Build
 
 ```bash
 npm run build
 npm run start
+```

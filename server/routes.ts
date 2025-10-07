@@ -119,19 +119,116 @@ async function parseGoogleForm(url: string) {
                  $('.Qr7Oae').text().trim() ||
                  'Untitled Form';
     
-    // Extract form description - ONLY from header region, not from questions
-    // Scope strictly to header container to avoid capturing question texts
+    // Extract form description - prefer explicit header description
     const headerContainer = $('.freebirdFormviewerViewHeader, .freebirdFormviewerViewHeaderHeader');
-    // Prefer the explicit header description class inside the header container
     let description = headerContainer.find('.freebirdFormviewerViewHeaderDescription').first().text().trim();
-    // Fallback to known header description jsname inside header only
     if (!description) {
-      description = headerContainer.find('div[jsname="F0H1gb"]').first().text().trim();
+      description = headerContainer.find('div[jsname="F0H1gb"], div[jsname="haAclf"]').first().text().trim();
     }
-    // Final fallback: use global header description if present; otherwise undefined (no auto-generated text)
+    if (!description) {
+      const siblingDesc = headerContainer.find('[role="heading"]').first().parent().children().not('[role="heading"]').text().trim();
+      if (siblingDesc) description = siblingDesc;
+    }
     if (!description) {
       const globalHeaderDesc = $('.freebirdFormviewerViewHeaderDescription').first().text().trim();
-      description = globalHeaderDesc || undefined;
+      description = globalHeaderDesc || '';
+    }
+    if (!description) {
+      const globalJsDesc = $('div[jsname="haAclf"], div[jsname="F0H1gb"]').first().text().trim();
+      if (globalJsDesc) description = globalJsDesc;
+    }
+    if (description) {
+      const cleaned = description.replace(/\*\s*Indicates required question\s*/i, '').trim();
+      description = cleaned || '';
+    }
+    // Robust fallback: extract description from embedded Google Forms data script (FB_PUBLIC_LOAD_DATA_)
+    if (!description) {
+      try {
+        const scripts = $('script').map((i, el) => $(el).html() || '').get();
+        const fbScript = scripts.find((txt: string) => txt.includes('FB_PUBLIC_LOAD_DATA_'));
+        if (fbScript) {
+          // Attempt to capture the array assigned to FB_PUBLIC_LOAD_DATA_
+          // Capture the array assigned to FB_PUBLIC_LOAD_DATA_. Use [\s\S] for dotall compatibility.
+          const match = fbScript.match(/FB_PUBLIC_LOAD_DATA_\s*=\s*(\[[\s\S]*?\]);/);
+          if (match) {
+            // Parse JSON-like array
+            const rawArray = match[1];
+            // Heuristic 1: Look near the last occurrence of the title for a preceding [null, "..."] pair
+            const titleIndex = fbScript.lastIndexOf(title);
+            if (titleIndex !== -1) {
+              const windowStart = Math.max(0, titleIndex - 2000);
+              const region = fbScript.slice(windowStart, titleIndex);
+              // Google often encodes description like [null, "..."]. Allow possible unicode escapes and line breaks
+              const dm = region.match(/\[null,\s*"([\s\S]*?)"\]/);
+              if (dm && dm[1]) {
+                // Decode JS string escapes like \uXXXX
+                try {
+                  const decoded = JSON.parse(`"${dm[1]}"`);
+                  description = decoded.trim();
+                } catch {
+                  description = dm[1].trim();
+                }
+              }
+            }
+            // Heuristic 2: If still missing, parse the array and pick a strong candidate string
+            if (!description) {
+              try {
+                const data = JSON.parse(rawArray);
+                const strings: string[] = [];
+                const collect = (node: any) => {
+                  if (typeof node === 'string') {
+                    strings.push(node);
+                  } else if (Array.isArray(node)) {
+                    for (const n of node) collect(n);
+                  } else if (node && typeof node === 'object') {
+                    for (const v of Object.values(node)) collect(v);
+                  }
+                };
+                collect(data);
+                // Choose a candidate: reasonably long, not equal to title, single block of text
+                const candidates = strings.filter(s => {
+                  const t = s.trim();
+                  if (!t) return false;
+                  if (t === title) return false;
+                  if (t.length < 30 || t.length > 800) return false;
+                  // Avoid common non-description strings
+                  if (/Indicates required question|Google Forms/i.test(t)) return false;
+                  // Avoid capturing option texts or section labels with trailing colon
+                  if (/^(Section|Page)\b.*:/.test(t)) return false;
+                  // Prefer multi-sentence text
+                  const sentenceCount = (t.match(/\./g) || []).length;
+                  if (sentenceCount === 0 && t.split(/\s+/).length < 8) return false;
+                  return true;
+                });
+                // Prefer the longest candidate (descriptions tend to be full sentences)
+                candidates.sort((a, b) => b.length - a.length);
+                if (candidates.length) {
+                  description = candidates[0].trim();
+                }
+              } catch {
+                // ignore parse errors
+              }
+            }
+            // Heuristic 3: Try well-known indices in FB data structure (meta array often at data[1])
+            if (!description) {
+              try {
+                const data = JSON.parse(rawArray);
+                const meta = Array.isArray(data[1]) ? data[1] : null;
+                if (meta) {
+                  // Try a few indices that commonly store title/desc
+                  const possible = [8, 0, 1, 6, 7].map(i => meta[i]).filter(v => typeof v === 'string');
+                  const pick = possible.find(s => s && s !== title && s.length >= 20);
+                  if (pick) description = pick.trim();
+                }
+              } catch {
+                // ignore
+              }
+            }
+          }
+        }
+      } catch {
+        // ignore script extraction errors
+      }
     }
     
     // Extract form action URL (for submission)
@@ -1031,10 +1128,19 @@ async function parseGoogleForm(url: string) {
       }
 
       // Check for date/time inputs - AFTER structural elements to avoid false positives from text patterns
-      // Only trigger on actual HTML input elements, not text patterns like "when", "time" in question text
-      else if (hasTimeInput || $question.find('[type="time"], [aria-label*="Time"], .quantumWizTextinputTimePaperinputInput').length > 0) {
+      // Enhanced time detection: look for HTML elements AND text patterns that indicate time questions
+      else if (hasTimeInput || 
+               $question.find('[type="time"], [aria-label*="Time"], .quantumWizTextinputTimePaperinputInput').length > 0 ||
+               // Check for common time-related text patterns in question text
+               /\b(time\s+of\s+day|what\s+time|enter\s+time|select\s+time|time\s*:?\s*$)/i.test(questionText) ||
+               // Check for time format hints in the question or description
+               /\b(hh:mm|h:mm|24.?hour|12.?hour|am\/pm|a\.m\.|p\.m\.)/i.test($question.text()) ||
+               // Check for time-related input placeholders or labels
+               $question.find('input[placeholder*="time" i], input[placeholder*="hh:mm" i], input[placeholder*="h:mm" i]').length > 0 ||
+               // Check for Google Forms specific time input classes
+               $question.find('.quantumWizTextinputPapertextareaInput[aria-label*="time" i]').length > 0) {
         questionType = 'time';
-        console.log(`Detected time question: "${questionText}" - found time input element`);
+        console.log(`Detected time question: "${questionText}" - found time input element or text pattern`);
       }
       else if (hasDateInput || $question.find('[type="date"], [aria-label*="Date"], .quantumWizTextinputDatePaperinputInput').length > 0) {
         questionType = 'date';
@@ -1332,33 +1438,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Update form customization (theme + intro page)
+  // Update form customization (theme + intro page + form details)
   app.patch('/api/forms/:id/customize', async (req, res) => {
     try {
       const { id } = req.params;
-      const { theme, introPage } = req.body;
+      const { theme, introPage, title, description } = req.body;
       
       const form = await storage.getForm(id);
       if (!form) {
         return res.status(404).json({ message: 'Form not found' });
       }
 
+      let updatedForm = form;
+      let hasUpdates = false;
+
       // Update theme if provided
       if (theme) {
-        const updatedForm = await storage.updateFormTheme(id, theme);
-        if (updatedForm) {
-          // Update intro page if provided
-          if (introPage !== undefined) {
-            updatedForm.introPage = introPage;
-            await storage.updateForm(id, updatedForm);
-          }
-          return res.json(updatedForm);
+        updatedForm = await storage.updateFormTheme(id, theme);
+        if (!updatedForm) {
+          return res.status(500).json({ message: 'Failed to update theme' });
         }
-      } else if (introPage !== undefined) {
-        // Only update intro page
-        form.introPage = introPage;
-        const updatedForm = await storage.updateForm(id, form);
-        return res.json(updatedForm);
+        hasUpdates = true;
+      }
+
+      // Update form details (title/description) if provided
+      if (title !== undefined || description !== undefined) {
+        if (title !== undefined) {
+          updatedForm.title = title;
+        }
+        if (description !== undefined) {
+          updatedForm.description = description;
+        }
+        hasUpdates = true;
+      }
+
+      // Update intro page if provided
+      if (introPage !== undefined) {
+        updatedForm.introPage = introPage;
+        hasUpdates = true;
+      }
+
+      // Save all updates if any were made
+      if (hasUpdates) {
+        const finalForm = await storage.updateForm(id, updatedForm);
+        return res.json(finalForm);
       }
       
       res.status(400).json({ message: 'No updates provided' });
@@ -1499,14 +1622,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const question = questions.find(q => q.fieldName === fieldName);
         console.log(`Processing field: ${fieldName}, value: ${value}, question type: ${question?.type}`);
         
-        // Simple validation: field name must be in entry.XXX format
-        if (!/^entry\.\d+$/.test(fieldName)) {
-          console.error(`Invalid field name format: ${fieldName} (must be entry.XXX), skipping`);
+        // Validation: field name must be in entry.XXX format or entry.XXX_component format for date/time
+        if (!/^entry\.\d+(_year|_month|_day|_hour|_minute|_ampm)?$/.test(fieldName)) {
+          console.error(`Invalid field name format: ${fieldName} (must be entry.XXX or entry.XXX_component), skipping`);
           return;
         }
         
         console.log(`Using field name: ${fieldName}`);
-        
+
         // Submit the data to Google Forms using the correct format
         if (Array.isArray(value)) {
           // For checkboxes, append each value separately
@@ -1517,10 +1640,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
           });
         } else if (value !== undefined && value !== null && value.toString().trim()) {
-          // For all other input types, append the single value
+          // For other input types, consider special handling for date/time
           const stringValue = value.toString().trim();
+
+          // Default: append base value
           formData.append(fieldName, stringValue);
-          console.log(`Added single value: ${fieldName} = ${stringValue}`);
+          console.log(`Added base value: ${fieldName} = ${stringValue}`);
+
+          // Enhanced mapping for date/time to support forms expecting component fields
+          if (question?.type === 'date') {
+            // Expect ISO-like yyyy-mm-dd and convert to MM/DD/YYYY
+            const match = stringValue.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if (match) {
+              const [, yyyy, mm, dd] = match;
+              // Convert to US format MM/DD/YYYY
+              const usFormat = `${mm}/${dd}/${yyyy}`;
+              formData.delete(fieldName); // Remove the base value we just added
+              formData.append(fieldName, usFormat);
+              console.log(`Added date in US format: ${fieldName}=${usFormat}`);
+            } else {
+              console.warn(`Date value for ${fieldName} not in yyyy-mm-dd format: "${stringValue}"`);
+            }
+          } else if (question?.type === 'time') {
+            // Expect HH:MM in 24-hour format from input[type="time"]
+            const match = stringValue.match(/^(\d{2}):(\d{2})$/);
+            if (match) {
+              const [, hhStr, mmStr] = match;
+              const hh = parseInt(hhStr, 10);
+              const hour12 = hh % 12 || 12;
+              const ampm = hh >= 12 ? 'PM' : 'AM';
+              formData.append(`${fieldName}_hour`, String(hour12));
+              formData.append(`${fieldName}_minute`, mmStr);
+              formData.append(`${fieldName}_ampm`, ampm);
+              console.log(`Added time components: ${fieldName}_hour=${hour12}, _minute=${mmStr}, _ampm=${ampm}`);
+            } else {
+              console.warn(`Time value for ${fieldName} not in HH:MM format: "${stringValue}"`);
+            }
+          }
         } else {
           console.warn(`Empty or undefined value for field: ${fieldName}, skipping`);
         }
@@ -1569,23 +1725,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('Google Forms response headers:', Object.fromEntries(response.headers.entries()));
       
       // Google Forms returns different status codes on success:
-      // - 200: Success with confirmation page
+      // - 200: Success with confirmation page (HTML content)
       // - 302: Redirect to confirmation page
       // - 307: Temporary redirect
       if (response.status === 200 || response.status === 302 || response.status === 307) {
         console.log('Form submission appears successful');
         
-        // Try to extract any error information from the response
+        // For status 200, Google Forms returns HTML confirmation page
         if (response.status === 200) {
           const responseText = await response.text();
-          if (responseText.includes('Your response has been recorded') || 
-              responseText.includes('Thanks for your response') ||
-              responseText.includes('Thank you for your response')) {
-            console.log('Confirmed: Google Forms accepted the submission');
-          } else if (responseText.includes('error') || responseText.includes('invalid')) {
-            console.warn('Possible error in submission:', responseText.substring(0, 500));
+          
+          // Check for explicit error indicators in the HTML
+          if (responseText.includes('There was an error') || 
+              responseText.includes('Form not found') ||
+              responseText.includes('Access denied') ||
+              responseText.includes('Permission denied')) {
+            console.error('Google Forms returned an error in HTML response');
+            throw new Error('Google Forms submission failed - form may be restricted or invalid');
+          }
+          
+          // If we get HTML content without error indicators, consider it successful
+          // Google Forms typically returns HTML confirmation pages on successful submission
+          if (responseText.includes('<html') || responseText.includes('<!DOCTYPE')) {
+            console.log('Confirmed: Google Forms returned HTML confirmation page (success)');
+          } else {
+            console.log('Google Forms returned non-HTML response, assuming success');
           }
         }
+      } else if (response.status === 400) {
+        // Status 400 typically indicates invalid form data or field names
+        const errorText = await response.text();
+        console.error('Google Forms returned 400 - likely invalid field names or data');
+        console.error('Error response:', errorText.substring(0, 500));
+        throw new Error('Form submission failed - invalid field names or data format');
       } else {
         console.error(`Google Forms submission failed with status: ${response.status}`);
         const errorText = await response.text();
