@@ -10,6 +10,8 @@ interface FormCacheEntry {
   formId: string;
   totalQuestions: number;
   cachedAt: number;
+  // Hidden params extracted from viewform (e.g., fbzx, fvv, pageHistory, draftResponse)
+  hiddenParams?: Record<string, string>;
 }
 
 // Cache configuration
@@ -52,6 +54,23 @@ export function setCachedForm(url: string, data: Omit<FormCacheEntry, 'cachedAt'
   
   formCache.set(normalizedUrl, entry);
   console.log(`Cached form data for: ${normalizedUrl}`);
+}
+
+// Simple cache for submission tokens per created formId
+const submissionTokenCache = new Map<string, Record<string, string>>();
+
+export function setSubmissionTokens(formId: string, params: Record<string, string> | undefined): void {
+  if (!formId) return;
+  if (params && Object.keys(params).length > 0) {
+    submissionTokenCache.set(formId, params);
+    console.log(`Stored submission tokens for formId: ${formId}`);
+  } else {
+    console.log(`No submission tokens provided for formId: ${formId}`);
+  }
+}
+
+export function getSubmissionTokens(formId: string): Record<string, string> | undefined {
+  return submissionTokenCache.get(formId);
 }
 
 /**

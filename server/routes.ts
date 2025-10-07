@@ -9,8 +9,110 @@ import {
   insertQuestionSchema 
 } from "@shared/schema";
 import { z } from "zod";
-import { getCachedForm, setCachedForm, getCacheStats } from "./cache";
+import { getCachedForm, setCachedForm, getCacheStats, setSubmissionTokens, getSubmissionTokens } from "./cache";
 import { nanoid } from "nanoid";
+import type { Form } from "@shared/schema";
+
+// Helper: normalize and validate Google Forms entry field names
+function normalizeEntryFieldName(fieldName: string): string {
+  if (!fieldName) return '';
+  // Strip common sentinel suffix used in modern Google Forms metadata
+  if (fieldName.includes('_sentinel')) {
+    fieldName = fieldName.replace('_sentinel', '');
+  }
+  // If field has trailing numeric segment like entry.12345_1, drop it
+  // Preserve date/time components (non-numeric suffixes)
+  if (/^entry\.\d+_\d+$/.test(fieldName)) {
+    fieldName = fieldName.replace(/_\d+$/, '');
+  }
+  return fieldName;
+}
+
+function isValidEntryFieldName(fieldName: string): boolean {
+  // Accept plain entry IDs and date/time components
+  return /^entry\.\d+(_year|_month|_day|_hour|_minute|_ampm)?$/.test(fieldName);
+}
+
+// Normalize a Google Form URL into a consistent "viewform" URL
+function normalizeGoogleFormUrl(url: string): string {
+  try {
+    const parsedUrl = new URL(url);
+    const allowedHosts = ["docs.google.com", "forms.gle"];
+    if (!allowedHosts.includes(parsedUrl.hostname)) {
+      return url; // downstream validation will handle
+    }
+
+    if (parsedUrl.hostname === "forms.gle") {
+      // Keep short links; let redirects happen
+      return url;
+    }
+
+    if (url.includes('/edit') || url.includes('/preview')) {
+      return url.replace(/\/(edit|preview).*$/, '/viewform');
+    }
+    if (!url.includes('/viewform') && !url.includes('/formResponse')) {
+      return url.replace(/\/$/, '') + '/viewform';
+    }
+    return url;
+  } catch {
+    return url;
+  }
+}
+
+// Build Google Forms submission payload from answers and questions
+function buildSubmissionFormData(
+  answers: Record<string, string | string[]>,
+  questions: Array<{ fieldName: string; type?: string; text?: string }>
+): URLSearchParams {
+  const formData = new URLSearchParams();
+
+  Object.entries(answers).forEach(([rawFieldName, value]) => {
+    const fieldName = normalizeEntryFieldName(rawFieldName);
+    const question = questions.find((q) => q.fieldName === fieldName);
+
+    // Validate entry field format
+    if (!isValidEntryFieldName(fieldName)) {
+      return;
+    }
+
+    if (Array.isArray(value)) {
+      value.forEach((v) => {
+        const trimmed = (v ?? '').toString().trim();
+        if (trimmed) formData.append(fieldName, trimmed);
+      });
+      return;
+    }
+
+    const stringValue = value?.toString().trim();
+    if (!stringValue) return;
+
+    // Base value
+    formData.append(fieldName, stringValue);
+
+    if (question?.type === 'date') {
+      const match = stringValue.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (match) {
+        const [, yyyy, mm, dd] = match;
+        const usFormat = `${mm}/${dd}/${yyyy}`;
+        formData.delete(fieldName);
+        formData.append(fieldName, usFormat);
+      }
+    } else if (question?.type === 'time') {
+      const match = stringValue.match(/^(\d{2}):(\d{2})$/);
+      if (match) {
+        const [, hhStr, mmStr] = match;
+        const hh = parseInt(hhStr, 10);
+        const hour12 = hh % 12 || 12;
+        const ampm = hh >= 12 ? 'PM' : 'AM';
+        formData.append(`${fieldName}_hour`, String(hour12));
+        formData.append(`${fieldName}_minute`, mmStr);
+        formData.append(`${fieldName}_ampm`, ampm);
+      }
+    }
+  });
+
+  return formData;
+}
 
 // Google Form parser using cheerio
 async function parseGoogleForm(url: string) {
@@ -55,20 +157,8 @@ async function parseGoogleForm(url: string) {
     }
     // forms.gle URLs are short links that redirect to docs.google.com, so allow them without /forms/ check
     
-    // Normalize the URL - convert preview/edit URLs to viewform
-    let normalizedUrl = url;
-    if (parsedUrl.hostname === 'forms.gle') {
-      // Don't modify forms.gle URLs - let them redirect naturally
-      normalizedUrl = url;
-      console.log(`forms.gle URL detected, using as-is: ${normalizedUrl}`);
-    } else if (url.includes('/edit') || url.includes('/preview')) {
-      normalizedUrl = url.replace(/\/(edit|preview).*$/, '/viewform');
-      console.log(`Converted edit/preview URL to viewform: ${normalizedUrl}`);
-    } else if (!url.includes('/viewform') && !url.includes('/formResponse')) {
-      // Add viewform if no specific endpoint is specified  
-      normalizedUrl = url.replace(/\/$/, '') + '/viewform';
-      console.log(`Added viewform to URL: ${normalizedUrl}`);
-    }
+    // Normalize the URL using helper
+    const normalizedUrl = normalizeGoogleFormUrl(url);
     
     console.log(`Fetching form from: ${normalizedUrl}`);
     
@@ -241,6 +331,52 @@ async function parseGoogleForm(url: string) {
       } else {
         throw new Error('Could not extract form action URL');
       }
+    }
+
+    // Extract hidden submission tokens commonly required by Google Forms
+    const hiddenParams: Record<string, string> = {};
+    try {
+      $('input[type="hidden"]').each((_, el) => {
+        const nameRaw = $(el).attr('name') || '';
+        const value = $(el).attr('value') || '';
+        const lower = nameRaw.toLowerCase();
+        let name = nameRaw;
+        if (lower === 'pagehistory') name = 'pageHistory';
+        if (lower === 'draftresponse') name = 'draftResponse';
+        // Only keep known tokens
+        const keep = ['fbzx','fvv','pagehistory','pageHistory','draftresponse','draftResponse','continue','ifkv'];
+        if (keep.includes(lower) || keep.includes(name)) {
+          if (value) hiddenParams[name] = value;
+        }
+      });
+      // Try to capture fbzx from HTML as fallback
+      const htmlText = $.root().html() || '';
+      const fbzxMatch = htmlText.match(/[?&]fbzx=([\w-]+)/) || htmlText.match(/name=\"fbzx\"[^>]*value=\"([\w-]+)\"/);
+      if (fbzxMatch && !hiddenParams['fbzx']) {
+        hiddenParams['fbzx'] = fbzxMatch[1];
+      }
+      // Also try to capture ifkv from the action URL query params
+      try {
+        if (actionUrl) {
+          const submitUrl = new URL(actionUrl);
+          const ifkv = submitUrl.searchParams.get('ifkv');
+          if (ifkv && !hiddenParams['ifkv']) {
+            hiddenParams['ifkv'] = ifkv;
+          }
+        }
+      } catch {
+        // ignore URL parsing errors
+      }
+      // Default fvv=1 if not present
+      if (!('fvv' in hiddenParams)) {
+        hiddenParams['fvv'] = '1';
+      }
+      // Default pageHistory=0 if not present
+      if (!('pageHistory' in hiddenParams)) {
+        hiddenParams['pageHistory'] = '0';
+      }
+    } catch (tokenErr) {
+      console.warn('Hidden token extraction error:', tokenErr);
     }
     
     // Extract sections first - Google Forms may have section breaks
@@ -619,11 +755,42 @@ async function parseGoogleForm(url: string) {
         }
       }
       
-      // Method 8: DISABLED - Global script search causes duplicate IDs
-      // This method searches ALL script tags and causes all questions to get the same ID
-      // if (!fieldName) {
-      //   console.warn(`[Method 8] Skipped - global script search disabled to prevent duplicate IDs`);
-      // }
+      // Method 8: Enhanced global entry ID extraction with deduplication
+      if (!fieldName) {
+        // Get all entry IDs from the entire form HTML
+        const allEntryIds = new Set<string>();
+        const formHtml = $.html();
+        
+        // Extract all entry IDs from the entire form
+        const entryMatches = formHtml.match(/entry\.(\d+)/g) || [];
+        entryMatches.forEach(match => {
+          const idMatch = match.match(/entry\.(\d+)/);
+          if (idMatch) {
+            allEntryIds.add(`entry.${idMatch[1]}`);
+          }
+        });
+        
+        // Also check for _sentinel patterns
+        const sentinelMatches = formHtml.match(/(\d+)_sentinel/g) || [];
+        sentinelMatches.forEach(match => {
+          const idMatch = match.match(/(\d+)/);
+          if (idMatch) {
+            allEntryIds.add(`entry.${idMatch[1]}`);
+          }
+        });
+        
+        console.log(`[Method 8] Found ${allEntryIds.size} total entry IDs in form: ${Array.from(allEntryIds).join(', ')}`);
+        console.log(`[Method 8] Already used entry IDs: ${Array.from(usedEntryIds).join(', ')}`);
+        
+        // Find the first unused entry ID
+        for (const entryId of Array.from(allEntryIds).sort()) {
+          if (!usedEntryIds.has(entryId)) {
+            fieldName = entryId;
+            console.log(`[Method 8] Assigned unused entry ID: ${fieldName} to question: "${questionText}"`);
+            break;
+          }
+        }
+      }
       
       // Normalize field names: strip _sentinel suffix (common in modern Google Forms)
       if (fieldName && fieldName.includes('_sentinel')) {
@@ -1305,7 +1472,8 @@ async function parseGoogleForm(url: string) {
         sections: sections.length > 1 ? sections : [],
         actionUrl: actionUrl!,
         formId: normalizedUrl, // Use normalized URL as temporary formId for caching
-        totalQuestions: questions.length
+        totalQuestions: questions.length,
+        hiddenParams
       });
     } catch (cacheError) {
       console.warn('Failed to cache form data:', cacheError);
@@ -1364,6 +1532,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }))
         )
       );
+
+      // Associate hidden tokens from cache with created form id
+      try {
+        const cached = getCachedForm(url);
+        const tokens = cached?.hiddenParams;
+        if (tokens && Object.keys(tokens).length > 0) {
+          setSubmissionTokens(form.id, tokens);
+          console.log('Associated hidden tokens with form id:', form.id);
+        } else {
+          console.log('No hidden tokens found in cache for URL');
+        }
+      } catch (tokenErr) {
+        console.warn('Failed to associate hidden tokens:', tokenErr);
+      }
       
       res.json({
         form,
@@ -1449,39 +1631,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: 'Form not found' });
       }
 
-      let updatedForm = form;
+      // Use a strictly typed variable to avoid Form | undefined assignments
+      let finalForm: Form = form;
       let hasUpdates = false;
 
       // Update theme if provided
       if (theme) {
-        updatedForm = await storage.updateFormTheme(id, theme);
-        if (!updatedForm) {
+        const themed = await storage.updateFormTheme(id, theme);
+        if (!themed) {
           return res.status(500).json({ message: 'Failed to update theme' });
         }
+        finalForm = themed;
         hasUpdates = true;
       }
 
       // Update form details (title/description) if provided
       if (title !== undefined || description !== undefined) {
         if (title !== undefined) {
-          updatedForm.title = title;
+          finalForm.title = title;
         }
         if (description !== undefined) {
-          updatedForm.description = description;
+          finalForm.description = description;
         }
         hasUpdates = true;
       }
 
       // Update intro page if provided
       if (introPage !== undefined) {
-        updatedForm.introPage = introPage;
+        finalForm.introPage = introPage;
         hasUpdates = true;
       }
 
       // Save all updates if any were made
       if (hasUpdates) {
-        const finalForm = await storage.updateForm(id, updatedForm);
-        return res.json(finalForm);
+        const persisted = await storage.updateForm(id, finalForm);
+        return res.json(persisted);
       }
       
       res.status(400).json({ message: 'No updates provided' });
@@ -1578,7 +1762,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: 'Analytics processing failed' });
     }
   });
-  
+
+  // Fetch stored responses for a form
+  app.get('/api/forms/:id/responses', async (req, res) => {
+    try {
+      const formId = req.params.id;
+      if (!formId || typeof formId !== 'string') {
+        return res.status(400).json({ message: 'Invalid form id' });
+      }
+
+      const form = await storage.getForm(formId);
+      if (!form) {
+        return res.status(404).json({ message: 'Form not found' });
+      }
+
+      const responses = await storage.getResponsesByFormId(formId);
+      res.json({ formId, count: responses.length, responses });
+    } catch (error) {
+      console.error('Get responses error:', error);
+      res.status(500).json({ message: 'Failed to fetch responses' });
+    }
+  });
+
   // Serve embed JavaScript
   app.get('/embed.js', (req, res) => {
     res.setHeader('Content-Type', 'application/javascript');
@@ -1607,7 +1812,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const questions = await storage.getQuestionsByFormId(formId);
       
       // Submit to Google Forms
-      const formData = new URLSearchParams();
+      const formData = buildSubmissionFormData(answers, questions);
       
       console.log('=== GOOGLE FORMS SUBMISSION DEBUG ===');
       console.log('Form action URL:', form.actionUrl);
@@ -1617,70 +1822,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log(`  - "${q.text}": ${q.fieldName} (${q.type})`);
       });
       
-      Object.entries(answers).forEach(([fieldName, value]) => {
-        // Find the matching question for context
-        const question = questions.find(q => q.fieldName === fieldName);
-        console.log(`Processing field: ${fieldName}, value: ${value}, question type: ${question?.type}`);
-        
-        // Validation: field name must be in entry.XXX format or entry.XXX_component format for date/time
-        if (!/^entry\.\d+(_year|_month|_day|_hour|_minute|_ampm)?$/.test(fieldName)) {
-          console.error(`Invalid field name format: ${fieldName} (must be entry.XXX or entry.XXX_component), skipping`);
-          return;
-        }
-        
-        console.log(`Using field name: ${fieldName}`);
+      // formData constructed via helper
 
-        // Submit the data to Google Forms using the correct format
-        if (Array.isArray(value)) {
-          // For checkboxes, append each value separately
-          value.forEach(v => {
-            if (v && v.trim()) {
-              formData.append(fieldName, v.trim());
-              console.log(`Added checkbox value: ${fieldName} = ${v.trim()}`);
+      // Append hidden submission tokens if available
+      try {
+        const tokens = getSubmissionTokens(formId);
+        if (tokens) {
+          Object.entries(tokens).forEach(([k, v]) => {
+            if (v !== undefined && v !== null) {
+              formData.append(k, String(v));
             }
           });
-        } else if (value !== undefined && value !== null && value.toString().trim()) {
-          // For other input types, consider special handling for date/time
-          const stringValue = value.toString().trim();
-
-          // Default: append base value
-          formData.append(fieldName, stringValue);
-          console.log(`Added base value: ${fieldName} = ${stringValue}`);
-
-          // Enhanced mapping for date/time to support forms expecting component fields
-          if (question?.type === 'date') {
-            // Expect ISO-like yyyy-mm-dd and convert to MM/DD/YYYY
-            const match = stringValue.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-            if (match) {
-              const [, yyyy, mm, dd] = match;
-              // Convert to US format MM/DD/YYYY
-              const usFormat = `${mm}/${dd}/${yyyy}`;
-              formData.delete(fieldName); // Remove the base value we just added
-              formData.append(fieldName, usFormat);
-              console.log(`Added date in US format: ${fieldName}=${usFormat}`);
-            } else {
-              console.warn(`Date value for ${fieldName} not in yyyy-mm-dd format: "${stringValue}"`);
-            }
-          } else if (question?.type === 'time') {
-            // Expect HH:MM in 24-hour format from input[type="time"]
-            const match = stringValue.match(/^(\d{2}):(\d{2})$/);
-            if (match) {
-              const [, hhStr, mmStr] = match;
-              const hh = parseInt(hhStr, 10);
-              const hour12 = hh % 12 || 12;
-              const ampm = hh >= 12 ? 'PM' : 'AM';
-              formData.append(`${fieldName}_hour`, String(hour12));
-              formData.append(`${fieldName}_minute`, mmStr);
-              formData.append(`${fieldName}_ampm`, ampm);
-              console.log(`Added time components: ${fieldName}_hour=${hour12}, _minute=${mmStr}, _ampm=${ampm}`);
-            } else {
-              console.warn(`Time value for ${fieldName} not in HH:MM format: "${stringValue}"`);
-            }
-          }
+          console.log('Included hidden tokens:', tokens);
         } else {
-          console.warn(`Empty or undefined value for field: ${fieldName}, skipping`);
+          console.log('No hidden tokens available for formId');
         }
-      });
+      } catch (tokenErr) {
+        console.warn('Hidden token append error:', tokenErr);
+      }
       
       console.log('Submitting to Google Forms:', form.actionUrl);
       console.log('Form data being submitted:', Object.fromEntries(formData.entries()));
@@ -1768,6 +1927,138 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ success: true });
     } catch (error) {
       console.error('Submit form error:', error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: 'Invalid request data' });
+      }
+      res.status(500).json({ 
+        message: error instanceof Error ? error.message : 'Failed to submit form' 
+      });
+    }
+  });
+
+  // Backward-compatible route: /api/forms/:id/submit
+  // Accepts body { answers: Record<string, string | string[]> }
+  // Delegates to the same submission logic as /api/submit
+  app.post('/api/forms/:id/submit', async (req, res) => {
+    try {
+      const formId = req.params.id;
+      const answers = req.body?.answers;
+
+      // Validate presence before schema parse mapping
+      if (!formId || !answers || typeof answers !== 'object') {
+        return res.status(400).json({ message: 'Invalid request data' });
+      }
+
+      // Reuse existing schema to validate shape
+      const { formId: validatedFormId, answers: validatedAnswers } = submitFormRequestSchema.parse({ formId, answers });
+
+      // Delegate by constructing a synthetic request body and reusing the same logic via fetch to local app
+      // Instead of an internal HTTP call, inline the submission logic to avoid network overhead
+
+      const form = await storage.getForm(validatedFormId);
+      if (!form) {
+        return res.status(404).json({ message: 'Form not found' });
+      }
+
+      await storage.createResponse({ formId: validatedFormId, answers: validatedAnswers });
+
+      const questions = await storage.getQuestionsByFormId(validatedFormId);
+
+      const formData = buildSubmissionFormData(validatedAnswers, questions);
+      console.log('=== GOOGLE FORMS SUBMISSION DEBUG (compat route) ===');
+      console.log('Form action URL:', form.actionUrl);
+      console.log('Answers received:', JSON.stringify(validatedAnswers, null, 2));
+      console.log('Questions mapping:');
+      questions.forEach(q => {
+        console.log(`  - "${q.text}": ${q.fieldName} (${q.type})`);
+      });
+
+      // formData constructed via helper
+
+      // Append hidden submission tokens if available (compat route)
+      try {
+        const tokens = getSubmissionTokens(validatedFormId);
+        if (tokens) {
+          Object.entries(tokens).forEach(([k, v]) => {
+            if (v !== undefined && v !== null) {
+              formData.append(k, String(v));
+            }
+          });
+          console.log('Included hidden tokens (compat route):', tokens);
+        } else {
+          console.log('No hidden tokens available for formId (compat route)');
+        }
+      } catch (tokenErr) {
+        console.warn('Hidden token append error (compat route):', tokenErr);
+      }
+
+      console.log('Submitting to Google Forms:', form.actionUrl);
+      console.log('Form data being submitted:', Object.fromEntries(formData.entries()));
+
+      let submitUrl;
+      try {
+        submitUrl = new URL(form.actionUrl);
+      } catch {
+        throw new Error('Invalid form action URL');
+      }
+
+      const allowedHosts = ['docs.google.com'];
+      if (submitUrl.protocol !== 'https:' || !allowedHosts.includes(submitUrl.hostname)) {
+        throw new Error('Invalid form action URL - must be from docs.google.com');
+      }
+
+      if (!submitUrl.pathname.includes('/formResponse')) {
+        throw new Error('Invalid form action URL - must be a formResponse endpoint');
+      }
+
+      const response = await fetch(form.actionUrl, {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.5',
+          'Accept-Encoding': 'gzip, deflate, br',
+          'Origin': 'https://docs.google.com',
+          'Referer': form.actionUrl.replace('/formResponse', '/viewform'),
+          'Upgrade-Insecure-Requests': '1'
+        },
+        redirect: 'manual'
+      });
+
+      console.log('Google Forms response status:', response.status);
+      console.log('Google Forms response headers:', Object.fromEntries(response.headers.entries()));
+
+      if (response.status === 200 || response.status === 302 || response.status === 307) {
+        if (response.status === 200) {
+          const responseText = await response.text();
+          if (responseText.includes('There was an error') || 
+              responseText.includes('Form not found') ||
+              responseText.includes('Access denied') ||
+              responseText.includes('Permission denied')) {
+            console.error('Google Forms returned an error in HTML response');
+            throw new Error('Google Forms submission failed - form may be restricted or invalid');
+          }
+          console.log('Form submission appears successful (compat route)');
+          console.log('Confirmed: Google Forms returned HTML confirmation page (success)');
+        } else {
+          console.log(`Form submission successful with redirect status: ${response.status} (compat route)`);
+        }
+      } else if (response.status === 400) {
+        const errorText = await response.text();
+        console.error('Google Forms returned 400 - likely invalid field names or data');
+        console.error('Error response:', errorText.substring(0, 500));
+        throw new Error('Form submission failed - invalid field names or data format');
+      } else {
+        console.error(`Google Forms submission failed with status: ${response.status}`);
+        const errorText = await response.text();
+        console.error('Error response:', errorText.substring(0, 500));
+        throw new Error(`Google Forms submission failed: ${response.status} - ${errorText.substring(0, 100)}`);
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Submit form (compat route) error:', error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: 'Invalid request data' });
       }
