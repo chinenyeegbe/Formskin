@@ -9,110 +9,11 @@ import {
   insertQuestionSchema 
 } from "@shared/schema";
 import { z } from "zod";
+import { normalizeToViewformUrl, normalizeToFormResponseUrl, buildSubmissionFormData } from "./utils";
 import { getCachedForm, setCachedForm, getCacheStats, setSubmissionTokens, getSubmissionTokens } from "./cache";
 import { nanoid } from "nanoid";
 import type { Form } from "@shared/schema";
 
-// Helper: normalize and validate Google Forms entry field names
-function normalizeEntryFieldName(fieldName: string): string {
-  if (!fieldName) return '';
-  // Strip common sentinel suffix used in modern Google Forms metadata
-  if (fieldName.includes('_sentinel')) {
-    fieldName = fieldName.replace('_sentinel', '');
-  }
-  // If field has trailing numeric segment like entry.12345_1, drop it
-  // Preserve date/time components (non-numeric suffixes)
-  if (/^entry\.\d+_\d+$/.test(fieldName)) {
-    fieldName = fieldName.replace(/_\d+$/, '');
-  }
-  return fieldName;
-}
-
-function isValidEntryFieldName(fieldName: string): boolean {
-  // Accept plain entry IDs and date/time components
-  return /^entry\.\d+(_year|_month|_day|_hour|_minute|_ampm)?$/.test(fieldName);
-}
-
-// Normalize a Google Form URL into a consistent "viewform" URL
-function normalizeGoogleFormUrl(url: string): string {
-  try {
-    const parsedUrl = new URL(url);
-    const allowedHosts = ["docs.google.com", "forms.gle"];
-    if (!allowedHosts.includes(parsedUrl.hostname)) {
-      return url; // downstream validation will handle
-    }
-
-    if (parsedUrl.hostname === "forms.gle") {
-      // Keep short links; let redirects happen
-      return url;
-    }
-
-    if (url.includes('/edit') || url.includes('/preview')) {
-      return url.replace(/\/(edit|preview).*$/, '/viewform');
-    }
-    if (!url.includes('/viewform') && !url.includes('/formResponse')) {
-      return url.replace(/\/$/, '') + '/viewform';
-    }
-    return url;
-  } catch {
-    return url;
-  }
-}
-
-// Build Google Forms submission payload from answers and questions
-function buildSubmissionFormData(
-  answers: Record<string, string | string[]>,
-  questions: Array<{ fieldName: string; type?: string; text?: string }>
-): URLSearchParams {
-  const formData = new URLSearchParams();
-
-  Object.entries(answers).forEach(([rawFieldName, value]) => {
-    const fieldName = normalizeEntryFieldName(rawFieldName);
-    const question = questions.find((q) => q.fieldName === fieldName);
-
-    // Validate entry field format
-    if (!isValidEntryFieldName(fieldName)) {
-      return;
-    }
-
-    if (Array.isArray(value)) {
-      value.forEach((v) => {
-        const trimmed = (v ?? '').toString().trim();
-        if (trimmed) formData.append(fieldName, trimmed);
-      });
-      return;
-    }
-
-    const stringValue = value?.toString().trim();
-    if (!stringValue) return;
-
-    // Base value
-    formData.append(fieldName, stringValue);
-
-    if (question?.type === 'date') {
-      const match = stringValue.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-      if (match) {
-        const [, yyyy, mm, dd] = match;
-        const usFormat = `${mm}/${dd}/${yyyy}`;
-        formData.delete(fieldName);
-        formData.append(fieldName, usFormat);
-      }
-    } else if (question?.type === 'time') {
-      const match = stringValue.match(/^(\d{2}):(\d{2})$/);
-      if (match) {
-        const [, hhStr, mmStr] = match;
-        const hh = parseInt(hhStr, 10);
-        const hour12 = hh % 12 || 12;
-        const ampm = hh >= 12 ? 'PM' : 'AM';
-        formData.append(`${fieldName}_hour`, String(hour12));
-        formData.append(`${fieldName}_minute`, mmStr);
-        formData.append(`${fieldName}_ampm`, ampm);
-      }
-    }
-  });
-
-  return formData;
-}
 
 // Google Form parser using cheerio
 async function parseGoogleForm(url: string) {
@@ -158,7 +59,7 @@ async function parseGoogleForm(url: string) {
     // forms.gle URLs are short links that redirect to docs.google.com, so allow them without /forms/ check
     
     // Normalize the URL using helper
-    const normalizedUrl = normalizeGoogleFormUrl(url);
+    const normalizedUrl = normalizeToViewformUrl(url);
     
     console.log(`Fetching form from: ${normalizedUrl}`);
     

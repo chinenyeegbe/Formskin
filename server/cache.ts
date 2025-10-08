@@ -1,4 +1,5 @@
 import { LRUCache } from 'lru-cache';
+import { normalizeToViewformUrl } from './utils';
 
 // Cache for parsed Google Forms data
 interface FormCacheEntry {
@@ -30,7 +31,7 @@ export const formCache = new LRUCache<string, FormCacheEntry>({
  * Get cached form data by URL
  */
 export function getCachedForm(url: string): FormCacheEntry | null {
-  const normalizedUrl = normalizeFormUrl(url);
+  const normalizedUrl = normalizeToViewformUrl(url);
   const cached = formCache.get(normalizedUrl);
   
   if (cached) {
@@ -46,7 +47,7 @@ export function getCachedForm(url: string): FormCacheEntry | null {
  * Cache parsed form data
  */
 export function setCachedForm(url: string, data: Omit<FormCacheEntry, 'cachedAt'>): void {
-  const normalizedUrl = normalizeFormUrl(url);
+  const normalizedUrl = normalizeToViewformUrl(url);
   const entry: FormCacheEntry = {
     ...data,
     cachedAt: Date.now()
@@ -77,7 +78,7 @@ export function getSubmissionTokens(formId: string): Record<string, string> | un
  * Clear cache for a specific form URL
  */
 export function clearCachedForm(url: string): void {
-  const normalizedUrl = normalizeFormUrl(url);
+  const normalizedUrl = normalizeToViewformUrl(url);
   formCache.delete(normalizedUrl);
   console.log(`Cleared cache for: ${normalizedUrl}`);
 }
@@ -105,26 +106,4 @@ export function getCacheStats() {
 /**
  * Normalize Google Forms URL for consistent caching
  */
-function normalizeFormUrl(url: string): string {
-  try {
-    const parsedUrl = new URL(url);
-    
-    // For forms.gle URLs, keep as-is since they redirect
-    if (parsedUrl.hostname === 'forms.gle') {
-      return url.split('?')[0]; // Remove query params
-    }
-    
-    // For docs.google.com URLs, normalize to viewform
-    if (parsedUrl.hostname === 'docs.google.com') {
-      let normalized = url.replace(/\/(edit|preview).*$/, '/viewform');
-      if (!normalized.includes('/viewform') && !normalized.includes('/formResponse')) {
-        normalized = normalized.replace(/\/$/, '') + '/viewform';
-      }
-      return normalized.split('?')[0]; // Remove query params
-    }
-    
-    return url.split('?')[0]; // Default: remove query params
-  } catch {
-    return url;
-  }
-}
+// Removed local normalizer; using shared normalizeGoogleFormUrl
