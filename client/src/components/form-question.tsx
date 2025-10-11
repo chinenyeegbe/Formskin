@@ -190,7 +190,7 @@ export function FormQuestion({
             <div className="flex flex-wrap gap-3 justify-center max-w-md mx-auto">
               {scaleOptions.map((option: any) => (
                 <button
-                  key={option.value}
+                  key={`${question.id}-${option.value}`}
                   type="button"
                   onClick={() => onChange(option.value)}
                   className={`w-12 h-12 rounded-full border-2 transition-all duration-200 flex items-center justify-center text-lg font-semibold ${
@@ -219,7 +219,7 @@ export function FormQuestion({
             <div className="flex gap-2 justify-center">
               {question.options?.map((option: any) => (
                 <button
-                  key={option.value}
+                  key={`${question.id}-${option.value}`}
                   type="button"
                   onClick={() => onChange(option.value)}
                   className={`text-3xl transition-all duration-200 ${

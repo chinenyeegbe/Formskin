@@ -21,12 +21,12 @@ export default function Home() {
 
   const parseFormMutation = useMutation({
     mutationFn: async (url: string) => {
-      const response = await apiRequest("POST", "/api/parse", { url });
+      const response = await apiRequest("POST", "/api/parse", { url, clearCache: true });
       return response.json();
     },
     onSuccess: (data) => {
       analytics.trackFormParsed(true);
-      navigate(`/customize/${data.form.id}`);
+      navigate(`/customize/${data.data.id}`);
     },
     onError: (error: any) => {
       // Clear previous errors

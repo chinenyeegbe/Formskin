@@ -25,6 +25,7 @@ interface CustomizationSidebarProps {
   onEndPageChange: (enabled: boolean, data?: any) => void
   onFormDetailsChange: (data: { title?: string; description?: string }) => void
   onStartForm: () => void
+  onGenerateGuestLink?: () => void
 }
 
 const themes = [
@@ -47,7 +48,8 @@ export function CustomizationSidebar({
   onIntroPageChange,
   onEndPageChange,
   onFormDetailsChange,
-  onStartForm
+  onStartForm,
+  onGenerateGuestLink
 }: CustomizationSidebarProps) {
   const { user } = useAuth()
   const [showAuthModal, setShowAuthModal] = useState(false)
@@ -295,27 +297,43 @@ export function CustomizationSidebar({
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {/* Direct Link */}
-              <div className="space-y-2">
-                <Label className="text-xs font-medium">Share Link</Label>
-                <div className="flex gap-2">
-                  <Input
-                    value={shareLink}
-                    readOnly
-                    className="text-xs"
-                  />
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onShareLinkCopy(shareLink)}
-                  >
-                    Copy
-                  </Button>
-                </div>
-              </div>
+          {/* Direct Link */}
+          <div className="space-y-2">
+            <Label className="text-xs font-medium">Share Link</Label>
+            <div className="flex gap-2">
+              <Input
+                value={shareLink}
+                readOnly
+                className="text-xs"
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => onShareLinkCopy(shareLink)}
+              >
+                Copy
+              </Button>
+            </div>
+          </div>
 
-            </CardContent>
-          </Card>
+          {/* Guest Link */}
+          <div className="space-y-2">
+            <Label className="text-xs font-medium">Guest Link</Label>
+            <p className="text-xs text-gray-600">Generate a temporary link for quick sharing without login.</p>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => onGenerateGuestLink && onGenerateGuestLink()}
+                className="flex-1"
+              >
+                Create Guest Link
+              </Button>
+            </div>
+          </div>
+
+        </CardContent>
+      </Card>
 
           {/* Welcome Page and Thank You Page sections hidden for now */}
 

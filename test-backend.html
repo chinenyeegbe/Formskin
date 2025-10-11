@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Backend Test - Formskin</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .test-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background-color: #fafafa;
+        }
+        .test-section h2 {
+            color: #555;
+            margin-top: 0;
+        }
+        input, textarea, button {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        button {
+            background-color: #4285f4;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        button:hover {
+            background-color: #3367d6;
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .info {
+            background-color: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Formskin Backend Test</h1>
+        <p style="text-align: center; color: #666;">Testing the rebuilt backend with comprehensive Google Forms support</p>
+
+        <!-- Health Check Test -->
+        <div class="test-section">
+            <h2>1. Health Check</h2>
+            <p>Test if the backend is running and responsive.</p>
+            <button onclick="testHealth()">Test Health Endpoint</button>
+            <div id="health-result" class="result" style="display: none;"></div>
+        </div>
+
+        <!-- Form Parsing Test -->
+        <div class="test-section">
+            <h2>2. Form Parsing Test</h2>
+            <p>Test parsing a Google Form URL to extract all field types and sections.</p>
+            <input type="url" id="form-url" placeholder="Enter Google Form URL (e.g., https://docs.google.com/forms/d/e/...)" 
+                   value="https://docs.google.com/forms/d/e/1FAIpQLSfd2Czdlh6HyH0PRujDxV1ykcGB8UwawCdMF6Tg-lttqGJmBA/viewform">
+            <button onclick="testParsing()">Parse Form</button>
+            <div id="parse-result" class="result" style="display: none;"></div>
+        </div>
+
+        <!-- Form Submission Test -->
+        <div class="test-section">
+            <h2>3. Form Submission Test</h2>
+            <p>Test submitting responses to a parsed Google Form.</p>
+            <textarea id="submission-data" placeholder="Enter submission data as JSON (will be populated after parsing)" rows="6"></textarea>
+            <button onclick="testSubmission()" id="submit-btn" disabled>Submit Form Response</button>
+            <div id="submit-result" class="result" style="display: none;"></div>
+        </div>
+
+        <!-- Analytics Test -->
+        <div class="test-section">
+            <h2>4. Analytics Test</h2>
+            <p>Test the analytics endpoint for event tracking.</p>
+            <button onclick="testAnalytics()">Send Analytics Event</button>
+            <div id="analytics-result" class="result" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3000/api';
+        let parsedFormData = null;
+
+        async function makeRequest(url, options = {}) {
+            try {
+                const response = await fetch(url, {
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...options.headers
+                    },
+                    ...options
+                });
+                
+                const data = await response.json();
+                return { success: response.ok, data, status: response.status };
+            } catch (error) {
+                return { success: false, error: error.message };
+            }
+        }
+
+        function showResult(elementId, result, type = 'info') {
+            const element = document.getElementById(elementId);
+            element.style.display = 'block';
+            element.className = `result ${type}`;
+            element.textContent = JSON.stringify(result, null, 2);
+        }
+
+        async function testHealth() {
+            showResult('health-result', 'Testing...', 'info');
+            const result = await makeRequest(`${API_BASE}/health`);
+            showResult('health-result', result, result.success ? 'success' : 'error');
+        }
+
+        async function testParsing() {
+            const url = document.getElementById('form-url').value;
+            if (!url) {
+                showResult('parse-result', { error: 'Please enter a Google Form URL' }, 'error');
+                return;
+            }
+
+            showResult('parse-result', 'Parsing form...', 'info');
+            
+            const result = await makeRequest(`${API_BASE}/parse`, {
+                method: 'POST',
+                body: JSON.stringify({ url })
+            });
+
+            showResult('parse-result', result, result.success ? 'success' : 'error');
+
+            if (result.success && result.data) {
+                parsedFormData = result.data;
+                
+                // Generate sample submission data
+                const sampleAnswers = {};
+                if (result.data.questions) {
+                    result.data.questions.forEach((question, index) => {
+                        const fieldName = question.fieldName;
+                        switch (question.type) {
+                            case 'short_answer':
+                            case 'paragraph':
+                                sampleAnswers[fieldName] = `Sample answer for ${question.text || 'question ' + (index + 1)}`;
+                                break;
+                            case 'multiple_choice':
+                                if (question.options && question.options.length > 0) {
+                                    sampleAnswers[fieldName] = question.options[0];
+                                }
+                                break;
+                            case 'checkboxes':
+                                if (question.options && question.options.length > 0) {
+                                    sampleAnswers[fieldName] = [question.options[0]];
+                                }
+                                break;
+                            case 'dropdown':
+                                if (question.options && question.options.length > 0) {
+                                    sampleAnswers[fieldName] = question.options[0];
+                                }
+                                break;
+                            case 'linear_scale':
+                                sampleAnswers[fieldName] = '3';
+                                break;
+                            case 'rating':
+                                sampleAnswers[fieldName] = '4';
+                                break;
+                            case 'date':
+                                sampleAnswers[fieldName] = '2024-01-15';
+                                break;
+                            case 'time':
+                                sampleAnswers[fieldName] = '14:30';
+                                break;
+                        }
+                    });
+                }
+
+                document.getElementById('submission-data').value = JSON.stringify({
+                    formUrl: url,
+                    answers: sampleAnswers
+                }, null, 2);
+                
+                document.getElementById('submit-btn').disabled = false;
+            }
+        }
+
+        async function testSubmission() {
+            const submissionData = document.getElementById('submission-data').value;
+            if (!submissionData) {
+                showResult('submit-result', { error: 'Please parse a form first or enter submission data' }, 'error');
+                return;
+            }
+
+            try {
+                const data = JSON.parse(submissionData);
+                showResult('submit-result', 'Submitting form...', 'info');
+                
+                const result = await makeRequest(`${API_BASE}/submit`, {
+                    method: 'POST',
+                    body: JSON.stringify(data)
+                });
+
+                showResult('submit-result', result, result.success ? 'success' : 'error');
+            } catch (error) {
+                showResult('submit-result', { error: 'Invalid JSON in submission data' }, 'error');
+            }
+        }
+
+        async function testAnalytics() {
+            showResult('analytics-result', 'Sending analytics event...', 'info');
+            
+            const result = await makeRequest(`${API_BASE}/analytics`, {
+                method: 'POST',
+                body: JSON.stringify({
+                    event: 'test_event',
+                    data: {
+                        timestamp: new Date().toISOString(),
+                        userAgent: navigator.userAgent,
+                        testType: 'backend_verification'
+                    }
+                })
+            });
+
+            showResult('analytics-result', result, result.success ? 'success' : 'error');
+        }
+
+        // Auto-test health on page load
+        window.addEventListener('load', () => {
+            setTimeout(testHealth, 500);
+        });
+    </script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 
 const isDev = import.meta.env.MODE !== 'production'
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || (isDev ? 'http://localhost' : '')
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || (isDev ? 'http://localhost:3000' : '')
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY || (isDev ? 'dev-key' : '')
 
 if (!supabaseUrl || !supabaseKey) {

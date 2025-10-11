@@ -79,8 +79,8 @@ export default function FormDisplay() {
     }
   });
 
-  const form: Form | undefined = data?.form;
-  const questions: Question[] = data?.questions || [];
+  const form: Form | undefined = data?.data?.form;
+  const questions: Question[] = data?.data?.questions || [];
   const sections: FormSection[] = form?.sections || [];
   
   // Helper function to get normalized section ID from a section object (handles all casing variants)
@@ -479,12 +479,13 @@ export default function FormDisplay() {
           <div className="transform transition-all duration-500 ease-out">
             {currentQuestion ? (
               <FormQuestion
+                key={currentQuestion.id}
                 question={currentQuestion}
                 value={answers[currentQuestion.field_name || currentQuestion.fieldName || currentQuestion.id] || (currentQuestion.type === 'checkboxes' ? [] : '')}
                 onChange={(value) => handleAnswerChange(currentQuestion.field_name || currentQuestion.fieldName || currentQuestion.id, value)}
                 onNext={handleNext}
                 onPrevious={handlePrevious}
-                canGoBack={false}
+                canGoBack={currentQuestionIndex > 0 || currentSectionIndex > 0}
                 isLastQuestion={hasMultipleSections ? (currentSectionIndex === sections.length - 1 && currentQuestionIndex === sectionQuestions.length - 1) : currentQuestionIndex === questions.length - 1}
               />
             ) : (

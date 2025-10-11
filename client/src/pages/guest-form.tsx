@@ -21,6 +21,10 @@ export default function GuestFormDisplay() {
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
   const [error, setError] = useState<string | null>(null);
   const { applyTheme } = useTheme();
+  // Allow theme override via URL query param, e.g. /guest/:token?theme=indigo
+  const themeParam = typeof window !== 'undefined' 
+    ? new URLSearchParams(window.location.search).get('theme') 
+    : null;
 
   const { data, isLoading, error: queryError } = useQuery<{ form: Form; questions: Question[]; expiresAt: string }>({
     queryKey: ["/api/guest", token],
@@ -59,12 +63,14 @@ export default function GuestFormDisplay() {
   const sections: FormSection[] = form?.sections || [];
   const expiresAt = data?.expiresAt ? new Date(data.expiresAt) : null;
 
-  // Apply theme when form loads
+  // Apply theme when form loads, prefer URL override when provided
   useEffect(() => {
-    if (form?.theme) {
+    if (themeParam) {
+      applyTheme(themeParam);
+    } else if (form?.theme) {
       applyTheme(form.theme);
     }
-  }, [form?.theme, applyTheme]);
+  }, [themeParam, form?.theme, applyTheme]);
 
   // Section-based navigation logic
   const hasMultipleSections = sections.length > 1;

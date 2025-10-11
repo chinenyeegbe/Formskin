@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Google Form</title>
+</head>
+<body>
+    <form action="https://docs.google.com/forms/u/0/d/e/1FAIpQLSdwAuQ8ltiLLl-oh_L2-Dh4X_5Y_-y9HMBfuhGDCeQKSg/formResponse" method="POST">
+        <input type="hidden" name="draftResponse" value="[null,null,&quot;-123456789&quot;]">
+        <input type="hidden" name="pageHistory" value="0">
+        <input type="hidden" name="fvv" value="1">
+        <input type="hidden" name="fbzx" value="-123456789">
+        
+        <div class="freebirdFormviewerViewHeaderTitleRow">
+            <div class="freebirdFormviewerViewHeaderTitle">Sample Test Form</div>
+        </div>
+        
+        <div class="freebirdFormviewerViewHeaderDescription">
+            This is a test form with various input types to verify our parser.
+        </div>
+
+        <!-- Short Answer Question -->
+        <div class="freebirdFormviewerViewItemsItemItem">
+            <div class="freebirdFormviewerViewItemsItemItemHeader">
+                <div class="freebirdFormviewerViewItemsItemItemTitleContainer">
+                    <div class="freebirdFormviewerViewItemsItemItemTitle">What is your name?</div>
+                    <span class="freebirdFormviewerViewItemsItemItemRequiredAsterisk">*</span>
+                </div>
+            </div>
+            <div class="freebirdFormviewerViewItemsItemItemBody">
+                <input type="text" name="entry.123456789" required>
+            </div>
+        </div>
+
+        <!-- Paragraph Question -->
+        <div class="freebirdFormviewerViewItemsItemItem">
+            <div class="freebirdFormviewerViewItemsItemItemHeader">
+                <div class="freebirdFormviewerViewItemsItemItemTitleContainer">
+                    <div class="freebirdFormviewerViewItemsItemItemTitle">Tell us about yourself</div>
+                </div>
+            </div>
+            <div class="freebirdFormviewerViewItemsItemItemBody">
+                <textarea name="entry.987654321" rows="4"></textarea>
+            </div>
+        </div>
+
+        <!-- Multiple Choice Question -->
+        <div class="freebirdFormviewerViewItemsItemItem">
+            <div class="freebirdFormviewerViewItemsItemItemHeader">
+                <div class="freebirdFormviewerViewItemsItemItemTitleContainer">
+                    <div class="freebirdFormviewerViewItemsItemItemTitle">What is your favorite color?</div>
+                </div>
+            </div>
+            <div class="freebirdFormviewerViewItemsItemItemBody">
+                <div class="freebirdFormviewerViewItemsRadioChoice">
+                    <label>
+                        <input type="radio" name="entry.555666777" value="Red">
+                        <span>Red</span>
+                    </label>
+                </div>
+                <div class="freebirdFormviewerViewItemsRadioChoice">
+                    <label>
+                        <input type="radio" name="entry.555666777" value="Blue">
+                        <span>Blue</span>
+                    </label>
+                </div>
+                <div class="freebirdFormviewerViewItemsRadioChoice">
+                    <label>
+                        <input type="radio" name="entry.555666777" value="Green">
+                        <span>Green</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Checkbox Question -->
+        <div class="freebirdFormviewerViewItemsItemItem">
+            <div class="freebirdFormviewerViewItemsItemItemHeader">
+                <div class="freebirdFormviewerViewItemsItemItemTitleContainer">
+                    <div class="freebirdFormviewerViewItemsItemItemTitle">Which programming languages do you know?</div>
+                </div>
+            </div>
+            <div class="freebirdFormviewerViewItemsItemItemBody">
+                <div class="freebirdFormviewerViewItemsCheckboxChoice">
+                    <label>
+                        <input type="checkbox" name="entry.111222333" value="JavaScript">
+                        <span>JavaScript</span>
+                    </label>
+                </div>
+                <div class="freebirdFormviewerViewItemsCheckboxChoice">
+                    <label>
+                        <input type="checkbox" name="entry.111222333" value="Python">
+                        <span>Python</span>
+                    </label>
+                </div>
+                <div class="freebirdFormviewerViewItemsCheckboxChoice">
+                    <label>
+                        <input type="checkbox" name="entry.111222333" value="Java">
+                        <span>Java</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dropdown Question -->
+        <div class="freebirdFormviewerViewItemsItemItem">
+            <div class="freebirdFormviewerViewItemsItemItemHeader">
+                <div class="freebirdFormviewerViewItemsItemItemTitleContainer">
+                    <div class="freebirdFormviewerViewItemsItemItemTitle">What is your experience level?</div>
+                </div>
+            </div>
+            <div class="freebirdFormviewerViewItemsItemItemBody">
+                <select name="entry.444555666">
+                    <option value="">Choose</option>
+                    <option value="Beginner">Beginner</option>
+                    <option value="Intermediate">Intermediate</option>
+                    <option value="Advanced">Advanced</option>
+                    <option value="Expert">Expert</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Linear Scale Question -->
+        <div class="freebirdFormviewerViewItemsItemItem">
+            <div class="freebirdFormviewerViewItemsItemItemHeader">
+                <div class="freebirdFormviewerViewItemsItemItemTitleContainer">
+                    <div class="freebirdFormviewerViewItemsItemItemTitle">Rate your satisfaction (1-5)</div>
+                </div>
+            </div>
+            <div class="freebirdFormviewerViewItemsItemItemBody">
+                <div class="freebirdFormviewerViewItemsLinearscaleLinearscaleContainer">
+                    <label><input type="radio" name="entry.777888999" value="1"> 1</label>
+                    <label><input type="radio" name="entry.777888999" value="2"> 2</label>
+                    <label><input type="radio" name="entry.777888999" value="3"> 3</label>
+                    <label><input type="radio" name="entry.777888999" value="4"> 4</label>
+                    <label><input type="radio" name="entry.777888999" value="5"> 5</label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Date Question -->
+        <div class="freebirdFormviewerViewItemsItemItem">
+            <div class="freebirdFormviewerViewItemsItemItemHeader">
+                <div class="freebirdFormviewerViewItemsItemItemTitleContainer">
+                    <div class="freebirdFormviewerViewItemsItemItemTitle">What is your birth date?</div>
+                </div>
+            </div>
+            <div class="freebirdFormviewerViewItemsItemItemBody">
+                <input type="date" name="entry.333444555">
+            </div>
+        </div>
+
+        <!-- Time Question -->
+        <div class="freebirdFormviewerViewItemsItemItem">
+            <div class="freebirdFormviewerViewItemsItemItemHeader">
+                <div class="freebirdFormviewerViewItemsItemItemTitleContainer">
+                    <div class="freebirdFormviewerViewItemsItemItemTitle">What time do you usually wake up?</div>
+                </div>
+            </div>
+            <div class="freebirdFormviewerViewItemsItemItemBody">
+                <input type="time" name="entry.666777888">
+            </div>
+        </div>
+
+        <input type="submit" value="Submit">
+    </form>
+</body>
+</html>

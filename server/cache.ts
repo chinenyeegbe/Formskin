@@ -1,109 +1,101 @@
-import { LRUCache } from 'lru-cache';
-import { normalizeToViewformUrl } from './utils';
+import { ParsedForm } from './form-parser.js';
 
-// Cache for parsed Google Forms data
-interface FormCacheEntry {
-  title: string;
-  description: string;
-  questions: any[];
-  sections: any[];
-  actionUrl: string;
-  formId: string;
-  totalQuestions: number;
-  cachedAt: number;
-  // Hidden params extracted from viewform (e.g., fbzx, fvv, pageHistory, draftResponse)
-  hiddenParams?: Record<string, string>;
+export interface CacheEntry {
+  data: ParsedForm;
+  timestamp: number;
+  expiresAt: number;
 }
 
-// Cache configuration
-const CACHE_TTL = 1000 * 60 * 30; // 30 minutes
-const CACHE_MAX_SIZE = 1000; // Maximum 1000 cached forms
-
-// Create LRU cache instance
-export const formCache = new LRUCache<string, FormCacheEntry>({
-  max: CACHE_MAX_SIZE,
-  ttl: CACHE_TTL,
-  allowStale: false,
-  updateAgeOnGet: true, // Refresh TTL when accessed
-});
-
 /**
- * Get cached form data by URL
+ * Simple in-memory cache for parsed form data
  */
-export function getCachedForm(url: string): FormCacheEntry | null {
-  const normalizedUrl = normalizeToViewformUrl(url);
-  const cached = formCache.get(normalizedUrl);
-  
-  if (cached) {
-    console.log(`Cache HIT for form: ${normalizedUrl}`);
-    return cached;
+export class FormCache {
+  private cache = new Map<string, CacheEntry>();
+  private readonly DEFAULT_TTL = 60 * 60 * 1000; // 1 hour in milliseconds
+
+  /**
+   * Get cached form data
+   */
+  get(key: string): ParsedForm | null {
+    const entry = this.cache.get(key);
+    
+    if (!entry) {
+      return null;
+    }
+
+    // Check if expired
+    if (Date.now() > entry.expiresAt) {
+      this.cache.delete(key);
+      return null;
+    }
+
+    return entry.data;
   }
-  
-  console.log(`Cache MISS for form: ${normalizedUrl}`);
-  return null;
-}
 
-/**
- * Cache parsed form data
- */
-export function setCachedForm(url: string, data: Omit<FormCacheEntry, 'cachedAt'>): void {
-  const normalizedUrl = normalizeToViewformUrl(url);
-  const entry: FormCacheEntry = {
-    ...data,
-    cachedAt: Date.now()
-  };
-  
-  formCache.set(normalizedUrl, entry);
-  console.log(`Cached form data for: ${normalizedUrl}`);
-}
+  /**
+   * Set cached form data
+   */
+  set(key: string, data: ParsedForm, ttl: number = this.DEFAULT_TTL): void {
+    const entry: CacheEntry = {
+      data,
+      timestamp: Date.now(),
+      expiresAt: Date.now() + ttl
+    };
 
-// Simple cache for submission tokens per created formId
-const submissionTokenCache = new Map<string, Record<string, string>>();
+    this.cache.set(key, entry);
+  }
 
-export function setSubmissionTokens(formId: string, params: Record<string, string> | undefined): void {
-  if (!formId) return;
-  if (params && Object.keys(params).length > 0) {
-    submissionTokenCache.set(formId, params);
-    console.log(`Stored submission tokens for formId: ${formId}`);
-  } else {
-    console.log(`No submission tokens provided for formId: ${formId}`);
+  /**
+   * Delete cached entry
+   */
+  delete(key: string): boolean {
+    return this.cache.delete(key);
+  }
+
+  /**
+   * Clear all cached entries
+   */
+  clear(): void {
+    this.cache.clear();
+  }
+
+  /**
+   * Clean up expired entries
+   */
+  cleanup(): void {
+    const now = Date.now();
+    for (const [key, entry] of this.cache.entries()) {
+      if (now > entry.expiresAt) {
+        this.cache.delete(key);
+      }
+    }
+  }
+
+  /**
+   * Get cache statistics
+   */
+  getStats(): { size: number; entries: Array<{ key: string; timestamp: number; expiresAt: number }> } {
+    const entries: Array<{ key: string; timestamp: number; expiresAt: number }> = [];
+    
+    this.cache.forEach((entry, key) => {
+      entries.push({
+        key,
+        timestamp: entry.timestamp,
+        expiresAt: entry.expiresAt
+      });
+    });
+
+    return {
+      size: this.cache.size,
+      entries
+    };
   }
 }
 
-export function getSubmissionTokens(formId: string): Record<string, string> | undefined {
-  return submissionTokenCache.get(formId);
-}
+// Global cache instance
+export const formCache = new FormCache();
 
-/**
- * Clear cache for a specific form URL
- */
-export function clearCachedForm(url: string): void {
-  const normalizedUrl = normalizeToViewformUrl(url);
-  formCache.delete(normalizedUrl);
-  console.log(`Cleared cache for: ${normalizedUrl}`);
-}
-
-/**
- * Clear all cached forms
- */
-export function clearAllCache(): void {
-  formCache.clear();
-  console.log('Cleared all form cache');
-}
-
-/**
- * Get cache statistics
- */
-export function getCacheStats() {
-  return {
-    size: formCache.size,
-    maxSize: CACHE_MAX_SIZE,
-    ttl: CACHE_TTL,
-    hitRate: formCache.calculatedSize / (formCache.calculatedSize + formCache.size)
-  };
-}
-
-/**
- * Normalize Google Forms URL for consistent caching
- */
-// Removed local normalizer; using shared normalizeGoogleFormUrl
+// Cleanup expired entries every 10 minutes
+setInterval(() => {
+  formCache.cleanup();
+}, 10 * 60 * 1000);

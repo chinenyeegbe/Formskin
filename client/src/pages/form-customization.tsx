@@ -12,6 +12,7 @@ import { CreatorSignupModal } from "@/components/creator-signup-modal";
 import { ArrowLeft, Settings, Clock } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import type { Form, Question } from "@shared/schema";
+import { analytics } from "@/lib/analytics";
 
 export default function FormCustomization() {
   const { formId } = useParams();
@@ -28,13 +29,13 @@ export default function FormCustomization() {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const { applyTheme } = useTheme();
 
-  const { data, isLoading } = useQuery<{ form: Form; questions: Question[] }>({
+  const { data, isLoading } = useQuery<{ success: boolean; data: { form: Form; questions: Question[] } }>({
     queryKey: ["/api/forms", formId],
     enabled: !!formId,
   });
 
-  const form: Form | undefined = data?.form;
-  const questions: Question[] = data?.questions || [];
+  const form: Form | undefined = data?.data?.form;
+  const questions: Question[] = data?.data?.questions || [];
 
   // Apply theme from URL when page loads
   useEffect(() => {
@@ -80,6 +81,7 @@ export default function FormCustomization() {
       title: "Link copied",
       description: "Share link has been copied to your clipboard."
     });
+    analytics.trackFormShared();
   };
 
   const handleEmbedCodeCopy = (code: string) => {
@@ -88,6 +90,37 @@ export default function FormCustomization() {
       title: "Code copied",
       description: "Embed code has been copied to your clipboard."
     });
+  };
+
+  // Generate a guest link via API and copy to clipboard
+  const generateGuestLinkMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", `/api/forms/${formId}/guest-link`);
+      return response.json();
+    },
+    onSuccess: (result: any) => {
+      const token = result?.data?.token;
+      const expiresAt = result?.data?.expiresAt;
+      if (!token) {
+        toast({ title: "Failed to create guest link", description: "No token returned." });
+        return;
+      }
+      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+      const guestUrl = `${origin}/guest/${encodeURIComponent(token)}${selectedTheme ? `?theme=${encodeURIComponent(selectedTheme)}` : ''}`;
+      navigator.clipboard.writeText(guestUrl);
+      toast({
+        title: "Guest link copied",
+        description: expiresAt ? `Expires ${new Date(expiresAt).toLocaleString()}` : "Share this temporary link"
+      });
+      analytics.trackFormShared();
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err?.message || "Failed to create guest link." });
+    }
+  });
+
+  const handleGenerateGuestLink = () => {
+    generateGuestLinkMutation.mutate();
   };
 
   const handleFormDetailsChange = (details: { title?: string; description?: string }) => {
@@ -221,6 +254,7 @@ export default function FormCustomization() {
             onEndPageChange={handleEndPageChange}
             onFormDetailsChange={handleFormDetailsChange}
             onStartForm={handleStartForm}
+            onGenerateGuestLink={handleGenerateGuestLink}
           />
         </div>
       </div>
@@ -249,6 +283,7 @@ export default function FormCustomization() {
               onEndPageChange={handleEndPageChange}
               onFormDetailsChange={handleFormDetailsChange}
               onStartForm={handleStartForm}
+              onGenerateGuestLink={handleGenerateGuestLink}
             />
           </SheetContent>
         </Sheet>

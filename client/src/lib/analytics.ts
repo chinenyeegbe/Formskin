@@ -86,11 +86,29 @@ class AnalyticsService {
       return;
     }
 
-    // Send to server (async, non-blocking)
-    this.sendEvents([...this.queue])
-      .catch(error => {
-        console.warn('Analytics tracking failed:', error);
-      });
+    const eventsToSend = [...this.queue];
+
+    // Try sendBeacon for reliability on page unload/visibility changes
+    try {
+      const payload = JSON.stringify({ sessionId: this.sessionId, events: eventsToSend });
+      const beaconSent = typeof navigator !== 'undefined' && 'sendBeacon' in navigator
+        ? navigator.sendBeacon('/api/analytics', new Blob([payload], { type: 'application/json' }))
+        : false;
+
+      if (!beaconSent) {
+        // Fallback to fetch
+        this.sendEvents(eventsToSend)
+          .catch(error => {
+            console.warn('Analytics tracking failed:', error);
+          });
+      }
+    } catch (error) {
+      // Fallback path
+      this.sendEvents(eventsToSend)
+        .catch(err => {
+          console.warn('Analytics tracking failed:', err);
+        });
+    }
 
     this.queue = [];
   }
@@ -172,10 +190,15 @@ if (typeof window !== 'undefined') {
   // Track initial page load
   analytics.trackPageView();
 
-  // Flush any pending events when user leaves the page
-  window.addEventListener('beforeunload', () => {
-    analytics.flush();
-  });
+  // Flush any pending events on visibility change and before unload
+  const visibilityHandler = () => {
+    if (document.visibilityState === 'hidden') {
+      analytics.flush();
+    }
+  };
+  document.addEventListener('visibilitychange', visibilityHandler);
+  window.addEventListener('pagehide', () => analytics.flush());
+  window.addEventListener('beforeunload', () => analytics.flush());
 
   // Listen for consent changes
   window.addEventListener('storage', (e) => {

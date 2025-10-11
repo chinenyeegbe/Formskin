@@ -7,7 +7,7 @@ export interface IStorage {
   upsertUser(user: UpsertUser): Promise<User>;
   
   // Form operations
-  createForm(form: InsertForm): Promise<Form>;
+  createForm(form: InsertForm, customId?: string): Promise<Form>;
   getForm(id: string): Promise<Form | undefined>;
   updateForm(id: string, form: Form): Promise<Form | undefined>;
   updateFormTheme(id: string, theme: string): Promise<Form | undefined>;
@@ -15,6 +15,7 @@ export interface IStorage {
   // Question operations
   createQuestion(question: InsertQuestion): Promise<Question>;
   getQuestionsByFormId(formId: string): Promise<Question[]>;
+  deleteQuestionsByFormId(formId: string): Promise<void>;
   
   // Response operations
   createResponse(response: InsertResponse): Promise<Response>;
@@ -61,8 +62,8 @@ export class MemStorage implements IStorage {
     return user;
   }
 
-  async createForm(insertForm: InsertForm): Promise<Form> {
-    const id = randomUUID();
+  async createForm(insertForm: InsertForm, customId?: string): Promise<Form> {
+    const id = customId || randomUUID();
     const form: Form = { 
       ...insertForm as any,
       original_url: (insertForm as any).originalUrl,
@@ -127,6 +128,14 @@ export class MemStorage implements IStorage {
     return Array.from(this.questions.values())
       .filter(question => question.form_id === formId)
       .sort((a, b) => a.order_index - b.order_index);
+  }
+
+  async deleteQuestionsByFormId(formId: string): Promise<void> {
+    for (const [id, question] of Array.from(this.questions.entries())) {
+      if (question.formId === formId) {
+        this.questions.delete(id);
+      }
+    }
   }
 
   async createResponse(insertResponse: InsertResponse): Promise<Response> {
