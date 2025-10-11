@@ -1,4 +1,4 @@
-import { ParsedForm } from './form-parser.js';
+import type { ParsedForm } from './form-parser';
 
 export interface CacheEntry {
   data: ParsedForm;
@@ -64,11 +64,11 @@ export class FormCache {
    */
   cleanup(): void {
     const now = Date.now();
-    for (const [key, entry] of this.cache.entries()) {
+    this.cache.forEach((entry, key) => {
       if (now > entry.expiresAt) {
         this.cache.delete(key);
       }
-    }
+    });
   }
 
   /**
@@ -81,7 +81,7 @@ export class FormCache {
       entries.push({
         key,
         timestamp: entry.timestamp,
-        expiresAt: entry.expiresAt
+        expiresAt: entry.expiresAt,
       });
     });
 

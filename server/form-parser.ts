@@ -934,6 +934,34 @@ export class GoogleFormParser {
           if (match) return `entry.${match[1]}`;
         }
         return null;
+      },
+
+      // Strategy 5: Scan all input/select/textarea names within the question
+      () => {
+        try {
+          const elements = $element.find('input[name], select[name], textarea[name]').toArray();
+          for (const el of elements) {
+            const nameAttr = this.$(el).attr('name') || '';
+            // Prefer exact entry.XXXXX or strip known suffixes
+            const nameMatch = nameAttr.match(/entry\.(\d+)/);
+            if (nameMatch) {
+              return `entry.${nameMatch[1]}`;
+            }
+          }
+        } catch {}
+        return null;
+      },
+
+      // Strategy 6: Regex scan of inner HTML to capture entry IDs present anywhere
+      () => {
+        try {
+          const html = $element.html() || '';
+          const match = html.match(/entry\.(\d+)/);
+          if (match) {
+            return `entry.${match[1]}`;
+          }
+        } catch {}
+        return null;
       }
     ];
 
@@ -1588,7 +1616,8 @@ export class GoogleFormParser {
       }
       // JS fallback for multiple_choice when no options extracted from HTML
       if (type === 'multiple_choice' && (!options || options.length === 0)) {
-        const jsOptions = this.extractMultipleChoiceOptionsFromJS(questionText);
+        // Use the local question text value for matching in JS data
+        const jsOptions = this.extractMultipleChoiceOptionsFromJS(text);
         console.log(`[DEBUG] JS fallback for multiple_choice returned ${jsOptions.length} options`);
         if (jsOptions.length > 0) {
           options = jsOptions;

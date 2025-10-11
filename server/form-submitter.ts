@@ -49,6 +49,18 @@ export class GoogleFormSubmitter {
 
       // Build form data
       const formData = this.buildFormData(answers);
+      // Debug logging for payload when enabled
+      try {
+        const debugEnabled = process.env.DEBUG_FORM_SUBMIT === 'true' || process.env.DEBUG_FORM_SUBMIT === '1';
+        if (debugEnabled) {
+          const entries = Array.from(formData.entries());
+          const keys = Array.from(new Set(entries.map(([k]) => k)));
+          console.log('[DEBUG] Submitting to actionUrl:', this.actionUrl);
+          console.log('[DEBUG] Hidden token keys:', Object.keys(this.hiddenTokens));
+          console.log('[DEBUG] FormData keys:', keys);
+          console.log('[DEBUG] Sample FormData entries:', entries.slice(0, 10));
+        }
+      } catch {}
       
       // Submit to Google Forms
       const response = await fetch(this.actionUrl, {
@@ -82,9 +94,18 @@ export class GoogleFormSubmitter {
     const missingFields: string[] = [];
 
     for (const question of this.questions) {
+      // Ensure the field name itself looks valid for required questions
+      const normalizedField = normalizeEntryFieldName(question.fieldName);
+      const fieldIsValid = isValidEntryFieldName(normalizedField);
+
+      if (question.required && !fieldIsValid) {
+        missingFields.push(question.fieldName);
+        continue;
+      }
+
       if (question.required) {
         const answer = answers[question.fieldName];
-        if (!answer || (Array.isArray(answer) && answer.length === 0) || 
+        if (!answer || (Array.isArray(answer) && answer.length === 0) ||
             (typeof answer === 'string' && answer.trim() === '')) {
           missingFields.push(question.fieldName);
         }
@@ -389,8 +410,10 @@ export function normalizeEntryFieldName(fieldName: string): string {
     return fieldName;
   }
 
-  // Remove _sentinel suffix if present
-  let normalized = fieldName.replace(/_sentinel$/, '');
+  // Remove common Google time and sentinel suffixes if present
+  let normalized = fieldName
+    .replace(/_(hour|minute|ampm|sentinel)$/, '')
+    .trim();
   
   // Remove trailing numeric variants (e.g., entry.123456_1 -> entry.123456)
   normalized = normalized.replace(/_\d+$/, '');

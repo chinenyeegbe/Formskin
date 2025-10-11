@@ -214,7 +214,7 @@ router.post('/api/submit', async (req, res) => {
         }))
       );
       result = await submitter.submit(answers);
-    } else if (formId) {
+  } else if (formId) {
       // Fallback: build from storage when cache is missing
       const form = await storage.getForm(formId);
       if (!form) {
@@ -224,9 +224,53 @@ router.post('/api/submit', async (req, res) => {
         });
       }
       const questions = await storage.getQuestionsByFormId(formId);
+      // Attempt to fetch live form to extract hidden tokens and confirm actionUrl
+      let hiddenTokens: Record<string, string> = {};
+      let actionUrl = form.actionUrl;
+
+      try {
+        // Derive a view URL from the stored actionUrl or formId
+        let viewUrl = form.actionUrl.replace(/\/formResponse(?:\?.*)?$/, '/viewform');
+        if (viewUrl === form.actionUrl) {
+          viewUrl = `https://docs.google.com/forms/d/e/${formId}/viewform`;
+        }
+
+        const response = await fetch(viewUrl, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.0.0 Safari/537.36',
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+            'Accept-Language': 'en-US,en;q=0.9',
+            'Cache-Control': 'no-cache',
+            'Pragma': 'no-cache',
+            'Upgrade-Insecure-Requests': '1',
+            'Sec-Fetch-Dest': 'document',
+            'Sec-Fetch-Mode': 'navigate',
+            'Sec-Fetch-Site': 'none',
+            'Sec-Fetch-User': '?1'
+          }
+        });
+
+        if (response.ok) {
+          const html = await response.text();
+          // Prefer extracting formId from the view URL when possible
+          let parsedFormId = formId;
+          try {
+            parsedFormId = extractFormId(viewUrl);
+          } catch {}
+          const parser = new GoogleFormParser(html, parsedFormId);
+          const parsedForm = parser.parse();
+          hiddenTokens = parsedForm.hiddenTokens || {};
+          actionUrl = parsedForm.actionUrl || form.actionUrl;
+        } else {
+          console.warn('Failed to fetch live form for hidden tokens:', response.status, response.statusText);
+        }
+      } catch (tokenErr) {
+        console.warn('Error retrieving hidden tokens from live form:', tokenErr);
+      }
+
       const submitter = new GoogleFormSubmitter(
-        form.actionUrl,
-        {}, // hiddenTokens unavailable from storage; most forms work without
+        actionUrl,
+        hiddenTokens,
         questions.map(q => ({
           fieldName: q.fieldName,
           type: q.type as any,
