@@ -267,6 +267,67 @@ export class GoogleFormParser {
     }
   }
 
+  /**
+   * Extract base entry field (entry.xxxxx) for a question from the JavaScript form data
+   * Tries to match by normalized question text and read the entry id from the configuration array.
+   */
+  private extractEntryFieldFromJS(questionText: string): string | null {
+    if (!this.jsFormData) {
+      return null;
+    }
+
+    try {
+      const questionsArray = this.jsFormData[1]?.[1];
+      if (!Array.isArray(questionsArray)) {
+        return null;
+      }
+
+      const target = this.normalizeQuestionText(questionText);
+      for (let i = 0; i < questionsArray.length; i++) {
+        const questionData = questionsArray[i];
+        if (!Array.isArray(questionData)) continue;
+        const title = typeof questionData[1] === 'string' ? this.normalizeQuestionText(questionData[1]) : '';
+        if (!title || title !== target) continue;
+
+        // Heuristic: entry id commonly at questionData[4][0][0]
+        const config = questionData[4];
+        if (Array.isArray(config) && Array.isArray(config[0])) {
+          const candidate = config[0][0];
+          if ((typeof candidate === 'number' && Number.isFinite(candidate)) || (typeof candidate === 'string' && /^\d+$/.test(candidate))) {
+            const idStr = String(candidate);
+            return `entry.${idStr}`;
+          }
+        }
+
+        // Fallback: deep-search for a numeric id within config that looks like an entry id
+        const collectNumbers = (node: any, bucket: string[]) => {
+          if (node == null) return;
+          if (Array.isArray(node)) {
+            for (const item of node) collectNumbers(item, bucket);
+          } else if (typeof node === 'number') {
+            const n = String(node);
+            if (/^\d{6,}$/.test(n)) bucket.push(n);
+          } else if (typeof node === 'string') {
+            if (/^\d{6,}$/.test(node)) bucket.push(node);
+          } else if (typeof node === 'object') {
+            for (const key of Object.keys(node)) collectNumbers(node[key], bucket);
+          }
+        };
+
+        const candidates: string[] = [];
+        collectNumbers(config, candidates);
+        if (candidates.length > 0) {
+          // Prefer the first candidate; this matches most forms
+          return `entry.${candidates[0]}`;
+        }
+      }
+    } catch {
+      // ignore parsing errors and fall back
+    }
+
+    return null;
+  }
+
   private extractJavaScriptFormData(html: string): void {
     try {
       // Look for FB_PUBLIC_LOAD_DATA_ which contains the form structure
@@ -360,6 +421,41 @@ export class GoogleFormParser {
         tokens[name] = value;
       }
     });
+
+    // Also include sentinel inputs even if they are not type="hidden"
+    // Google Forms often includes entry.<id>_sentinel fields that should be submitted.
+    this.$('[name*="entry."][name$="_sentinel"]').each((_, element) => {
+      const name = this.$(element).attr('name');
+      // Some sentinel inputs may not have a value attribute; default to empty string
+      const value = this.$(element).attr('value') ?? '';
+      if (name) {
+        tokens[name] = value;
+      }
+    });
+
+    // Try to capture ifkv from the action URL query params
+    try {
+      const action = this.extractActionUrl();
+      if (action) {
+        const submitUrl = new URL(action);
+        const ifkv = submitUrl.searchParams.get('ifkv');
+        if (ifkv && !tokens['ifkv']) {
+          tokens['ifkv'] = ifkv;
+        }
+      }
+    } catch {
+      // ignore URL parsing errors
+    }
+
+    // Provide safe defaults for common tokens if missing
+    // These are widely present on Google Forms and help avoid 400 errors.
+    if (tokens['fvv'] === undefined) {
+      tokens['fvv'] = '1';
+    }
+    if (tokens['pageHistory'] === undefined) {
+      // Single-page forms typically use "0"; multi-page may use sequences like "0,1"
+      tokens['pageHistory'] = '0';
+    }
 
     return tokens;
   }
@@ -908,20 +1004,26 @@ export class GoogleFormParser {
         return null;
       },
       
-      // Strategy 2: Look for name attribute in inputs
+      // Strategy 2: Look for name attribute in inputs (prefer base entry ID)
       () => {
         const nameAttr = $element.find('input, select, textarea').first().attr('name');
-        if (nameAttr && nameAttr.startsWith('entry.')) {
-          return nameAttr;
+        if (nameAttr) {
+          const idMatch = nameAttr.match(/entry\.(\d+)/);
+          if (idMatch) {
+            return `entry.${idMatch[1]}`;
+          }
         }
         return null;
       },
       
-      // Strategy 3: Look for data-name attribute
+      // Strategy 3: Look for data-name attribute (prefer base entry ID)
       () => {
         const dataName = $element.find('[data-name]').first().attr('data-name');
-        if (dataName && dataName.startsWith('entry.')) {
-          return dataName;
+        if (dataName) {
+          const idMatch = dataName.match(/entry\.(\d+)/);
+          if (idMatch) {
+            return `entry.${idMatch[1]}`;
+          }
         }
         return null;
       },
@@ -1666,13 +1768,128 @@ export class GoogleFormParser {
         console.log(`[DEBUG] Detected as ${type} due to textbox`);
       }
       
-      // Try to find a field name from any input elements
+      // Try to find a base entry ID from any inputs, sentinel fields, JS data, or global matching
       const inputElements = $listItem.find('input, textarea, select');
-      if (inputElements.length > 0) {
+      let baseEntry: string | null = null;
+
+      // Scan all input/select/textarea names for entry IDs
+      inputElements.each((_, el) => {
+        const nameAttr = this.$(el).attr('name') || '';
+        const idMatch = nameAttr.match(/entry\.(\d+)/);
+        if (idMatch) {
+          baseEntry = `entry.${idMatch[1]}`;
+          return false; // break
+        }
+      });
+
+      // If not found, check sentinel fields specifically inside the list item
+      if (!baseEntry) {
+        const sentinel = $listItem.find('[name*="entry."][name$="_sentinel"]').first().attr('name') || '';
+        const sMatch = sentinel.match(/entry\.(\d+)/);
+        if (sMatch) {
+          baseEntry = `entry.${sMatch[1]}`;
+        }
+      }
+
+      // Fallback: scan ANY element with name attribute inside the listitem
+      if (!baseEntry) {
+        const allNamed = $listItem.find('[name]');
+        allNamed.each((_, el) => {
+          const nameAttr = this.$(el).attr('name') || '';
+          const idMatch = nameAttr.match(/entry\.(\d+)/);
+          if (idMatch) {
+            baseEntry = `entry.${idMatch[1]}`;
+            return false; // break
+          }
+        });
+      }
+
+      // Fallback: scan inner HTML for entry IDs
+      if (!baseEntry) {
+        const html = $listItem.html() || '';
+        const htmlMatch = html.match(/entry\.(\d+)/);
+        if (htmlMatch) {
+          baseEntry = `entry.${htmlMatch[1]}`;
+        }
+      }
+
+      // Specialized global detection for time/date composite fields
+      if (!baseEntry && (isTimeQuestion || isDateQuestion)) {
+        const normalizedText = this.normalizeQuestionText(text);
+
+        if (isTimeQuestion) {
+          const timeParts = this.$('[name$="_hour"], [name$="_minute"], [name$="_ampm"]').toArray();
+          for (const el of timeParts) {
+            const nameAttr = this.$(el).attr('name') || '';
+            const idMatch = nameAttr.match(/entry\.(\d+)/);
+            if (!idMatch) continue;
+            const $ctx = this.$(el).closest('.freebirdFormviewerViewItemsItemItem, [role="listitem"]');
+            const sHeading = $ctx.find('[role="heading"], .freebirdFormviewerComponentsQuestionBaseTitle, .exportItemTitle').first().text().trim();
+            const sNorm = this.normalizeQuestionText(sHeading);
+            if (sNorm && sNorm === normalizedText) {
+              baseEntry = `entry.${idMatch[1]}`;
+              break;
+            }
+          }
+        }
+
+        if (!baseEntry && isDateQuestion) {
+          const dateParts = this.$('[name$="_year"], [name$="_month"], [name$="_day"], select[name*="entry."]').toArray();
+          for (const el of dateParts) {
+            const nameAttr = this.$(el).attr('name') || '';
+            const idMatch = nameAttr.match(/entry\.(\d+)/);
+            if (!idMatch) continue;
+            const $ctx = this.$(el).closest('.freebirdFormviewerViewItemsItemItem, [role="listitem"]');
+            const sHeading = $ctx.find('[role="heading"], .freebirdFormviewerComponentsQuestionBaseTitle, .exportItemTitle').first().text().trim();
+            const sNorm = this.normalizeQuestionText(sHeading);
+            if (sNorm && sNorm === normalizedText) {
+              baseEntry = `entry.${idMatch[1]}`;
+              break;
+            }
+          }
+        }
+      }
+
+      // JS data fallback: derive entry id from FB_PUBLIC_LOAD_DATA by matching title
+      if (!baseEntry) {
+        const jsEntry = this.extractEntryFieldFromJS(text);
+        if (jsEntry) {
+          baseEntry = jsEntry;
+        }
+      }
+
+      // Global fallback: find sentinel inputs across the document and match by heading text
+      if (!baseEntry) {
+        const normalizedText = this.normalizeQuestionText(text);
+        const globalSentinels = this.$('[name*="entry."][name$="_sentinel"]');
+        globalSentinels.each((_, el) => {
+          const sName = this.$(el).attr('name') || '';
+          const sMatch = sName.match(/entry\.(\d+)_sentinel/);
+          if (!sMatch) return;
+
+          // Find the closest question container for this sentinel
+          const $sContainer = this.$(el).closest('.freebirdFormviewerViewItemsItemItem, [role="listitem"]');
+          if ($sContainer && $sContainer.length > 0) {
+            // Extract heading text from sentinel container
+            const sHeading = $sContainer.find('[role="heading"], .freebirdFormviewerComponentsQuestionBaseTitle, .exportItemTitle').first().text().trim();
+            const sNorm = this.normalizeQuestionText(sHeading);
+            if (sNorm && sNorm === normalizedText) {
+              baseEntry = `entry.${sMatch[1]}`;
+              return false; // break
+            }
+          }
+        });
+      }
+
+      if (baseEntry) {
+        fieldName = baseEntry;
+        console.log(`[DEBUG] Derived base entry field: ${fieldName}`);
+      } else if (inputElements.length > 0) {
+        // Final fallback to the first name attribute if present
         const nameAttr = inputElements.first().attr('name');
         if (nameAttr) {
           fieldName = nameAttr;
-          console.log(`[DEBUG] Found field name: ${fieldName}`);
+          console.log(`[DEBUG] Fallback field name: ${fieldName}`);
         }
       }
       

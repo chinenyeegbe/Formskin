@@ -2,7 +2,7 @@ import express from 'express';
 import { createServer, type Server } from 'http';
 import { z } from 'zod';
 import { GoogleFormParser, extractFormId } from './form-parser.js';
-import { GoogleFormSubmitter } from './form-submitter.js';
+import { GoogleFormSubmitter, isValidEntryFieldName, normalizeEntryFieldName } from './form-submitter.js';
 import { formCache } from './cache.js';
 import { storage } from './storage.js';
 import { parseFormRequestSchema } from '../shared/schema.js';
@@ -201,6 +201,67 @@ router.post('/api/submit', async (req, res) => {
     const cacheKey = formUrl || formId;
     const cachedForm = cacheKey ? formCache.get(cacheKey) : null;
 
+    // Normalize and map incoming answers (which might be keyed by question text) to entry IDs
+    const debugEnabled = process.env.DEBUG_FORM_SUBMIT === 'true' || process.env.DEBUG_FORM_SUBMIT === '1';
+
+    // Helper: normalize question label keys for mapping
+    const normalizeLabelKey = (s: string) => {
+      try {
+        return (s || '')
+          .toLowerCase()
+          .replace(/\s+/g, ' ')
+          .trim()
+          .replace(/["'`’“”\(\)\[\]\{\}:;,.!?]/g, '')
+          .replace(/\s+/g, ' ');
+      } catch {
+        return s;
+      }
+    };
+
+    // Helper: map answers using available questions with text and fieldName
+    const mapAnswersToEntryIds = (
+      inputAnswers: Record<string, string | string[]>,
+      questionsForMapping: Array<{ text: string; fieldName: string }>
+    ): Record<string, string | string[]> => {
+      if (!inputAnswers) return {};
+      const mapped: Record<string, string | string[]> = {};
+
+      // Build lookup from normalized text -> fieldName
+      const byText = new Map<string, string>();
+      for (const q of questionsForMapping) {
+        const norm = normalizeLabelKey(q.text);
+        if (norm) {
+          byText.set(norm, q.fieldName);
+        }
+      }
+
+      for (const [key, value] of Object.entries(inputAnswers)) {
+        // If already an entry field, normalize and keep
+        if (isValidEntryFieldName(key)) {
+          mapped[normalizeEntryFieldName(key)] = value;
+          continue;
+        }
+
+        // Try to map by normalized question text
+        const candidate = byText.get(normalizeLabelKey(key));
+        if (candidate) {
+          mapped[candidate] = value;
+          if (debugEnabled) {
+            console.log(`[DEBUG] Mapped answer key "${key}" -> ${candidate}`);
+          }
+          continue;
+        }
+
+        // Fallback: keep original key (submitter may still handle some variants)
+        mapped[key] = value;
+      }
+
+      if (debugEnabled) {
+        console.log('[DEBUG] Mapped answers keys:', Object.keys(mapped));
+      }
+      return mapped;
+    };
+
     let result;
     if (cachedForm) {
       // Submit using cached parsed data (preferred: includes hidden tokens)
@@ -213,7 +274,9 @@ router.post('/api/submit', async (req, res) => {
           required: q.required
         }))
       );
-      result = await submitter.submit(answers);
+      // Map answers using cached questions (have text + fieldName)
+      const mappedAnswers = mapAnswersToEntryIds(answers, cachedForm.questions.map(q => ({ text: q.text, fieldName: q.fieldName })));
+      result = await submitter.submit(mappedAnswers);
   } else if (formId) {
       // Fallback: build from storage when cache is missing
       const form = await storage.getForm(formId);
@@ -223,10 +286,19 @@ router.post('/api/submit', async (req, res) => {
           error: 'Form not found. Please parse the form first.'
         });
       }
-      const questions = await storage.getQuestionsByFormId(formId);
-      // Attempt to fetch live form to extract hidden tokens and confirm actionUrl
+      let questions = await storage.getQuestionsByFormId(formId);
+      // Lightweight questions used for submission only
+      let submitQuestions = questions.map(q => ({
+        fieldName: q.fieldName,
+        type: q.type as any,
+        required: q.required
+      }));
+      // Attempt to fetch live form to extract hidden tokens, confirm actionUrl, and refresh questions
       let hiddenTokens: Record<string, string> = {};
       let actionUrl = form.actionUrl;
+
+      // Prefer these for mapping (include text)
+      let mappingQuestions: Array<{ text: string; fieldName: string }> = questions.map(q => ({ text: q.text, fieldName: q.fieldName }));
 
       try {
         // Derive a view URL from the stored actionUrl or formId
@@ -261,6 +333,14 @@ router.post('/api/submit', async (req, res) => {
           const parsedForm = parser.parse();
           hiddenTokens = parsedForm.hiddenTokens || {};
           actionUrl = parsedForm.actionUrl || form.actionUrl;
+          // Replace submission questions with live parsed versions to ensure accurate field names and required flags
+          submitQuestions = parsedForm.questions.map(q => ({
+            fieldName: q.fieldName,
+            type: q.type,
+            required: q.required
+          }));
+          // Use parsed questions for mapping by text
+          mappingQuestions = parsedForm.questions.map(q => ({ text: q.text, fieldName: q.fieldName }));
         } else {
           console.warn('Failed to fetch live form for hidden tokens:', response.status, response.statusText);
         }
@@ -271,13 +351,11 @@ router.post('/api/submit', async (req, res) => {
       const submitter = new GoogleFormSubmitter(
         actionUrl,
         hiddenTokens,
-        questions.map(q => ({
-          fieldName: q.fieldName,
-          type: q.type as any,
-          required: q.required
-        }))
+        submitQuestions
       );
-      result = await submitter.submit(answers);
+      // Map answers using available questions (parsed preferred, else storage)
+      const mappedAnswers = mapAnswersToEntryIds(answers, mappingQuestions);
+      result = await submitter.submit(mappedAnswers);
     } else {
       return res.status(400).json({
         success: false,

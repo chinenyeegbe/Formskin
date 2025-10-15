@@ -52,38 +52,174 @@ function buildOneAnswer(questions) {
   return { [q.fieldName]: ans };
 }
 
+function buildRequiredAnswers(questions) {
+  const answers = {};
+  if (!Array.isArray(questions)) return answers;
+
+  const pickFirstOption = (q) => {
+    const opt = (Array.isArray(q.options) && q.options[0]) || { text: 'Option 1', value: 'Option 1' };
+    return opt.value || opt.text || 'Option 1';
+  };
+
+  for (const q of questions) {
+    if (!q || !q.required || !q.fieldName) continue;
+    switch (q.type) {
+      case 'short_answer':
+      case 'paragraph':
+        answers[q.fieldName] = 'Test answer';
+        break;
+      case 'multiple_choice':
+      case 'dropdown':
+      case 'linear_scale':
+      case 'rating':
+        answers[q.fieldName] = pickFirstOption(q);
+        break;
+      case 'checkboxes':
+        if (Array.isArray(q.options) && q.options.length > 0) {
+          const opts = q.options.slice(0, Math.min(2, q.options.length));
+          answers[q.fieldName] = opts.map(o => o.value || o.text || 'Option');
+        } else {
+          answers[q.fieldName] = ['Option 1'];
+        }
+        break;
+      case 'date':
+        answers[q.fieldName] = '2025-10-11';
+        break;
+      case 'time':
+        answers[q.fieldName] = '14:30';
+        break;
+      case 'datetime':
+        answers[q.fieldName] = '2025-10-11T14:30';
+        break;
+      case 'multiple_choice_grid':
+      case 'checkbox_grid':
+        // Provide a simple string; server will append appropriately
+        answers[q.fieldName] = pickFirstOption(q);
+        break;
+      default:
+        // Fallback
+        answers[q.fieldName] = pickFirstOption(q);
+        break;
+    }
+  }
+
+  // If no required questions, answer at least one to exercise submit path
+  if (Object.keys(answers).length === 0) {
+    const one = buildOneAnswer(questions);
+    return one || answers;
+  }
+
+  return answers;
+}
+
+// Fallback: build answers for all questions when required flags are unreliable
+function buildAnswersForAllQuestions(questions) {
+  const answers = {};
+  if (!Array.isArray(questions)) return answers;
+
+  const pickFirstOption = (q) => {
+    const opt = (Array.isArray(q.options) && q.options[0]) || { text: 'Option 1', value: 'Option 1' };
+    return opt.value || opt.text || 'Option 1';
+  };
+
+  for (const q of questions) {
+    if (!q || !q.fieldName) continue;
+    switch (q.type) {
+      case 'short_answer': {
+        const text = (q.text || '').toLowerCase();
+        if (text.includes('email')) {
+          answers[q.fieldName] = 'test@example.com';
+        } else if (text.includes('phone')) {
+          answers[q.fieldName] = '+1 555-123-4567';
+        } else if (text.includes('name')) {
+          answers[q.fieldName] = 'Test User';
+        } else {
+          answers[q.fieldName] = 'Test answer';
+        }
+        break;
+      }
+      case 'paragraph':
+        answers[q.fieldName] = 'This is a longer test answer for verification.';
+        break;
+      case 'multiple_choice':
+      case 'dropdown':
+      case 'linear_scale':
+      case 'rating':
+        answers[q.fieldName] = pickFirstOption(q);
+        break;
+      case 'checkboxes':
+        if (Array.isArray(q.options) && q.options.length > 0) {
+          const opts = q.options.slice(0, Math.min(2, q.options.length));
+          answers[q.fieldName] = opts.map(o => o.value || o.text || 'Option');
+        } else {
+          answers[q.fieldName] = ['Option 1'];
+        }
+        break;
+      case 'date':
+        answers[q.fieldName] = '2025-10-11';
+        break;
+      case 'time':
+        answers[q.fieldName] = '14:30';
+        break;
+      case 'datetime':
+        answers[q.fieldName] = '2025-10-11T14:30';
+        break;
+      case 'multiple_choice_grid':
+      case 'checkbox_grid':
+        // Provide a simple string; server will append appropriately
+        answers[q.fieldName] = pickFirstOption(q);
+        break;
+      default:
+        answers[q.fieldName] = pickFirstOption(q);
+        break;
+    }
+  }
+
+  return answers;
+}
+
 (async () => {
   console.error('Parsing form...');
   const parseRes = await postJSON(`${base}/api/parse`, { url: formUrl });
   writeFileSync('/tmp/parse-result.json', JSON.stringify(parseRes, null, 2));
-  const formId = parseRes?.form?.id;
-  const questions = parseRes?.questions ?? [];
+  // Support multiple response shapes: { success, data }, or legacy { form, questions }
+  const parseData = parseRes?.data || parseRes?.form || parseRes;
+  const formId = parseData?.id;
+  const questions = parseData?.questions ?? [];
   if (!formId || !questions.length) {
     console.error('Parse failed or missing formId/questions. See /tmp/parse-result.json');
     console.log(JSON.stringify({ step: 'parse', ok: false, parseRes }));
     process.exit(1);
   }
 
-  const answers = buildOneAnswer(questions);
-  if (!answers) {
+  // Always answer all questions to avoid Google 400 due to missing required fields
+  const answers = buildAnswersForAllQuestions(questions);
+  if (!answers || Object.keys(answers).length === 0) {
     console.error('No questions to answer.');
     console.log(JSON.stringify({ step: 'answers', ok: false }));
     process.exit(1);
   }
 
-  console.error('Submitting one answer...');
+  console.error('Submitting answers for all questions...');
   const submitRes = await postJSON(`${base}/api/submit`, { formId, answers });
   writeFileSync('/tmp/submit-result.json', JSON.stringify(submitRes, null, 2));
 
   console.error('Fetching stored responses...');
   const responses = await getJSON(`${base}/api/forms/${formId}/responses`);
+  const responsesData = responses?.data || responses;
+  const responsesCount = Array.isArray(responsesData)
+    ? responsesData.length
+    : (responsesData?.count ?? (responsesData?.responses?.length ?? null));
+  const firstResponse = Array.isArray(responsesData)
+    ? responsesData[0]
+    : (responsesData?.responses?.[0] ?? null);
   console.log(JSON.stringify({
     step: 'done',
     ok: true,
     formId,
     answered: answers,
-    submitStatus: submitRes?.status ?? submitRes?.ok ?? null,
-    responsesCount: responses?.count ?? (responses?.responses?.length ?? null),
-    firstResponse: responses?.responses?.[0] ?? null
+    submitStatus: submitRes?.success ?? submitRes?.status ?? submitRes?.ok ?? null,
+    responsesCount,
+    firstResponse
   }));
 })();
