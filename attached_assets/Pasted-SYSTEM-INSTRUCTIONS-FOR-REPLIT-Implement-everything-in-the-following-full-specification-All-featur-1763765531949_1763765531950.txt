@@ -1,0 +1,198 @@
+SYSTEM INSTRUCTIONS FOR REPLIT
+
+Implement everything in the following full specification.
+All features must follow all acceptance criteria exactly.
+Use Supabase for all database + auth + metadata.
+Use Paddle for payments and webhook verification.
+Use Zoho Transactional Mail for emails.
+Use a clean, modular codebase with clear APIs and front-end components.
+
+⸻
+
+FEATURE SET (MANDATORY)
+
+1. Persist Google Form Links
+	•	When a user pastes a Google Form link, store it in Supabase.
+	•	If the user is authenticated, attach the form to their user ID.
+	•	If anonymous, mark it as anonymous_owner = true.
+	•	Anonymous forms have no persistence beyond 24 hours.
+
+ACCEPTANCE CRITERIA:
+	•	Refreshing the page does not lose the form link for authenticated users.
+	•	Anonymous users see a notice that their form will auto-expire in 24 hours.
+	•	Supabase stores: original_url, beautified_url, user_id, created_at, updated_at, is_archived, is_anonymous.
+
+⸻
+
+2. Authentication (Supabase Auth)
+	•	Email/password + Google OAuth.
+	•	After login, redirect user to the dashboard.
+
+ACCEPTANCE CRITERIA:
+	•	Users can log in / sign up / reset password.
+	•	Logged-in users can view all forms they created.
+	•	Anonymous users can still beautify up to 3 forms but no persistence beyond 24h.
+
+⸻
+
+3. Dashboard
+	•	Display all user-owned forms with metadata.
+
+Dashboard displays:
+	•	Form title
+	•	Original URL
+	•	Beautified URL
+	•	Creation timestamp
+	•	Last edited timestamp
+	•	Status: Active / Archived
+
+ACCEPTANCE CRITERIA:
+	•	Clicking a form opens an edit/preview screen.
+	•	Dashboard sorting by date works.
+
+⸻
+
+4. Sharing & Link Logic
+
+4.1 Share Link Generation
+	•	Generate a unique share URL for each beautified form.
+	•	Shared page must include:
+	•	Formskin branding
+	•	CTA “Beautify your Google Form”
+	•	CTA “Discover interesting forms”
+
+4.2 Anonymous Form Expiry
+	•	Anonymous forms expire 24 hours after creation.
+	•	Expired form links redirect to landing page with message.
+
+ACCEPTANCE CRITERIA:
+	•	Background task or scheduled function archives expired forms.
+	•	Archived forms remain in DB but their URLs return an “expired” message.
+	•	Anonymous users are shown a modal warning before sharing.
+
+⸻
+
+5. Archiving Logic
+	•	is_archived = true whenever:
+	•	System auto archives expired anonymous forms
+	•	User manually archives
+	•	Archived forms:
+	•	Cannot be previewed
+	•	Share link redirects to landing page
+	•	Must still remain in database for analytics
+
+⸻
+
+6. Payments (Paddle)
+
+6.1 Free Limit
+	•	Free tier allows beautifying up to 3 forms.
+	•	Attempting a 4th form triggers an upgrade modal.
+
+6.2 Checkout
+	•	Paddle opens in a modal or new window.
+	•	On success: set premium = true in Supabase.
+
+6.3 Billing Webhooks
+	•	On subscription events (created, canceled, past_due), update user billing record.
+	•	Must verify Paddle webhook signature properly.
+
+⸻
+
+7. Form Discovery Engine
+
+7.1 Scraper Script
+	•	Build a server-side script that finds public Google Forms online.
+	•	Use safe queries like:
+"site:docs.google.com/forms" "viewform"
+	•	Never access private or login-gated forms.
+
+7.2 AI-Generated Blurbs
+	•	For each discovered form:
+	•	Extract title + description
+	•	Generate a short social-style blurb (store it)
+	•	Associate discovered metadata in discover_forms table
+
+7.3 Discover Page
+	•	Infinite scrolling list of discovered forms.
+	•	Card shows:
+	•	Title
+	•	AI blurb
+	•	Link to original form
+	•	CTA: “Beautify your own Google Form”
+
+ACCEPTANCE CRITERIA:
+	•	Page must load smoothly and support lazy loading.
+	•	Only show non-expired forms.
+
+⸻
+
+8. Branding
+	•	Shared beautified forms must include:
+	•	Sticky footer: “Created with Formskin”
+	•	Brand logo top-left
+	•	CTA button linking to landing page
+
+ACCEPTANCE CRITERIA:
+	•	Branding must be obvious but not intrusive.
+
+⸻
+
+9. Transactional Emails (Zoho)
+
+Implement transactional email sends for:
+	•	User signup
+	•	Form archived (manual or auto)
+	•	Payment success
+	•	Payment failure
+	•	Form 24-hour expiry warning for anonymous users
+
+Use the proper Zoho transactional mail API (user will provide name if needed).
+
+⸻
+
+TECH CONSTRAINTS
+	•	Use Supabase for storage, authentication, metadata, and scheduled jobs.
+	•	Use Paddle as the payment provider.
+	•	Use Zoho transactional mail for sending emails.
+	•	Do not include other external integrations unless explicitly approved.
+	•	Keep the codebase modular and easy for humans to maintain.
+
+⸻
+
+DELIVERABLES
+
+Replit must generate:
+	1.	Full backend implementation
+	•	Routes
+	•	Database schema
+	•	Logic for scraping, archiving, sharing, payments, auth
+	2.	Frontend
+	•	Landing page
+	•	Dashboard
+	•	Beautifier preview screen
+	•	Share page
+	•	Discover page
+	•	Auth pages
+	•	Upgrade modal
+	•	Expired notice page
+	3.	Supabase schema
+	•	users
+	•	forms
+	•	discover_forms
+	•	payments
+	•	analytics
+	4.	Paddle Webhook handling
+	5.	Cron jobs / scheduled tasks
+	•	Auto-archive expired forms
+	•	Run form discovery scrapes
+	•	Run expiry warnings
+	6.	Email templates & sending logic
+
+⸻
+
+FINAL INSTRUCTION FOR REPLIT AGENT
+
+Build the entire Formskin platform according to all the specs and acceptance criteria above.
+Ask only if a required vendor detail is missing (e.g., Zoho transactional mail product name).
+Otherwise, generate all code, components, routes, schema, and background tasks automatically.

@@ -71,6 +71,19 @@ const parseLimiter = rateLimit({
 app.use("/api", apiLimiter);
 app.use("/api/parse", parseLimiter);
 
+// Paddle webhook needs raw body for signature verification - parse BEFORE express.json
+app.post('/api/webhooks/paddle', express.raw({ type: 'application/json' }), async (req, res) => {
+  try {
+    const { handlePaddleWebhook } = await import('./paddleWebhook');
+    // Parse body manually for webhook handler
+    req.body = JSON.parse(req.body.toString());
+    await handlePaddleWebhook(req, res);
+  } catch (error) {
+    console.error('Paddle webhook error:', error);
+    res.status(500).json({ error: 'Webhook processing failed' });
+  }
+});
+
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: false }));
 
@@ -92,7 +105,29 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  // Import and set up Formskin features
+  const { setupAuth } = await import('./auth');
+  const { setupSupabaseRoutes } = await import('./supabaseRoutes');
+  const { handlePaddleWebhook } = await import('./paddleWebhook');
+  const { startCronJobs } = await import('./cronJobs');
+  
+  // Set up Supabase authentication
+  setupAuth(app);
+  
+  // Set up Formskin-specific routes
+  setupSupabaseRoutes(app);
+  
+  // Paddle webhook is now registered above (before JSON parsing)
+  
+  // Register legacy routes
   const server = await registerRoutes(app);
+  
+  // Start cron jobs for form archiving and discovery
+  if (process.env.NODE_ENV === 'production') {
+    startCronJobs();
+  } else {
+    console.log('Cron jobs disabled in development mode');
+  }
 
   app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;

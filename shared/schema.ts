@@ -87,11 +87,15 @@ export const analyticsTable = pgTable("analytics", {
 // Zod schemas for validation
 export const formInsertSchema = createInsertSchema(formsTable).omit({ id: true, createdAt: true, updatedAt: true });
 export const formSelectSchema = createSelectSchema(formsTable);
+export const questionInsertSchema = createInsertSchema(questionsTable).omit({ id: true });
+export const responseInsertSchema = createInsertSchema(responsesTable).omit({ id: true, submittedAt: true });
 
 export type Form = typeof formsTable.$inferSelect;
 export type InsertForm = z.infer<typeof formInsertSchema>;
 export type Question = typeof questionsTable.$inferSelect;
+export type InsertQuestion = z.infer<typeof questionInsertSchema>;
 export type Response = typeof responsesTable.$inferSelect;
+export type InsertResponse = z.infer<typeof responseInsertSchema>;
 export type DiscoverForm = typeof discoverFormsTable.$inferSelect;
 export type Payment = typeof paymentsTable.$inferSelect;
 
@@ -99,3 +103,21 @@ export type Payment = typeof paymentsTable.$inferSelect;
 export const forms = formsTable;
 export const questions = questionsTable;
 export const responses = responsesTable;
+
+// Legacy Zod schemas for backward compatibility with routes.ts
+export const parseFormRequestSchema = z.object({
+  url: z.string().url(),
+});
+
+export const submitFormRequestSchema = z.object({
+  formId: z.string(),
+  answers: z.record(z.string(), z.union([z.string(), z.array(z.string())])),
+});
+
+export const updateFormThemeRequestSchema = z.object({
+  formId: z.string(),
+  theme: z.string(),
+});
+
+export const insertFormSchema = formInsertSchema;
+export const insertQuestionSchema = questionInsertSchema;
