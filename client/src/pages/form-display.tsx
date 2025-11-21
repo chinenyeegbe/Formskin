@@ -6,6 +6,7 @@ import { Progress } from "@/components/ui/progress";
 import { FormQuestion } from "@/components/form-question";
 import { LoadingOverlay } from "@/components/loading-overlay";
 import { ErrorModal } from "@/components/error-modal";
+import { FormskinBranding } from "@/components/formskin-branding";
 import { apiRequest } from "@/lib/queryClient";
 import { useTheme } from "@/lib/theme-context";
 import type { Question, Form, FormSection } from "@shared/schema";
@@ -291,6 +292,7 @@ export default function FormDisplay() {
             </div>
           </div>
         </div>
+        <FormskinBranding />
       </section>
     );
   }
@@ -316,6 +318,7 @@ export default function FormDisplay() {
             </div>
           </div>
         </div>
+        <FormskinBranding />
       </section>
     );
   }
@@ -385,6 +388,8 @@ export default function FormDisplay() {
         message={error || ""}
         onClose={() => setError(null)}
       />
+
+      <FormskinBranding />
     </>
   );
 }

@@ -99,6 +99,13 @@ export type InsertResponse = z.infer<typeof responseInsertSchema>;
 export type DiscoverForm = typeof discoverFormsTable.$inferSelect;
 export type Payment = typeof paymentsTable.$inferSelect;
 
+// Legacy types for backward compatibility
+export interface FormSection {
+  id: string;
+  title: string;
+  description?: string;
+}
+
 // Legacy schemas for backward compatibility
 export const forms = formsTable;
 export const questions = questionsTable;
