@@ -1559,7 +1559,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Update intro page if provided
       if (introPage !== undefined) {
-        finalForm.introPage = introPage;
+        finalForm.intro_page = introPage;
         hasUpdates = true;
       }
 
@@ -1703,11 +1703,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: 'Form not found' });
       }
       
-      // Store response in our system
-      await storage.createResponse({
-        formId,
-        answers
-      });
+      // Store response in our system - store each answer as individual response
+      for (const [fieldName, value] of Object.entries(answers)) {
+        await storage.createResponse({
+          formId,
+          questionId: fieldName, // Use field name as question ID for now
+          value: Array.isArray(value) ? value.join(', ') : String(value)
+        } as any);
+      }
       
       // Get questions to properly map field names
       const questions = await storage.getQuestionsByFormId(formId);
@@ -1716,11 +1719,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const formData = buildSubmissionFormData(answers, questions);
       
       console.log('=== GOOGLE FORMS SUBMISSION DEBUG ===');
-      console.log('Form action URL:', form.actionUrl);
+      console.log('Form action URL:', form.action_url);
       console.log('Answers received:', JSON.stringify(answers, null, 2));
       console.log('Questions mapping:');
       questions.forEach(q => {
-        console.log(`  - "${q.text}": ${q.fieldName} (${q.type})`);
+        console.log(`  - "${q.title}": (${q.type})`);
       });
       
       // formData constructed via helper
@@ -1742,13 +1745,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.warn('Hidden token append error:', tokenErr);
       }
       
-      console.log('Submitting to Google Forms:', form.actionUrl);
+      console.log('Submitting to Google Forms:', form.action_url);
       console.log('Form data being submitted:', Object.fromEntries(formData.entries()));
       
-      // Security: Validate actionUrl before submission
+      // Security: Validate action_url before submission
+      if (!form.action_url) {
+        throw new Error('Form has no action URL');
+      }
+      
       let submitUrl;
       try {
-        submitUrl = new URL(form.actionUrl);
+        submitUrl = new URL(form.action_url);
       } catch {
         throw new Error('Invalid form action URL');
       }
@@ -1766,7 +1773,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Enhanced headers to better mimic a real browser request
       // Note: Content-Type is automatically set by fetch when using URLSearchParams
-      const response = await fetch(form.actionUrl, {
+      const response = await fetch(form.action_url, {
         method: 'POST',
         body: formData,
         headers: {
@@ -1775,7 +1782,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           'Accept-Language': 'en-US,en;q=0.5',
           'Accept-Encoding': 'gzip, deflate, br',
           'Origin': 'https://docs.google.com',
-          'Referer': form.actionUrl.replace('/formResponse', '/viewform'),
+          'Referer': (form.action_url || '').replace('/formResponse', '/viewform'),
           'Upgrade-Insecure-Requests': '1'
         },
         redirect: 'manual' // Don't follow redirects automatically
@@ -1861,17 +1868,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: 'Form not found' });
       }
 
-      await storage.createResponse({ formId: validatedFormId, answers: validatedAnswers });
+      // Store response in our system - store each answer as individual response
+      for (const [fieldName, value] of Object.entries(validatedAnswers)) {
+        await storage.createResponse({
+          formId: validatedFormId,
+          questionId: fieldName,
+          value: Array.isArray(value) ? value.join(', ') : String(value)
+        } as any);
+      }
 
       const questions = await storage.getQuestionsByFormId(validatedFormId);
 
       const formData = buildSubmissionFormData(validatedAnswers, questions);
       console.log('=== GOOGLE FORMS SUBMISSION DEBUG (compat route) ===');
-      console.log('Form action URL:', form.actionUrl);
+      console.log('Form action URL:', form.action_url);
       console.log('Answers received:', JSON.stringify(validatedAnswers, null, 2));
       console.log('Questions mapping:');
       questions.forEach(q => {
-        console.log(`  - "${q.text}": ${q.fieldName} (${q.type})`);
+        console.log(`  - "${q.title}": (${q.type})`);
       });
 
       // formData constructed via helper
@@ -1893,12 +1907,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.warn('Hidden token append error (compat route):', tokenErr);
       }
 
-      console.log('Submitting to Google Forms:', form.actionUrl);
+      if (!form.action_url) {
+        throw new Error('Form has no action URL');
+      }
+      
+      console.log('Submitting to Google Forms:', form.action_url);
       console.log('Form data being submitted:', Object.fromEntries(formData.entries()));
 
       let submitUrl;
       try {
-        submitUrl = new URL(form.actionUrl);
+        submitUrl = new URL(form.action_url);
       } catch {
         throw new Error('Invalid form action URL');
       }
@@ -1912,7 +1930,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         throw new Error('Invalid form action URL - must be a formResponse endpoint');
       }
 
-      const response = await fetch(form.actionUrl, {
+      const response = await fetch(form.action_url, {
         method: 'POST',
         body: formData,
         headers: {
@@ -1921,7 +1939,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           'Accept-Language': 'en-US,en;q=0.5',
           'Accept-Encoding': 'gzip, deflate, br',
           'Origin': 'https://docs.google.com',
-          'Referer': form.actionUrl.replace('/formResponse', '/viewform'),
+          'Referer': (form.action_url || '').replace('/formResponse', '/viewform'),
           'Upgrade-Insecure-Requests': '1'
         },
         redirect: 'manual'

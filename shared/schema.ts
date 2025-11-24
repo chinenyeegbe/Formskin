@@ -1,127 +1,115 @@
 import { z } from "zod";
-import { pgTable, varchar, text, integer, boolean, timestamp, jsonb, index } from "drizzle-orm/pg-core";
-import { createInsertSchema, createSelectSchema } from "drizzle-zod";
-import { sql } from "drizzle-orm";
 
-// Actual database schema (matches Neon PostgreSQL setup with Formskin extensions)
-export const formsTable = pgTable("forms", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id"), // NULL for anonymous forms
-  originalUrl: text("original_url"),
-  beautifiedUrl: varchar("beautified_url", { length: 500 }).unique(),
-  title: text("title").notNull(),
-  description: text("description"),
-  actionUrl: text("action_url"),
-  totalQuestions: integer("total_questions"),
-  theme: varchar("theme", { length: 50 }).default("indigo"),
-  sections: jsonb("sections").$type<{ id: string; title?: string; description?: string; order: number; questionIds: string[] }[]>(),
-  introPage: jsonb("intro_page").$type<{ enabled?: boolean; title?: string; description?: string; buttonText?: string }>(),
-  isAnonymous: boolean("is_anonymous").default(false),
-  isArchived: boolean("is_archived").default(false),
-  requiresLogin: boolean("requires_login").default(false),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
-}, (table) => [
-  index("idx_user_id").on(table.userId),
-  index("idx_created_at").on(table.createdAt),
-  index("idx_is_archived").on(table.isArchived),
-  index("idx_beautified_url").on(table.beautifiedUrl),
-]);
+// Supabase-based Formskin schema
+// Types for database tables (snake_case to match Supabase)
 
-export const questionsTable = pgTable("questions", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  formId: varchar("form_id").notNull().references(() => formsTable.id, { onDelete: 'cascade' }),
-  title: text("title").notNull(),
-  type: varchar("type", { length: 50 }).notNull(),
-  options: jsonb("options").$type<{ value: string; text: string }[]>(),
-  required: boolean("required").default(false),
-  orderIndex: integer("order_index").notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
-}, (table) => [
-  index("idx_form_id_questions").on(table.formId),
-]);
-
-export const responsesTable = pgTable("responses", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  formId: varchar("form_id").notNull().references(() => formsTable.id, { onDelete: 'cascade' }),
-  questionId: varchar("question_id").notNull().references(() => questionsTable.id, { onDelete: 'cascade' }),
-  value: text("value"),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
-}, (table) => [
-  index("idx_form_id_responses").on(table.formId),
-  index("idx_question_id_responses").on(table.questionId),
-]);
-
-export const paymentsTable = pgTable("payments", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").notNull().unique(),
-  paddleCustomerId: varchar("paddle_customer_id", { length: 100 }),
-  paddleSubscriptionId: varchar("paddle_subscription_id", { length: 100 }),
-  isPremium: boolean("is_premium").default(false),
-  plan: varchar("plan", { length: 50 }).default("free"),
-  seats: integer("seats").default(1),
-  status: varchar("status", { length: 50 }).default("active"),
-  currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
-}, (table) => [
-  index("idx_user_id_payments").on(table.userId),
-]);
-
-export const discoverFormsTable = pgTable("discover_forms", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  originalUrl: text("original_url").notNull().unique(),
-  title: varchar("title", { length: 500 }),
-  description: text("description"),
-  aiBlurb: text("ai_blurb"),
-  imageUrl: text("image_url"),
-  scrapedAt: timestamp("scraped_at", { withTimezone: true }).defaultNow(),
-  isArchived: boolean("is_archived").default(false),
-});
-
-export const analyticsTable = pgTable("analytics", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  formId: varchar("form_id").references(() => formsTable.id, { onDelete: 'cascade' }),
-  event: varchar("event", { length: 100 }).notNull(),
-  userId: varchar("user_id"),
-  anonymousId: varchar("anonymous_id"),
-  metadata: jsonb("metadata"),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
-}, (table) => [
-  index("idx_analytics_form_id").on(table.formId),
-  index("idx_analytics_created_at").on(table.createdAt),
-]);
-
-// Zod schemas for validation
-export const formInsertSchema = createInsertSchema(formsTable).omit({ id: true, createdAt: true, updatedAt: true });
-export const formSelectSchema = createSelectSchema(formsTable);
-export const questionInsertSchema = createInsertSchema(questionsTable).omit({ id: true, createdAt: true, updatedAt: true });
-export const responseInsertSchema = createInsertSchema(responsesTable).omit({ id: true, createdAt: true });
-
-// Types
-export type Form = typeof formsTable.$inferSelect;
-export type InsertForm = z.infer<typeof formInsertSchema>;
-export type Question = typeof questionsTable.$inferSelect;
-export type InsertQuestion = z.infer<typeof questionInsertSchema>;
-export type Response = typeof responsesTable.$inferSelect;
-export type InsertResponse = z.infer<typeof responseInsertSchema>;
-export type Payment = typeof paymentsTable.$inferSelect;
-export type DiscoverForm = typeof discoverFormsTable.$inferSelect;
-
-// Sections interface for form organization
-export interface FormSection {
+export interface Form {
   id: string;
+  user_id: string | null;
+  original_url: string | null;
+  beautified_url: string | null;
   title: string;
-  description?: string;
+  description: string | null;
+  action_url: string | null;
+  total_questions: number | null;
+  theme: string;
+  sections: any | null;
+  intro_page: any | null;
+  is_anonymous: boolean;
+  is_archived: boolean;
+  requires_login: boolean;
+  created_at: string;
+  updated_at: string;
+  introPage?: any; // camelCase alias for backward compat
+  actionUrl?: string; // camelCase alias for backward compat
 }
 
-// Legacy schemas for backward compatibility with routes.ts
-export const forms = formsTable;
-export const questions = questionsTable;
-export const responses = responsesTable;
+export interface Question {
+  id: string;
+  form_id: string;
+  title: string;
+  type: string;
+  options: any | null;
+  required: boolean;
+  order_index: number;
+  created_at: string;
+  updated_at: string;
+  field_name?: string; // For Google Forms field mapping
+  section_id?: string; // For grouping questions into sections
+  description?: string; // Optional question description
+  text?: string; // Alias for title for backward compatibility
+  fieldName?: string; // camelCase alias for backward compat
+  sectionId?: string; // camelCase alias for backward compat
+}
 
-// Legacy Zod schemas for backward compatibility with routes.ts
+export interface Response {
+  id: string;
+  form_id: string;
+  question_id: string;
+  value: string | null;
+  created_at: string;
+}
+
+export interface Payment {
+  id: string;
+  user_id: string;
+  paddle_customer_id: string | null;
+  paddle_subscription_id: string | null;
+  is_premium: boolean;
+  plan: string;
+  seats: number;
+  status: string;
+  current_period_end: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DiscoverForm {
+  id: string;
+  original_url: string;
+  title: string | null;
+  description: string | null;
+  ai_blurb: string | null;
+  image_url: string | null;
+  scraped_at: string;
+  is_archived: boolean;
+}
+
+// Types for Replit Auth
+export interface User {
+  id: string;
+  email: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  profileImageUrl: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface UpsertUser {
+  id?: string;
+  email?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  profileImageUrl?: string | null;
+}
+
+// Guest link types
+export interface GuestLink {
+  id: string;
+  formId: string;
+  token: string;
+  createdAt: Date;
+  expiresAt: Date;
+}
+
+export interface InsertGuestLink {
+  formId: string;
+  token: string;
+  expiresAt: Date;
+}
+
+// Zod schemas for validation
 export const parseFormRequestSchema = z.object({
   url: z.string().url(),
 });
@@ -136,5 +124,41 @@ export const updateFormThemeRequestSchema = z.object({
   theme: z.string(),
 });
 
-export const insertFormSchema = formInsertSchema;
-export const insertQuestionSchema = questionInsertSchema;
+export const insertFormSchema = z.object({
+  originalUrl: z.string().url(),
+  title: z.string().optional(),
+  description: z.string().optional(),
+  actionUrl: z.string().optional(),
+  totalQuestions: z.number().optional(),
+  theme: z.string().optional(),
+  requiresLogin: z.boolean().optional(),
+  sections: z.any().optional(),
+  introPage: z.any().optional(),
+});
+
+export const insertQuestionSchema = z.object({
+  formId: z.string(),
+  title: z.string(),
+  type: z.string(),
+  options: z.any().optional(),
+  required: z.boolean().optional(),
+  orderIndex: z.number(),
+});
+
+export const insertResponseSchema = z.object({
+  formId: z.string(),
+  questionId: z.string(),
+  value: z.string().nullable().optional(),
+});
+
+// Interface for sections
+export interface FormSection {
+  id: string;
+  title: string;
+  description?: string;
+}
+
+// Type aliases for insert operations
+export type InsertForm = z.infer<typeof insertFormSchema>;
+export type InsertQuestion = z.infer<typeof insertQuestionSchema>;
+export type InsertResponse = z.infer<typeof insertResponseSchema>;

@@ -1,4 +1,4 @@
-import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse, type User, type UpsertUser, type GuestLink, type InsertGuestLink } from "@shared/schema";
+import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse, type User, type UpsertUser, type GuestLink, type InsertGuestLink, type Payment, type DiscoverForm } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -64,14 +64,23 @@ export class MemStorage implements IStorage {
   async createForm(insertForm: InsertForm): Promise<Form> {
     const id = randomUUID();
     const form: Form = { 
-      ...insertForm,
-      description: insertForm.description || undefined, // Convert null to undefined
-      sections: (insertForm.sections as any) || undefined, // Type assertion for array compatibility
-      introPage: (insertForm.introPage as any) || undefined, // Type assertion for compatibility
+      ...insertForm as any,
+      original_url: (insertForm as any).originalUrl,
+      beautified_url: null,
+      action_url: (insertForm as any).actionUrl,
+      total_questions: (insertForm as any).totalQuestions,
+      intro_page: (insertForm as any).introPage,
+      is_anonymous: false,
+      is_archived: false,
+      requires_login: (insertForm as any).requiresLogin || false,
       id,
-      theme: insertForm.theme || "indigo",
-      requiresLogin: insertForm.requiresLogin || false,
-      createdAt: new Date()
+      user_id: null,
+      title: (insertForm as any).title || "Untitled Form",
+      description: (insertForm as any).description,
+      theme: (insertForm as any).theme || "indigo",
+      sections: (insertForm as any).sections,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
     };
     this.forms.set(id, form);
     return form;
@@ -100,13 +109,15 @@ export class MemStorage implements IStorage {
   async createQuestion(insertQuestion: InsertQuestion): Promise<Question> {
     const id = randomUUID();
     const question: Question = { 
-      ...insertQuestion,
-      description: insertQuestion.description || undefined, // Convert null to undefined
-      options: (insertQuestion.options as any) || undefined, // Type assertion for array compatibility
-      sectionId: insertQuestion.sectionId || undefined, // Convert null to undefined
       id,
+      form_id: (insertQuestion as any).formId,
+      title: insertQuestion.title,
+      type: insertQuestion.type,
+      options: insertQuestion.options,
       required: insertQuestion.required || false,
-      type: insertQuestion.type as any // Type assertion for enum compatibility
+      order_index: insertQuestion.orderIndex,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
     };
     this.questions.set(id, question);
     return question;
@@ -114,17 +125,18 @@ export class MemStorage implements IStorage {
 
   async getQuestionsByFormId(formId: string): Promise<Question[]> {
     return Array.from(this.questions.values())
-      .filter(question => question.formId === formId)
-      .sort((a, b) => a.order - b.order);
+      .filter(question => question.form_id === formId)
+      .sort((a, b) => a.order_index - b.order_index);
   }
 
   async createResponse(insertResponse: InsertResponse): Promise<Response> {
     const id = randomUUID();
     const response: Response = { 
-      ...insertResponse,
-      answers: insertResponse.answers as Record<string, string | string[]>, // Type assertion for compatibility
       id,
-      submittedAt: new Date()
+      form_id: (insertResponse as any).formId,
+      question_id: (insertResponse as any).questionId,
+      value: (insertResponse as any).value,
+      created_at: new Date().toISOString()
     };
     this.responses.set(id, response);
     return response;
@@ -132,8 +144,8 @@ export class MemStorage implements IStorage {
 
   async getResponsesByFormId(formId: string): Promise<Response[]> {
     return Array.from(this.responses.values())
-      .filter(response => response.formId === formId)
-      .sort((a, b) => b.submittedAt.getTime() - a.submittedAt.getTime());
+      .filter(response => response.form_id === formId)
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   }
 
   // Guest link operations
