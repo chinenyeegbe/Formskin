@@ -5,9 +5,11 @@ import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import { useTheme } from "@/lib/theme-context";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/lib/auth-context";
 import { FormPreview } from "@/components/form-preview/FormPreview";
 import { CustomizationSidebar } from "@/components/customization/CustomizationSidebar";
-import { ArrowLeft, Settings } from "lucide-react";
+import { CreatorSignupModal } from "@/components/creator-signup-modal";
+import { ArrowLeft, Settings, Clock } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import type { Form, Question } from "@shared/schema";
 
@@ -16,6 +18,8 @@ export default function FormCustomization() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const [showCreatorSignup, setShowCreatorSignup] = useState(false);
   
   // Extract theme from URL parameters or default to indigo
   const urlParams = new URLSearchParams(window.location.search);
@@ -145,6 +149,29 @@ export default function FormCustomization() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {/* Touchpoint C2: Creator signup banner - Show if not authenticated and form is anonymous */}
+      {!user && form?.is_anonymous && (
+        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-blue-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3 flex-1">
+                <Clock className="w-5 h-5 text-blue-600 flex-shrink-0" />
+                <div>
+                  <p className="text-sm font-semibold text-blue-900">Create an account to save your theme preferences</p>
+                  <p className="text-xs text-blue-700 mt-1">Your form expires in 24 hours. Sign up to save it forever and get analytics.</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowCreatorSignup(true)}
+                className="ml-4 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition-colors flex-shrink-0"
+              >
+                Save Form
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <div className="bg-white border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -226,6 +253,14 @@ export default function FormCustomization() {
           </SheetContent>
         </Sheet>
       </div>
+
+      {/* Touchpoint C2: Creator signup modal */}
+      <CreatorSignupModal
+        isOpen={showCreatorSignup}
+        onClose={() => setShowCreatorSignup(false)}
+        context="beforeSharing"
+        formTitle={form.title}
+      />
     </div>
   );
 }

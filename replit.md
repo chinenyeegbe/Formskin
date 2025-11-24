@@ -114,16 +114,77 @@ Formskin transforms Google Forms into beautiful, modern Typeform-style experienc
 
 ### Recently Completed (Jan 4, 2026)
 
-1. **Guest Signup Nudging (Three Touchpoints):**
-   - Touchpoint 1: Modal after form creation (in form-display.tsx)
-   - Touchpoint 2: Banner for expiring forms (< 2 hours left)
-   - Touchpoint 4: Modal for expired forms (blocks access)
-   - Components: SignupNudgeModal.tsx with context-aware messaging
+## Dual Conversion Funnel: Creator + Visitor
 
-2. **Expiry System:**
-   - Added expires_at column to forms table
-   - Backend already checks expiry and returns FORM_EXPIRED
-   - Frontend shows expiry status and offers signup as solution
+### CREATOR Touchpoints (Form Owners - PRIMARY PRIORITY)
+**Goal: Convert guests who created forms to signed-up users**
+
+1. **C1 - After Form Beautification** (form-display.tsx)
+   - Shows after guest dismisses intro page
+   - Modal: "Save Your Beautiful Form"
+   - Message: Highlights permanent saving + no expiry
+   - CTA: [Save This Form] [Sign In] [Skip]
+
+2. **C2 - On Customization Page** (form-customization.tsx)
+   - Blue banner at top of customize page
+   - Shows for anonymous forms
+   - Message: "Create account to save theme preferences & analytics"
+   - CTA: [Save Form] button
+   - Auto-dismissible or click away
+
+3. **C3 - Before Sharing Link** (planned: CustomizationSidebar.tsx)
+   - Modal shows when clicking "Share" button
+   - Message: "Get analytics & manage all your forms from one dashboard"
+   - CTA: [Create Account] [Sign In] [Skip]
+
+4. **C4 - 2 Hours Before Expiry** (planned: backend notification)
+   - Email or in-app warning
+   - Message: "Your form expires in 2 hours"
+   - CTA: [Save Now]
+
+### VISITOR Touchpoints (Form Fillers - SECONDARY)
+**Goal: Convert people filling out forms to creators**
+
+1. **V1 - Thank You Page** (thank-you.tsx)
+   - Modal shows after form submission (if not signed in)
+   - Message: "Like this form? Create your own beautiful forms"
+   - Highlights benefits of creating with Formskin
+   - CTA: [Create Your First Form] [Sign In] [Maybe Later]
+
+2. **V2 - Footer Branding** (formskin-branding.tsx)
+   - Updated to include visitor CTA
+   - Right side: "Make your own →" link
+   - Subtle but clickable call-to-action
+   - Links to homepage to start creating
+
+3. **V3 - Mid-Form Optional** (planned)
+   - After answering halfway through form
+   - Soft, non-intrusive CTA
+   - Message: "Powered by Formskin - Create your own"
+
+### Components
+- `SignupNudgeModal.tsx` - For visitors (guest form fillers)
+- `CreatorSignupModal.tsx` - For creators (form owners) with different messaging
+- `FormskinBranding.tsx` - Updated with visitor CTA (V2)
+
+### Database
+- `expires_at` column added to forms table (24-hour tracking)
+- Tracks creation time to show time-sensitive messaging
+
+### User Experience Flow
+**Creator Journey:**
+Home → Paste URL → Customize → C1 Modal (Save?) → Preview → C2 Banner (Save?) → Share → C3 Modal (Save?) → Share Link
+
+**Visitor Journey:**
+Form Link → Fill Form → Submit → V1 Modal (Create?) → Thank You → V2 Footer CTA (Make own?)
+
+### Conversion Metrics
+- **C1**: Modal after beautification - catches early intent
+- **C2**: Customization banner - time-sensitive urgency
+- **C3**: Before sharing - wants analytics motivation
+- **C4**: 2h warning - final push before expiry
+- **V1**: Thank you page - immediate gratification
+- **V2**: Footer link - ongoing reminder
 
 ### Planned Features (Not Yet Implemented)
 
