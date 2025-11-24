@@ -1,0 +1,61 @@
+-- Add Formskin columns to forms table
+ALTER TABLE public.forms 
+ADD COLUMN user_id uuid,
+ADD COLUMN original_url text,
+ADD COLUMN beautified_url varchar(500) UNIQUE,
+ADD COLUMN action_url text,
+ADD COLUMN total_questions integer,
+ADD COLUMN theme varchar(50) DEFAULT 'indigo',
+ADD COLUMN sections jsonb,
+ADD COLUMN intro_page jsonb,
+ADD COLUMN is_anonymous boolean DEFAULT false,
+ADD COLUMN is_archived boolean DEFAULT false,
+ADD COLUMN requires_login boolean DEFAULT false;
+
+-- Add indexes for performance
+CREATE INDEX idx_forms_user_id ON public.forms(user_id);
+CREATE INDEX idx_forms_beautified_url ON public.forms(beautified_url);
+CREATE INDEX idx_forms_is_archived ON public.forms(is_archived);
+
+-- Create payments table for Paddle billing
+CREATE TABLE public.payments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL UNIQUE,
+  paddle_customer_id varchar(100),
+  paddle_subscription_id varchar(100),
+  is_premium boolean DEFAULT false,
+  plan varchar(50) DEFAULT 'free',
+  seats integer DEFAULT 1,
+  status varchar(50) DEFAULT 'active',
+  current_period_end timestamp with time zone,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now()
+);
+
+CREATE INDEX idx_payments_user_id ON public.payments(user_id);
+
+-- Create discover_forms table for public gallery
+CREATE TABLE public.discover_forms (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  original_url text NOT NULL UNIQUE,
+  title varchar(500),
+  description text,
+  ai_blurb text,
+  image_url text,
+  scraped_at timestamp with time zone DEFAULT now(),
+  is_archived boolean DEFAULT false
+);
+
+-- Create analytics table for tracking
+CREATE TABLE public.analytics (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  form_id uuid REFERENCES public.forms(id) ON DELETE CASCADE,
+  event varchar(100) NOT NULL,
+  user_id uuid,
+  anonymous_id varchar(100),
+  metadata jsonb,
+  created_at timestamp with time zone DEFAULT now()
+);
+
+CREATE INDEX idx_analytics_form_id ON public.analytics(form_id);
+CREATE INDEX idx_analytics_created_at ON public.analytics(created_at);
