@@ -1,8 +1,9 @@
 import type { Express, Request, Response } from "express";
-import { supabaseAdmin } from "./supabase";
 import { requireAuth, optionalAuth } from "./auth";
 import { nanoid } from "nanoid";
 import { z } from "zod";
+import { db } from "./db";
+import { formsTable, paymentsTable, eq, and, desc, sql as drizzleSql } from "@shared/schema";
 
 // Form creation/update schemas
 const createFormSchema = z.object({
@@ -23,13 +24,10 @@ export function setupSupabaseRoutes(app: Express) {
     try {
       const userId = req.user.id;
       
-      const { data: forms, error } = await supabaseAdmin
-        .from('forms')
-        .select('*')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false });
-      
-      if (error) throw error;
+      const forms = await db.query.formsTable.findMany({
+        where: eq(formsTable.userId, userId),
+        orderBy: desc(formsTable.createdAt),
+      });
       
       res.json(forms || []);
     } catch (error: any) {
@@ -44,25 +42,22 @@ export function setupSupabaseRoutes(app: Express) {
       const userId = req.user.id;
       
       // Get user's payment status
-      const { data: payment } = await supabaseAdmin
-        .from('payments')
-        .select('*')
-        .eq('user_id', userId)
-        .single();
+      const payment = await db.query.paymentsTable.findFirst({
+        where: eq(paymentsTable.userId, userId),
+      });
       
-      const isPremium = payment?.is_premium || false;
+      const isPremium = payment?.isPremium || false;
       const limit = isPremium ? 999999 : 3; // Unlimited for premium, 3 for free
       
       // Count non-archived forms
-      const { count, error } = await supabaseAdmin
-        .from('forms')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', userId)
-        .eq('is_archived', false);
+      const result = await db.select({ count: drizzleSql<number>`cast(count(*) as integer)` })
+        .from(formsTable)
+        .where(and(
+          eq(formsTable.userId, userId),
+          eq(formsTable.isArchived, false)
+        ));
       
-      if (error) throw error;
-      
-      const formCount = count || 0;
+      const formCount = result[0]?.count || 0;
       
       res.json({
         formCount,
@@ -76,7 +71,7 @@ export function setupSupabaseRoutes(app: Express) {
     }
   });
 
-  // Create or update form in Supabase
+  // Create or update form in database
   app.post('/api/forms/save', optionalAuth, async (req: any, res: Response) => {
     try {
       const body = createFormSchema.parse(req.body);
@@ -85,22 +80,22 @@ export function setupSupabaseRoutes(app: Express) {
       
       // If authenticated, check form limit
       if (userId) {
-        const { data: payment } = await supabaseAdmin
-          .from('payments')
-          .select('*')
-          .eq('user_id', userId)
-          .single();
+        const payment = await db.query.paymentsTable.findFirst({
+          where: eq(paymentsTable.userId, userId),
+        });
         
-        const isPremium = payment?.is_premium || false;
+        const isPremium = payment?.isPremium || false;
         
         if (!isPremium) {
-          const { count } = await supabaseAdmin
-            .from('forms')
-            .select('*', { count: 'exact', head: true })
-            .eq('user_id', userId)
-            .eq('is_archived', false);
+          const result = await db.select({ count: drizzleSql<number>`cast(count(*) as integer)` })
+            .from(formsTable)
+            .where(and(
+              eq(formsTable.userId, userId),
+              eq(formsTable.isArchived, false)
+            ));
           
-          if ((count || 0) >= 3) {
+          const count = result[0]?.count || 0;
+          if (count >= 3) {
             return res.status(403).json({ 
               error: 'FREE_LIMIT_REACHED',
               message: 'You have reached the free tier limit of 3 forms. Please upgrade to create more.' 
@@ -118,27 +113,25 @@ export function setupSupabaseRoutes(app: Express) {
         : null;
       
       const formData = {
-        user_id: userId || null,
-        original_url: body.originalUrl,
-        beautified_url: beautifiedUrl,
+        userId: userId || null,
+        originalUrl: body.originalUrl,
+        beautifiedUrl,
         title: body.title || 'Untitled Form',
         description: body.description,
-        action_url: body.actionUrl,
-        total_questions: body.totalQuestions || 0,
+        actionUrl: body.actionUrl,
+        totalQuestions: body.totalQuestions || 0,
         theme: body.theme || 'indigo',
         sections: body.sections,
-        intro_page: body.introPage,
-        is_anonymous: isAnonymous,
-        is_archived: false,
+        introPage: body.introPage,
+        isAnonymous,
+        isArchived: false,
       };
       
-      const { data: form, error } = await supabaseAdmin
-        .from('forms')
-        .insert(formData)
-        .select()
-        .single();
+      const result = await db.insert(formsTable)
+        .values(formData)
+        .returning();
       
-      if (error) throw error;
+      const form = result[0];
       
       res.json({
         ...form,
@@ -161,15 +154,15 @@ export function setupSupabaseRoutes(app: Express) {
       const { id } = req.params;
       const userId = req.user.id;
       
-      const { data, error } = await supabaseAdmin
-        .from('forms')
-        .update({ is_archived: true, updated_at: new Date().toISOString() })
-        .eq('id', id)
-        .eq('user_id', userId)
-        .select()
-        .single();
+      const result = await db.update(formsTable)
+        .set({ isArchived: true, updatedAt: new Date() })
+        .where(and(
+          eq(formsTable.id, id),
+          eq(formsTable.userId, userId)
+        ))
+        .returning();
       
-      if (error) throw error;
+      const data = result[0];
       
       if (!data) {
         return res.status(404).json({ error: 'Form not found or unauthorized' });
@@ -187,41 +180,36 @@ export function setupSupabaseRoutes(app: Express) {
     try {
       const { id } = req.params;
       
-      const { data: form, error } = await supabaseAdmin
-        .from('forms')
-        .select('*')
-        .eq('id', id)
-        .single();
-      
-      if (error) throw error;
+      const form = await db.query.formsTable.findFirst({
+        where: eq(formsTable.id, id),
+      });
       
       if (!form) {
         return res.status(404).json({ error: 'Form not found' });
       }
       
       // Check if archived
-      if (form.is_archived) {
+      if (form.isArchived) {
         return res.status(410).json({ error: 'FORM_ARCHIVED', message: 'This form has been archived' });
       }
       
       // Check if anonymous form expired
-      if (form.is_anonymous) {
-        const createdAt = new Date(form.created_at);
+      if (form.isAnonymous) {
+        const createdAt = new Date(form.createdAt);
         const expiryTime = new Date(createdAt.getTime() + 24 * 60 * 60 * 1000);
         
         if (new Date() > expiryTime) {
           // Auto-archive expired anonymous form
-          await supabaseAdmin
-            .from('forms')
-            .update({ is_archived: true })
-            .eq('id', id);
+          await db.update(formsTable)
+            .set({ isArchived: true })
+            .where(eq(formsTable.id, id));
           
           return res.status(410).json({ error: 'FORM_EXPIRED', message: 'This anonymous form has expired' });
         }
       }
       
       // Check authorization for private forms
-      if (form.user_id && (!req.user || form.user_id !== req.user.id)) {
+      if (form.userId && (!req.user || form.userId !== req.user.id)) {
         return res.status(403).json({ error: 'Unauthorized to view this form' });
       }
       
@@ -238,31 +226,26 @@ export function setupSupabaseRoutes(app: Express) {
       const userId = req.user.id;
       
       // Check if payment record exists
-      const { data: existing } = await supabaseAdmin
-        .from('payments')
-        .select('*')
-        .eq('user_id', userId)
-        .single();
+      const existing = await db.query.paymentsTable.findFirst({
+        where: eq(paymentsTable.userId, userId),
+      });
       
       if (existing) {
         return res.json(existing);
       }
       
       // Create new payment record
-      const { data, error } = await supabaseAdmin
-        .from('payments')
-        .insert({
-          user_id: userId,
-          is_premium: false,
+      const result = await db.insert(paymentsTable)
+        .values({
+          userId,
+          isPremium: false,
           plan: 'free',
           status: 'active',
         })
-        .select()
-        .single();
+        .returning();
       
-      if (error) throw error;
-      
-      res.json(data);
+      const payment = result[0];
+      res.json(payment);
     } catch (error: any) {
       console.error('Initialize payment error:', error);
       res.status(500).json({ error: 'Failed to initialize payment' });
