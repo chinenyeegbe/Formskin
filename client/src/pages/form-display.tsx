@@ -7,8 +7,11 @@ import { FormQuestion } from "@/components/form-question";
 import { LoadingOverlay } from "@/components/loading-overlay";
 import { ErrorModal } from "@/components/error-modal";
 import { FormskinBranding } from "@/components/formskin-branding";
+import { SignupNudgeModal } from "@/components/signup-nudge-modal";
 import { apiRequest } from "@/lib/queryClient";
 import { useTheme } from "@/lib/theme-context";
+import { useAuth } from "@/lib/auth-context";
+import { Clock, AlertCircle } from "lucide-react";
 import type { Question, Form, FormSection } from "@shared/schema";
 
 export default function FormDisplay() {
@@ -19,14 +22,18 @@ export default function FormDisplay() {
   const [currentSectionIndex, setCurrentSectionIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
   const [error, setError] = useState<string | null>(null);
+  const [showSignupModal, setShowSignupModal] = useState(false);
+  const [signupModalContext, setSignupModalContext] = useState<"afterCreation" | "beforeExpiry" | "expired">("afterCreation");
+  const [hasSeenSignupPrompt, setHasSeenSignupPrompt] = useState(false);
   const { applyTheme } = useTheme();
+  const { user } = useAuth();
 
   // Extract theme from URL parameters
   const urlParams = new URLSearchParams(window.location.search);
   const themeParam = urlParams.get('theme');
   const isEmbedMode = urlParams.get('embed') === 'true';
 
-  const { data, isLoading } = useQuery<{ form: Form; questions: Question[] }>({
+  const { data, isLoading, error: queryError } = useQuery<{ form: Form; questions: Question[] }>({
     queryKey: ["/api/forms", formId],
     enabled: !!formId,
   });
@@ -140,6 +147,71 @@ export default function FormDisplay() {
     }
   }, [themeParam, form?.theme, applyTheme]);
 
+  // Handle signup nudging for guest forms
+  useEffect(() => {
+    if (!form || user || hasSeenSignupPrompt) return;
+
+    // Check if anonymous form
+    if (form.is_anonymous) {
+      const expiresAt = form.expires_at ? new Date(form.expires_at) : null;
+      const now = new Date();
+      
+      if (expiresAt) {
+        const timeUntilExpiry = expiresAt.getTime() - now.getTime();
+        const hoursLeft = timeUntilExpiry / (1000 * 60 * 60);
+
+        // Touchpoint 4: Form has expired
+        if (timeUntilExpiry <= 0) {
+          setSignupModalContext("expired");
+          setShowSignupModal(true);
+          setHasSeenSignupPrompt(true);
+          return;
+        }
+
+        // Touchpoint 2: Form expiring soon (less than 2 hours)
+        if (hoursLeft < 2) {
+          setSignupModalContext("beforeExpiry");
+          setShowSignupModal(true);
+          setHasSeenSignupPrompt(true);
+          return;
+        }
+      }
+
+      // Touchpoint 1: Show after intro page shown (first view)
+      if (showIntroPage) {
+        // Mark that we should show after intro
+        setHasSeenSignupPrompt(true);
+      }
+    }
+  }, [form, user, hasSeenSignupPrompt, showIntroPage]);
+
+  // Show Touchpoint 1 modal after intro page dismissed
+  useEffect(() => {
+    if (!showIntroPage && form?.is_anonymous && !user && !showSignupModal && hasSeenSignupPrompt) {
+      setSignupModalContext("afterCreation");
+      setShowSignupModal(true);
+    }
+  }, [showIntroPage, form?.is_anonymous, user, showSignupModal, hasSeenSignupPrompt]);
+
+  // Calculate time until expiry
+  const getTimeUntilExpiry = () => {
+    if (!form?.expires_at) return null;
+    const expiresAt = new Date(form.expires_at);
+    const now = new Date();
+    const diff = expiresAt.getTime() - now.getTime();
+    const hours = Math.floor(diff / (1000 * 60 * 60));
+    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+    
+    if (hours > 0) return `${hours}h ${minutes}m`;
+    if (minutes > 0) return `${minutes}m`;
+    return "Expiring now";
+  };
+
+  const timeLeft = getTimeUntilExpiry();
+  const isFormExpired = form?.expires_at && new Date(form.expires_at) < new Date();
+  const isFormExpiringsoon = form?.expires_at && getTimeUntilExpiry() && 
+    new Date(form.expires_at).getTime() - new Date().getTime() < 2 * 60 * 60 * 1000;
+
   // Send height updates for embed mode
   useEffect(() => {
     if (isEmbedMode && typeof window !== 'undefined') {
@@ -177,7 +249,8 @@ export default function FormDisplay() {
   };
 
   const handleNext = () => {
-    if (currentQuestion?.required && !answers[currentQuestion.fieldName]) {
+    const fieldName = currentQuestion?.field_name || currentQuestion?.fieldName || currentQuestion?.id;
+    if (currentQuestion?.required && !answers[fieldName]) {
       setError("This question is required. Please provide an answer before continuing.");
       return;
     }
@@ -247,6 +320,25 @@ export default function FormDisplay() {
           <p className="text-gray-600">Loading form...</p>
         </div>
       </div>
+    );
+  }
+
+  // Handle form expired error
+  if (isFormExpired && signupModalContext === "expired") {
+    return (
+      <>
+        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50">
+          <div className="text-center">
+            <p className="text-gray-600 mb-4">This form link has expired.</p>
+            <Button onClick={() => navigate("/")}>Go Home</Button>
+          </div>
+        </div>
+        <SignupNudgeModal
+          isOpen={showSignupModal}
+          onClose={() => setShowSignupModal(false)}
+          context="expired"
+        />
+      </>
     );
   }
 
@@ -328,6 +420,26 @@ export default function FormDisplay() {
       <section className={`min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50 ${isEmbedMode ? '' : 'pt-16'}`}>
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
           
+          {/* Touchpoint 2: Banner for expiring forms */}
+          {form?.is_anonymous && !user && isFormExpiringsoon && !isFormExpired && (
+            <div className="mb-6 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-lg p-4 flex items-start gap-3">
+              <Clock className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+              <div className="flex-1">
+                <p className="text-sm font-semibold text-amber-900">Link expires in {timeLeft}</p>
+                <p className="text-xs text-amber-700 mt-1">Create a free account to save this form permanently</p>
+              </div>
+              <button
+                onClick={() => {
+                  setSignupModalContext("beforeExpiry");
+                  setShowSignupModal(true);
+                }}
+                className="text-xs font-semibold text-amber-700 hover:text-amber-900 whitespace-nowrap ml-4 underline"
+              >
+                Sign Up
+              </button>
+            </div>
+          )}
+          
           {/* Progress Header */}
           <div className="mb-8">
             <div className="flex items-center justify-center mb-4">
@@ -357,8 +469,8 @@ export default function FormDisplay() {
             {currentQuestion ? (
               <FormQuestion
                 question={currentQuestion}
-                value={answers[currentQuestion.fieldName] || (currentQuestion.type === 'checkboxes' ? [] : '')}
-                onChange={(value) => handleAnswerChange(currentQuestion.fieldName, value)}
+                value={answers[currentQuestion.field_name || currentQuestion.fieldName || currentQuestion.id] || (currentQuestion.type === 'checkboxes' ? [] : '')}
+                onChange={(value) => handleAnswerChange(currentQuestion.field_name || currentQuestion.fieldName || currentQuestion.id, value)}
                 onNext={handleNext}
                 onPrevious={handlePrevious}
                 canGoBack={false}
@@ -387,6 +499,14 @@ export default function FormDisplay() {
         title="Error"
         message={error || ""}
         onClose={() => setError(null)}
+      />
+
+      {/* Touchpoint 1 & 2 & 4: Signup Nudge Modal */}
+      <SignupNudgeModal
+        isOpen={showSignupModal}
+        onClose={() => setShowSignupModal(false)}
+        context={signupModalContext}
+        expiresAt={form?.expires_at ? new Date(form.expires_at) : undefined}
       />
 
       <FormskinBranding />

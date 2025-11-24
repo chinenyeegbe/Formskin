@@ -242,11 +242,12 @@ export default function GuestFormDisplay() {
 
         <FormQuestion
           question={currentQuestion}
-          value={answers[currentQuestion.fieldName]}
+          value={answers[currentQuestion.field_name || currentQuestion.fieldName || currentQuestion.id] || (currentQuestion.type === 'checkboxes' ? [] : '')}
           onChange={(value) => {
+            const fieldName = currentQuestion.field_name || currentQuestion.fieldName || currentQuestion.id;
             setAnswers(prev => ({
               ...prev,
-              [currentQuestion.fieldName]: value
+              [fieldName]: value
             }));
           }}
           onNext={handleNext}

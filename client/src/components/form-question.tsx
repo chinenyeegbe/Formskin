@@ -101,7 +101,7 @@ export function FormQuestion({
             onValueChange={onChange}
             className="space-y-3"
           >
-            {question.options?.map((option) => (
+            {question.options?.map((option: any) => (
               <div key={option.value} className="flex items-center p-4 border-2 border-gray-200 rounded-xl hover:border-primary hover:bg-indigo-50 transition-all cursor-pointer">
                 <RadioGroupItem value={option.value} id={option.value} className="mr-4" />
                 <Label htmlFor={option.value} className="text-lg text-gray-700 cursor-pointer flex-1">
@@ -116,7 +116,7 @@ export function FormQuestion({
         const currentValues = Array.isArray(value) ? value : [];
         return (
           <div className="space-y-3">
-            {question.options?.map((option) => (
+            {question.options?.map((option: any) => (
               <div key={option.value} className="flex items-center p-4 border-2 border-gray-200 rounded-xl hover:border-primary hover:bg-indigo-50 transition-all">
                 <Checkbox
                   id={option.value}
@@ -139,7 +139,7 @@ export function FormQuestion({
               <SelectValue placeholder="Choose an option..." />
             </SelectTrigger>
             <SelectContent>
-              {question.options?.map((option) => (
+              {question.options?.map((option: any) => (
                 <SelectItem key={option.value} value={option.value}>
                   {option.text}
                 </SelectItem>
@@ -181,14 +181,14 @@ export function FormQuestion({
         );
 
       case 'linear_scale':
-        const scaleOptions = question.options?.filter(opt => opt.value !== 'scale_labels') || [];
-        const scaleLabelsOption = question.options?.find(opt => opt.value === 'scale_labels');
+        const scaleOptions = question.options?.filter((opt: any) => opt.value !== 'scale_labels') || [];
+        const scaleLabelsOption = question.options?.find((opt: any) => opt.value === 'scale_labels');
         const [startLabel, endLabel] = scaleLabelsOption?.text.split(' ... ') || ['', ''];
         
         return (
           <div className="space-y-6">
             <div className="flex flex-wrap gap-3 justify-center max-w-md mx-auto">
-              {scaleOptions.map((option) => (
+              {scaleOptions.map((option: any) => (
                 <button
                   key={option.value}
                   type="button"
@@ -217,7 +217,7 @@ export function FormQuestion({
         return (
           <div className="space-y-4">
             <div className="flex gap-2 justify-center">
-              {question.options?.map((option) => (
+              {question.options?.map((option: any) => (
                 <button
                   key={option.value}
                   type="button"

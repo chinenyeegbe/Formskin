@@ -130,6 +130,7 @@ export function setupSupabaseRoutes(app: Express) {
         intro_page: body.introPage,
         is_anonymous: isAnonymous,
         is_archived: false,
+        expires_at: expiresAt,
       };
       
       const { data: form, error } = await supabaseAdmin

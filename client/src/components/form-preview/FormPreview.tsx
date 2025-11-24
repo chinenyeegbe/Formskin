@@ -77,8 +77,8 @@ export function FormPreview({ form, questions, theme, currentQuestionIndex, onQu
                 <div className="w-full max-w-md">
                   <FormQuestion
                     question={currentQuestion}
-                    value={answers[currentQuestion.fieldName] || (currentQuestion.type === 'checkboxes' ? [] : '')}
-                    onChange={(value) => handleAnswerChange(currentQuestion.fieldName, value)}
+                    value={answers[currentQuestion.field_name || currentQuestion.fieldName || currentQuestion.id] || (currentQuestion.type === 'checkboxes' ? [] : '')}
+                    onChange={(value) => handleAnswerChange(currentQuestion.field_name || currentQuestion.fieldName || currentQuestion.id, value)}
                     onNext={() => {
                       if (currentQuestionIndex < questions.length - 1) {
                         onQuestionClick(currentQuestionIndex + 1)

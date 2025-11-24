@@ -6,11 +6,18 @@ Formskin transforms Google Forms into beautiful, modern Typeform-style experienc
 
 ## Architecture (Updated: January 4, 2026)
 
+### Guest Account Conversion Flow (NEW)
+- **Touchpoint 1 (After Creation)**: Modal shows after guest dismisses intro page - "Save Your Form Forever"
+- **Touchpoint 2 (Before Expiry)**: Banner appears on form if <2 hours until expiry - shows countdown timer
+- **Touchpoint 4 (After Expiry)**: Modal blocks access to expired form - "Link Has Expired"
+- **24-Hour Expiry**: Anonymous forms auto-expire + get auto-archived after 24 hours
+- **Signup Incentives**: Each modal highlights benefits (save permanently, manage dashboard, upgrade for unlimited)
+
 ### Authentication & User Management
 - **Supabase Auth**: Email/password authentication + Google OAuth integration
 - **User Tiers**: Free tier (3 forms) and Premium tier (unlimited forms)
 - **Session Management**: JWT-based authentication with Supabase session handling
-- **Anonymous Users**: Can create up to 3 forms with 24-hour expiry
+- **Anonymous Users**: Can create up to 3 forms with 24-hour expiry + smart nudging
 
 ### Database Schema (Supabase)
 
@@ -24,6 +31,7 @@ Formskin transforms Google Forms into beautiful, modern Typeform-style experienc
 - `sections`, `intro_page`: JSONB configuration
 - `is_anonymous`: Boolean flag for anonymous forms
 - `is_archived`: Boolean flag for archived/expired forms
+- `expires_at`: Timestamp when anonymous form expires (24 hours after creation)
 - `created_at`, `updated_at`: Timestamps
 
 **discover_forms Table:**
@@ -51,10 +59,12 @@ Formskin transforms Google Forms into beautiful, modern Typeform-style experienc
 
 ### Form Lifecycle
 1. **Creation**: User pastes Google Form URL → Parser extracts questions → Saved to Supabase
-2. **Authentication**: Authenticated users → Unlimited persistence; Anonymous → 24-hour expiry
-3. **Sharing**: Each form gets unique beautified URL with Formskin branding
-4. **Archiving**: Manual archiving or automatic after 24 hours for anonymous forms
-5. **Submission**: Responses go to original Google Form + stored in Formskin analytics
+2. **Anonymous Forms**: Timestamp set to 24h from now → Touchpoint 1 modal shown after intro
+3. **Warning Period**: If <2h until expiry → Touchpoint 2 banner shown with countdown
+4. **Expiry**: If form.expires_at <= now() → Touchpoint 4 modal blocks access
+5. **Auto-Archive**: Cron job archives expired forms hourly
+6. **Authenticated**: Forms never expire, persisted indefinitely
+7. **Submission**: Responses go to original Google Form + stored in Formskin analytics
 
 ### Cron Jobs
 - **Form Archiving** (hourly): Auto-archive expired anonymous forms (24h+ old)
@@ -101,6 +111,19 @@ Formskin transforms Google Forms into beautiful, modern Typeform-style experienc
 **Hooks:**
 - `useSupabaseAuth()` - Access auth state and methods
 - `useFormLimit()` - Check form creation limits
+
+### Recently Completed (Jan 4, 2026)
+
+1. **Guest Signup Nudging (Three Touchpoints):**
+   - Touchpoint 1: Modal after form creation (in form-display.tsx)
+   - Touchpoint 2: Banner for expiring forms (< 2 hours left)
+   - Touchpoint 4: Modal for expired forms (blocks access)
+   - Components: SignupNudgeModal.tsx with context-aware messaging
+
+2. **Expiry System:**
+   - Added expires_at column to forms table
+   - Backend already checks expiry and returns FORM_EXPIRED
+   - Frontend shows expiry status and offers signup as solution
 
 ### Planned Features (Not Yet Implemented)
 

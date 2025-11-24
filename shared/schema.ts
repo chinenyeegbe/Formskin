@@ -18,6 +18,7 @@ export interface Form {
   is_anonymous: boolean;
   is_archived: boolean;
   requires_login: boolean;
+  expires_at: string | null;
   created_at: string;
   updated_at: string;
   introPage?: any; // camelCase alias for backward compat
