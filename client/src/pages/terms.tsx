@@ -25,7 +25,7 @@ export default function Terms() {
                 1. Acceptance of Terms
               </h2>
               <p className="text-gray-700 dark:text-gray-300">
-                By accessing or using FormFlow, you agree to be bound by these Terms of Service and our Privacy Policy. 
+                By accessing or using Formskin, you agree to be bound by these Terms of Service and our Privacy Policy. 
                 If you do not agree to these terms, please do not use our service.
               </p>
             </section>
@@ -35,7 +35,7 @@ export default function Terms() {
                 2. Description of Service
               </h2>
               <p className="text-gray-700 dark:text-gray-300 mb-4">
-                FormFlow is a web application that transforms Google Forms into enhanced, Typeform-style interfaces with:
+                Formskin is a web application that transforms Google Forms into enhanced, Typeform-style interfaces with:
               </p>
               <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-2">
                 <li>One question per screen presentation</li>
@@ -51,7 +51,7 @@ export default function Terms() {
                 3. User Responsibilities
               </h2>
               <p className="text-gray-700 dark:text-gray-300 mb-4">
-                When using FormFlow, you agree to:
+                When using Formskin, you agree to:
               </p>
               <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-2">
                 <li>Only use publicly accessible Google Forms you own or have permission to enhance</li>
@@ -67,7 +67,7 @@ export default function Terms() {
                 4. Google Forms Integration
               </h2>
               <p className="text-gray-700 dark:text-gray-300 mb-4">
-                FormFlow enhances Google Forms but does not replace them:
+                Formskin enhances Google Forms but does not replace them:
               </p>
               <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-2">
                 <li>Your Google Form must be publicly accessible for our service to work</li>
@@ -82,7 +82,7 @@ export default function Terms() {
                 5. Service Availability
               </h2>
               <p className="text-gray-700 dark:text-gray-300">
-                While we strive to provide reliable service, FormFlow is provided "as is" without warranties:
+                While we strive to provide reliable service, Formskin is provided "as is" without warranties:
               </p>
               <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-2 mt-4">
                 <li>Service may be temporarily unavailable for maintenance or technical issues</li>
@@ -97,10 +97,10 @@ export default function Terms() {
                 6. Intellectual Property
               </h2>
               <p className="text-gray-700 dark:text-gray-300 mb-4">
-                Ownership and rights regarding FormFlow:
+                Ownership and rights regarding Formskin:
               </p>
               <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-2">
-                <li>FormFlow software and design are proprietary to FormFlow</li>
+                <li>Formskin software and design are proprietary to Formskin</li>
                 <li>Your Google Forms and responses remain your property</li>
                 <li>You grant us limited rights to process your forms for service provision</li>
                 <li>No claim is made on your form content or collected data</li>
@@ -112,7 +112,7 @@ export default function Terms() {
                 7. Limitation of Liability
               </h2>
               <p className="text-gray-700 dark:text-gray-300">
-                To the fullest extent permitted by law, FormFlow and its operators shall not be liable for:
+                To the fullest extent permitted by law, Formskin and its operators shall not be liable for:
               </p>
               <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-2 mt-4">
                 <li>Loss of data or form responses</li>
@@ -128,7 +128,7 @@ export default function Terms() {
                 8. Termination
               </h2>
               <p className="text-gray-700 dark:text-gray-300">
-                Either party may terminate the use of FormFlow at any time:
+                Either party may terminate the use of Formskin at any time:
               </p>
               <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-2 mt-4">
                 <li>You may stop using the service at any time</li>
@@ -167,8 +167,8 @@ export default function Terms() {
                 For questions about these Terms of Service, please contact us:
               </p>
               <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-2 mt-4">
-                <li>Email: legal@formflow.app</li>
-                <li>Website: <Link href="/" className="text-primary hover:underline">FormFlow.app</Link></li>
+                <li>Email: legal@formskin.com</li>
+                <li>Website: <Link href="/" className="text-primary hover:underline">Formskin.com</Link></li>
               </ul>
             </section>
           </div>

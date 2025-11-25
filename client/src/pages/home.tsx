@@ -301,7 +301,7 @@ export default function Home() {
               </div>
               <h3 className="text-2xl font-semibold text-gray-900 mb-6">Paste Your Form URL</h3>
               <p className="text-gray-600 text-lg">
-                Copy the shareable link from your Google Form and paste it into FormFlow. We'll automatically detect all your questions and options.
+                Copy the shareable link from your Google Form and paste it into Formskin. We'll automatically detect all your questions and options.
               </p>
             </div>
 
@@ -326,7 +326,7 @@ export default function Home() {
               </div>
               <h3 className="text-2xl font-semibold text-gray-900 mb-4">Share & Collect Responses</h3>
               <p className="text-gray-600 text-lg">
-                Share your beautiful FormFlow link with users. All responses are automatically saved to your Google Sheet in real-time.
+                Share your beautiful Formskin link with users. All responses are automatically saved to your Google Sheet in real-time.
               </p>
             </div>
           </div>

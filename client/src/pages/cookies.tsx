@@ -41,7 +41,7 @@ export default function Cookies() {
                     Essential Cookies (Required)
                   </h3>
                   <p className="text-gray-700 dark:text-gray-300 mb-2">
-                    These cookies are necessary for FormFlow to function properly:
+                    These cookies are necessary for Formskin to function properly:
                   </p>
                   <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-1">
                     <li><strong>Theme Preferences:</strong> Remember your chosen color theme</li>
@@ -55,7 +55,7 @@ export default function Cookies() {
                     Analytics Cookies (Optional)
                   </h3>
                   <p className="text-gray-700 dark:text-gray-300 mb-2">
-                    These help us understand how you use FormFlow to improve our service:
+                    These help us understand how you use Formskin to improve our service:
                   </p>
                   <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-1">
                     <li><strong>Usage Statistics:</strong> Anonymous data about feature usage</li>
@@ -90,13 +90,13 @@ export default function Cookies() {
                   </thead>
                   <tbody className="text-gray-700 dark:text-gray-300">
                     <tr>
-                      <td className="border border-gray-300 dark:border-gray-600 px-4 py-2">formflow_theme</td>
+                      <td className="border border-gray-300 dark:border-gray-600 px-4 py-2">formskin_theme</td>
                       <td className="border border-gray-300 dark:border-gray-600 px-4 py-2">Stores your selected theme</td>
                       <td className="border border-gray-300 dark:border-gray-600 px-4 py-2">30 days</td>
                       <td className="border border-gray-300 dark:border-gray-600 px-4 py-2">Essential</td>
                     </tr>
                     <tr>
-                      <td className="border border-gray-300 dark:border-gray-600 px-4 py-2">formflow_session</td>
+                      <td className="border border-gray-300 dark:border-gray-600 px-4 py-2">formskin_session</td>
                       <td className="border border-gray-300 dark:border-gray-600 px-4 py-2">Maintains your session</td>
                       <td className="border border-gray-300 dark:border-gray-600 px-4 py-2">Session</td>
                       <td className="border border-gray-300 dark:border-gray-600 px-4 py-2">Essential</td>
@@ -138,7 +138,7 @@ export default function Cookies() {
 
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-                    FormFlow Settings
+                    Formskin Settings
                   </h3>
                   <p className="text-gray-700 dark:text-gray-300">
                     We provide controls for optional cookies:
@@ -156,7 +156,7 @@ export default function Cookies() {
                 5. Third-Party Cookies
               </h2>
               <p className="text-gray-700 dark:text-gray-300 mb-4">
-                FormFlow may include content or services from third parties that use their own cookies:
+                Formskin may include content or services from third parties that use their own cookies:
               </p>
               <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-2">
                 <li><strong>Google Forms:</strong> When processing Google Forms, Google's cookies may be involved</li>
@@ -218,8 +218,8 @@ export default function Cookies() {
                 If you have questions about our use of cookies, please contact us:
               </p>
               <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-2 mt-4">
-                <li>Email: privacy@formflow.app</li>
-                <li>Website: <Link href="/" className="text-primary hover:underline">FormFlow.app</Link></li>
+                <li>Email: privacy@formskin.com</li>
+                <li>Website: <Link href="/" className="text-primary hover:underline">Formskin.com</Link></li>
               </ul>
             </section>
           </div>

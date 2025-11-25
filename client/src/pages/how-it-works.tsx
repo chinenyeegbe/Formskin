@@ -14,7 +14,7 @@ export default function HowItWorks() {
           </div>
 
           <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-8">
-            How FormFlow Works
+            How Formskin Works
           </h1>
 
           <div className="prose prose-gray dark:prose-invert max-w-none">
@@ -39,7 +39,7 @@ export default function HowItWorks() {
                       Paste Your Google Form URL
                     </h3>
                     <p className="text-gray-700 dark:text-gray-300">
-                      Copy the shareable link from your Google Form and paste it into FormFlow. 
+                      Copy the shareable link from your Google Form and paste it into Formskin. 
                       We'll automatically parse all your questions, options, and form structure.
                     </p>
                   </div>
@@ -210,7 +210,7 @@ export default function HowItWorks() {
               
               <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-lg p-6">
                 <h3 className="text-lg font-semibold text-blue-900 dark:text-blue-100 mb-3">
-                  For FormFlow to work with your Google Form:
+                  For Formskin to work with your Google Form:
                 </h3>
                 <ul className="list-disc list-inside text-blue-800 dark:text-blue-200 space-y-2">
                   <li>Your Google Form must be set to "Anyone with the link" can respond</li>
