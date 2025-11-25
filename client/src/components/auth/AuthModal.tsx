@@ -50,7 +50,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Sign In to FormFlow</DialogTitle>
+          <DialogTitle>Sign In to Formskin</DialogTitle>
         </DialogHeader>
         
         <Card className="border-0 shadow-none">

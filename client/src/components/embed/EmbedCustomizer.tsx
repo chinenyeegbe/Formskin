@@ -41,14 +41,14 @@ export function EmbedCustomizer({ formId, theme, baseUrl, onCopy }: EmbedCustomi
     const widthValue = widthUnit === '%' ? width + '%' : width + 'px'
     const heightValue = heightUnit === '%' ? height + '%' : height + 'px'
     
-    return `<div id="formflow-${formId}"></div>
+    return `<div id="formskin-${formId}"></div>
 <script>
 (function() {
   var script = document.createElement('script');
   script.src = '${baseUrl}/embed.js';
   script.onload = function() {
-    FormFlow.embed('${formId}', {
-      container: '#formflow-${formId}',
+    Formskin.embed('${formId}', {
+      container: '#formskin-${formId}',
       theme: '${theme}',
       width: '${widthValue}',
       height: '${heightValue}',
