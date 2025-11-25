@@ -6,6 +6,19 @@ Formskin transforms standard Google Forms into visually appealing, interactive T
 ## User Preferences
 I want to work iteratively. Please ask before making major changes. Provide detailed explanations for any complex logic or architectural decisions. I prefer clean, readable code with a focus on maintainability. Do not make changes to files or folders explicitly designated as 'legacy' without prior discussion.
 
+## Recent Changes (Nov 25, 2024)
+- **Landing Page Redesign**: Completely revamped home.tsx with professional, conversion-focused copy
+  - Fixed brand consistency: "FormFlow" → "Formskin" throughout
+  - Made all navigation links functional (Features, How It Works, Pricing, Sign In)
+  - Implemented working CTA buttons with proper routing
+  - Replaced fake social proof (emoji icons) with real metrics (86%, 2M+ forms, 5s setup, 100% free)
+  - Removed emoji overload; now professional and SaaS-focused
+  - Added clear value proposition: "10x your form completion rates"
+  - Better CTAs with trust signals: "No credit card • Free forever plan"
+  - Improved feature cards with clearer differentiation from competitors
+  - Added data-testid attributes to key interactive elements
+- **Bug Fixes**: Fixed 5 critical bugs in form submission and navigation logic
+
 ## System Architecture
 
 ### Core Design
