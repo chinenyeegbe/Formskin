@@ -67,8 +67,9 @@ export function buildSubmissionFormData(
 
   const byField: Record<string, Question> = {};
   for (const q of questions) {
-    if (q.fieldName) {
-      byField[q.fieldName] = q;
+    const fieldName = q.field_name || q.fieldName;
+    if (fieldName) {
+      byField[fieldName] = q;
     }
   }
 

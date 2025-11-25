@@ -83,6 +83,17 @@ export default function FormDisplay() {
   const questions: Question[] = data?.questions || [];
   const sections: FormSection[] = form?.sections || [];
   
+  // Helper function to get normalized section ID from a section object (handles all casing variants)
+  const getSectionId = (section: FormSection | any): string => {
+    return section.id || section.section_id || section.sectionId || '';
+  };
+  
+  // Helper function to normalize section ID comparisons (handles both snake_case and camelCase)
+  const questionBelongsToSection = (question: Question, section: FormSection | any): boolean => {
+    const questionSectionId = question.section_id || question.sectionId;
+    const sectionId = getSectionId(section);
+    return questionSectionId === sectionId;
+  };
   
   // Section-based navigation logic with fallback for mismatched section IDs
   const hasMultipleSections = sections.length > 1;
@@ -91,22 +102,22 @@ export default function FormDisplay() {
   let sectionQuestions: Question[];
   if (hasMultipleSections && currentSection) {
     // Try to get questions for the current section
-    sectionQuestions = questions.filter(q => q.sectionId === currentSection.id);
+    sectionQuestions = questions.filter(q => questionBelongsToSection(q, currentSection));
     
     // Fallback: if no questions found for current section, find the correct section
     if (sectionQuestions.length === 0) {
       // Find the first section that actually has questions
       const sectionsWithQuestions = sections.filter(section => 
-        questions.some(q => q.sectionId === section.id)
+        questions.some(q => questionBelongsToSection(q, section))
       );
       
       if (sectionsWithQuestions.length > 0) {
         // Update the current section index to match the section that has questions
-        const correctedSectionIndex = sections.findIndex(s => s.id === sectionsWithQuestions[0].id);
+        const correctedSectionIndex = sections.findIndex(s => getSectionId(s) === getSectionId(sectionsWithQuestions[0]));
         if (correctedSectionIndex !== -1 && correctedSectionIndex !== currentSectionIndex) {
           setCurrentSectionIndex(correctedSectionIndex);
           // Use questions from the corrected section
-          sectionQuestions = questions.filter(q => q.sectionId === sectionsWithQuestions[0].id);
+          sectionQuestions = questions.filter(q => questionBelongsToSection(q, sectionsWithQuestions[0]));
         }
       } else {
         // Ultimate fallback: just use all questions if section logic completely fails
@@ -293,7 +304,7 @@ export default function FormDisplay() {
         // Move to previous section (last question of previous section)
         setCurrentSectionIndex(prev => prev - 1);
         const previousSection = sections[currentSectionIndex - 1];
-        const previousSectionQuestions = questions.filter(q => q.sectionId === previousSection.id);
+        const previousSectionQuestions = questions.filter(q => questionBelongsToSection(q, previousSection));
         setCurrentQuestionIndex(previousSectionQuestions.length - 1);
       }
     } else {

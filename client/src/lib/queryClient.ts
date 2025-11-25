@@ -35,9 +35,24 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
+    // Validate that queryKey is an array
+    if (!Array.isArray(queryKey)) {
+      throw new Error('Query key must be an array');
+    }
+    
+    // Validate that all parts are strings or can be converted to strings
+    const url = queryKey
+      .filter(part => part !== null && part !== undefined)
+      .map(part => String(part))
+      .join("/");
+    
+    if (!url) {
+      throw new Error('Query key produced an empty URL');
+    }
+    
     const { data: { session } } = await supabase.auth.getSession();
     const token = session?.access_token;
-    const res = await fetch(queryKey.join("/") as string, {
+    const res = await fetch(url, {
       credentials: "include",
       headers: {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
