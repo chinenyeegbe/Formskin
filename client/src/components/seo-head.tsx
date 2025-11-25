@@ -9,20 +9,23 @@ interface SEOHeadProps {
   noIndex?: boolean;
 }
 
+const SITE_NAME = "Formskin";
+const DEFAULT_TITLE = "Formskin - Transform Google Forms into Beautiful Typeform-style Experiences";
+const DEFAULT_DESCRIPTION = "Increase form completion rates by 86% with beautiful, one-question-per-screen forms. Convert any Google Form in seconds. No coding required.";
+const DEFAULT_IMAGE = "/og-image.png";
+
 export function SEOHead({
-  title = "FormFlow - Transform Google Forms into Typeform-style Experiences",
-  description = "Convert any Google Form into a beautiful, one-question-per-screen experience with smooth transitions and professional themes. No setup required - just paste your form URL.",
-  image = "/og-image.png",
+  title = DEFAULT_TITLE,
+  description = DEFAULT_DESCRIPTION,
+  image = DEFAULT_IMAGE,
   url,
   type = "website",
   noIndex = false
 }: SEOHeadProps) {
   
   useEffect(() => {
-    // Set document title
     document.title = title;
 
-    // Helper function to set or update meta tags
     const setMetaTag = (property: string, content: string, nameAttr = "property") => {
       const existingTag = document.querySelector(`meta[${nameAttr}="${property}"]`);
       if (existingTag) {
@@ -35,28 +38,31 @@ export function SEOHead({
       }
     };
 
-    // Basic meta tags
     setMetaTag("description", description, "name");
     if (noIndex) {
       setMetaTag("robots", "noindex, nofollow", "name");
+    } else {
+      setMetaTag("robots", "index, follow", "name");
     }
 
-    // Open Graph tags
     setMetaTag("og:title", title);
     setMetaTag("og:description", description);
     setMetaTag("og:type", type);
+    setMetaTag("og:site_name", SITE_NAME);
+    
     if (url) {
       setMetaTag("og:url", url);
     }
     if (image) {
       const fullImageUrl = image.startsWith("http") ? image : `${window.location.origin}${image}`;
       setMetaTag("og:image", fullImageUrl);
+      setMetaTag("og:image:width", "1200");
+      setMetaTag("og:image:height", "630");
       setMetaTag("og:image:alt", title);
     }
-    setMetaTag("og:site_name", "FormFlow");
 
-    // Twitter Card tags
     setMetaTag("twitter:card", "summary_large_image", "name");
+    setMetaTag("twitter:site", "@formskin", "name");
     setMetaTag("twitter:title", title, "name");
     setMetaTag("twitter:description", description, "name");
     if (image) {
@@ -64,76 +70,105 @@ export function SEOHead({
       setMetaTag("twitter:image", fullImageUrl, "name");
     }
 
-    // Additional SEO tags
     setMetaTag("format-detection", "telephone=no", "name");
-    setMetaTag("viewport", "width=device-width, initial-scale=1.0", "name");
+    setMetaTag("theme-color", "#6366f1", "name");
 
-    // Canonical URL
     if (url) {
-      const existingCanonical = document.querySelector('link[rel="canonical"]');
-      if (existingCanonical) {
-        existingCanonical.setAttribute("href", url);
+      let canonical = document.querySelector('link[rel="canonical"]') as HTMLLinkElement;
+      if (canonical) {
+        canonical.href = url;
       } else {
-        const canonical = document.createElement("link");
-        canonical.setAttribute("rel", "canonical");
-        canonical.setAttribute("href", url);
+        canonical = document.createElement("link");
+        canonical.rel = "canonical";
+        canonical.href = url;
         document.head.appendChild(canonical);
       }
     }
 
   }, [title, description, image, url, type, noIndex]);
 
-  return null; // This component doesn't render anything
+  return null;
 }
 
-// Pre-configured SEO heads for common pages
 export const HomeSEO = () => (
   <SEOHead
-    title="FormFlow - Transform Google Forms into Beautiful Typeform-style Experiences"
-    description="Convert any Google Form into a stunning, one-question-per-screen experience with smooth animations and professional themes. No setup required - just paste your form URL and customize."
-    url={window.location.href}
+    title="Formskin - Transform Google Forms into Beautiful Experiences"
+    description="Increase form completion rates by 86% with beautiful, one-question-per-screen forms. Convert any Google Form in seconds. Free, no coding required."
+    url={typeof window !== 'undefined' ? window.location.origin : 'https://formskin.com'}
   />
 );
 
 export const FeaturesSEO = () => (
   <SEOHead
-    title="Features - FormFlow Form Enhancement Platform"
-    description="Discover FormFlow's powerful features: one-question-per-screen design, professional themes, mobile-responsive layouts, progress tracking, and seamless Google Forms integration."
-    url={window.location.href}
+    title="Features - Formskin Form Enhancement Platform"
+    description="Discover Formskin's powerful features: one-question-per-screen design, 6 professional themes, mobile-first layouts, progress tracking, and seamless Google Forms integration."
+    url={typeof window !== 'undefined' ? `${window.location.origin}/features` : 'https://formskin.com/features'}
   />
 );
 
 export const HowItWorksSEO = () => (
   <SEOHead
-    title="How It Works - FormFlow Setup Guide"
-    description="Learn how to transform your Google Forms in 3 simple steps: paste your form URL, customize with professional themes, and share your enhanced form experience."
-    url={window.location.href}
+    title="How It Works - Formskin 60-Second Setup Guide"
+    description="Transform your Google Forms in 60 seconds: paste your form URL, choose a professional theme, and share your enhanced form. No account required."
+    url={typeof window !== 'undefined' ? `${window.location.origin}/how-it-works` : 'https://formskin.com/how-it-works'}
+  />
+);
+
+export const PricingSEO = () => (
+  <SEOHead
+    title="Pricing - Formskin Free & Premium Plans"
+    description="Start free with Formskin. Upgrade for unlimited forms, custom branding, analytics, and team collaboration. No credit card required to start."
+    url={typeof window !== 'undefined' ? `${window.location.origin}/pricing` : 'https://formskin.com/pricing'}
   />
 );
 
 export const PrivacySEO = () => (
   <SEOHead
-    title="Privacy Policy - FormFlow"
-    description="Learn how FormFlow protects your privacy. We process form data securely, use minimal cookies, and submit responses directly to your Google Forms."
-    url={window.location.href}
+    title="Privacy Policy - Formskin"
+    description="Learn how Formskin protects your privacy. We process form data securely, use minimal cookies, and submit responses directly to your Google Forms."
+    url={typeof window !== 'undefined' ? `${window.location.origin}/privacy` : 'https://formskin.com/privacy'}
     noIndex={true}
   />
 );
 
 export const TermsSEO = () => (
   <SEOHead
-    title="Terms of Service - FormFlow"
-    description="FormFlow's terms of service and usage guidelines for our Google Forms enhancement platform."
-    url={window.location.href}
+    title="Terms of Service - Formskin"
+    description="Formskin's terms of service and usage guidelines for our Google Forms enhancement platform."
+    url={typeof window !== 'undefined' ? `${window.location.origin}/terms` : 'https://formskin.com/terms'}
+    noIndex={true}
+  />
+);
+
+export const DashboardSEO = () => (
+  <SEOHead
+    title="Dashboard - Formskin"
+    description="Manage your enhanced forms, view analytics, and customize themes from your Formskin dashboard."
     noIndex={true}
   />
 );
 
 export const FormDisplaySEO = ({ formTitle }: { formTitle?: string }) => (
   <SEOHead
-    title={formTitle ? `${formTitle} - FormFlow Enhanced Form` : "Enhanced Form Experience - FormFlow"}
-    description={formTitle ? `Complete this enhanced version of "${formTitle}" with a beautiful, one-question-per-screen experience.` : "An enhanced form experience with professional design and smooth interactions."}
-    url={window.location.href}
-    noIndex={true} // Don't index individual form pages
+    title={formTitle ? `${formTitle} | Formskin` : "Enhanced Form - Formskin"}
+    description={formTitle ? `Complete "${formTitle}" with a beautiful, one-question-per-screen experience powered by Formskin.` : "An enhanced form experience with professional design and smooth interactions."}
+    url={typeof window !== 'undefined' ? window.location.href : undefined}
+    noIndex={true}
+  />
+);
+
+export const LoginSEO = () => (
+  <SEOHead
+    title="Sign In - Formskin"
+    description="Sign in to your Formskin account to manage your forms and access premium features."
+    noIndex={true}
+  />
+);
+
+export const SignupSEO = () => (
+  <SEOHead
+    title="Create Account - Formskin"
+    description="Create a free Formskin account to save your forms, unlock premium themes, and access analytics."
+    noIndex={true}
   />
 );

@@ -1,0 +1,24 @@
+# Formskin - Form Enhancement Platform
+# https://formskin.com
+
+User-agent: *
+Allow: /
+Allow: /features
+Allow: /how-it-works
+Allow: /pricing
+
+# Disallow private/dynamic pages
+Disallow: /dashboard
+Disallow: /customize/*
+Disallow: /f/*
+Disallow: /guest/*
+Disallow: /login
+Disallow: /signup
+Disallow: /auth-callback
+Disallow: /api/
+
+# Sitemap location
+Sitemap: https://formskin.com/sitemap.xml
+
+# Crawl-delay for politeness
+Crawl-delay: 1
