@@ -1,4 +1,6 @@
 import { QuestionType } from '../shared/schema.js';
+import { normalizeEntryFieldName, isValidEntryFieldName } from './utils/entries.js';
+import { debugLog } from './utils/log.js';
 
 export interface SubmissionData {
   formId: string;
@@ -54,16 +56,13 @@ export class GoogleFormSubmitter {
       const formData = this.buildFormData(answers);
       // Debug logging for payload when enabled
       try {
-        const debugEnabled = process.env.DEBUG_FORM_SUBMIT === 'true' || process.env.DEBUG_FORM_SUBMIT === '1';
-        if (debugEnabled) {
-          const entries = Array.from(formData.entries());
-          const keys = Array.from(new Set(entries.map(([k]) => k)));
-          console.log('[DEBUG] Submitting to actionUrl:', this.actionUrl);
-          console.log('[DEBUG] Hidden token keys:', Object.keys(this.hiddenTokens));
-          console.log('[DEBUG] FormData keys:', keys);
-          console.log('[DEBUG] FormData object:', Object.fromEntries(entries));
-          console.log('[DEBUG] Sample FormData entries:', entries.slice(0, 10));
-        }
+        const entries = Array.from(formData.entries());
+        const keys = Array.from(new Set(entries.map(([k]) => k)));
+        debugLog(`[DEBUG] Submitting to actionUrl: ${this.actionUrl}`, 'submitter');
+        debugLog(`[DEBUG] Hidden token keys: ${JSON.stringify(Object.keys(this.hiddenTokens))}`, 'submitter');
+        debugLog(`[DEBUG] FormData keys: ${JSON.stringify(keys)}`, 'submitter');
+        debugLog(`[DEBUG] FormData object: ${JSON.stringify(Object.fromEntries(entries))}`, 'submitter');
+        debugLog(`[DEBUG] Sample FormData entries: ${JSON.stringify(entries.slice(0, 10))}`, 'submitter');
       } catch {}
       
       // Submit to Google Forms
@@ -580,34 +579,4 @@ export class GoogleFormSubmitter {
 /**
  * Validate field name format
  */
-export function isValidEntryFieldName(fieldName: string): boolean {
-  if (!fieldName || typeof fieldName !== 'string') {
-    return false;
-  }
-
-  // Remove common suffixes for time fields
-  const cleanFieldName = fieldName.replace(/_(hour|minute|ampm|sentinel)$/, '');
-  
-  // Check if it matches entry.xxxxx pattern
-  return /^entry\.\d+$/.test(cleanFieldName);
-}
-
-/**
- * Normalize entry field name
- */
-export function normalizeEntryFieldName(fieldName: string): string {
-  if (!fieldName || typeof fieldName !== 'string') {
-    return fieldName;
-  }
-
-  // Remove common Google time and sentinel suffixes if present
-  let normalized = fieldName
-    .replace(/_(hour|minute|ampm|sentinel)$/, '')
-    .trim();
-  
-  // IMPORTANT: Do not strip generic numeric or structured suffixes.
-  // Grid and complex inputs often use tokens like _row_0, _col_2, _option_3.
-  // We only normalize known time/sentinel variants above and keep the rest intact.
-  
-  return normalized;
-}
+// moved to server/utils/entries.ts

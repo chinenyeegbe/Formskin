@@ -208,4 +208,4 @@ if (isProd && process.env.DATABASE_URL) {
 
 export const storage: IStorage = storageImpl;
 
-console.log(`Using ${isProd && process.env.DATABASE_URL ? 'Database' : 'Memory'} storage`);
+log(`Using ${isProd && process.env.DATABASE_URL ? 'Database' : 'Memory'} storage`, 'storage');

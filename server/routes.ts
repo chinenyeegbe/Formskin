@@ -2,7 +2,10 @@ import express from 'express';
 import { createServer, type Server } from 'http';
 import { z } from 'zod';
 import { GoogleFormParser, extractFormId } from './form-parser.js';
-import { GoogleFormSubmitter, isValidEntryFieldName, normalizeEntryFieldName } from './form-submitter.js';
+import { GoogleFormSubmitter } from './form-submitter.js';
+import { isValidEntryFieldName, normalizeEntryFieldName } from './utils/entries.js';
+import { log } from './vite.js';
+import { debugLog } from './utils/log.js';
 import { formCache } from './cache.js';
 import { storage } from './storage.js';
 import { parseFormRequestSchema } from '../shared/schema.js';
@@ -18,11 +21,11 @@ router.post('/api/parse', async (req, res) => {
     const parseRequest = parseFormRequestSchema.parse(req.body);
     const { url, clearCache } = parseRequest;
 
-    console.log('Parsing form URL:', url);
+    log(`Parsing form URL: ${url}`, 'routes');
     
     // Clear cache if requested
     if (clearCache) {
-      console.log('Clearing cache for URL:', url);
+      log(`Clearing cache for URL: ${url}`, 'routes');
       formCache.delete(url);
     }
 
@@ -31,7 +34,7 @@ router.post('/api/parse', async (req, res) => {
     const cachedForm = !clearCache ? formCache.get(cacheKey) : null;
     
     if (cachedForm) {
-      console.log('Returning cached form data');
+      log('Returning cached form data', 'routes');
       
       // Ensure cached form is also saved to storage if not already there
       // Extract form ID from URL for storage operations
@@ -144,11 +147,11 @@ router.post('/api/parse', async (req, res) => {
     // Update the formWithIds to include the ID from storage (which should be the original formId)
     formWithIds.id = savedForm.id;
 
-    console.log(`Successfully parsed form: ${parsedForm.title}`);
+    log(`Successfully parsed form: ${parsedForm.title}`, 'routes');
     const totalQuestions = parsedForm.sections ? 
       parsedForm.sections.reduce((acc: number, section: any) => acc + section.questions.length, 0) :
       parsedForm.questions.length;
-    console.log(`Found ${parsedForm.sections?.length || 0} sections with ${totalQuestions} total questions`);
+    log(`Found ${parsedForm.sections?.length || 0} sections with ${totalQuestions} total questions`, 'routes');
 
     res.json({
       success: true,
@@ -194,8 +197,8 @@ router.post('/api/submit', async (req, res) => {
       });
     }
 
-    console.log('Submitting form response to:', formUrl || formId);
-    console.log('Answers:', JSON.stringify(answers, null, 2));
+    log(`Submitting form response to: ${formUrl || formId}`, 'routes');
+    log(`Answers: ${JSON.stringify(answers, null, 2)}`, 'routes');
 
     // Get cached form data for validation, support lookup by URL or ID
     const cacheKey = formUrl || formId;
@@ -246,9 +249,7 @@ router.post('/api/submit', async (req, res) => {
         const candidate = byText.get(normalizeLabelKey(key));
         if (candidate) {
           mapped[candidate] = value;
-          if (debugEnabled) {
-            console.log(`[DEBUG] Mapped answer key "${key}" -> ${candidate}`);
-          }
+          debugLog(`[DEBUG] Mapped answer key "${key}" -> ${candidate}`, 'routes');
           continue;
         }
 
@@ -256,9 +257,7 @@ router.post('/api/submit', async (req, res) => {
         mapped[key] = value;
       }
 
-      if (debugEnabled) {
-        console.log('[DEBUG] Mapped answers keys:', Object.keys(mapped));
-      }
+      debugLog(`[DEBUG] Mapped answers keys: ${JSON.stringify(Object.keys(mapped))}`, 'routes');
       return mapped;
     };
 
@@ -364,7 +363,7 @@ router.post('/api/submit', async (req, res) => {
     }
 
     if (result.success) {
-      console.log('Form submitted successfully');
+      log('Form submitted successfully', 'routes');
       
       // Store response in database if needed
       try {
@@ -587,7 +586,7 @@ router.post('/api/analytics', async (req, res) => {
     const { event, data } = req.body;
 
     // Log analytics event
-    console.log('Analytics event:', event, data);
+    log(`Analytics event: ${event} ${JSON.stringify(data)}`, 'routes');
 
     // For now, just log analytics events
     // In the future, could store in a dedicated analytics table
@@ -644,12 +643,12 @@ router.post('/api/test-parse', async (req, res) => {
       const $ = cheerio.load(html);
       
       const questionContainers = $('.freebirdFormviewerViewItemsItemItem');
-      console.log(`Found ${questionContainers.length} question containers`);
+      log(`Found ${questionContainers.length} question containers`, 'routes');
       
       questionContainers.each((index, element) => {
         const $element = $(element);
         const titleElement = $element.find('.freebirdFormviewerViewItemsItemItemTitle');
-        console.log(`Question ${index}: "${titleElement.text().trim()}"`);
+        log(`Question ${index}: "${titleElement.text().trim()}"`, 'routes');
       });
     }
     
