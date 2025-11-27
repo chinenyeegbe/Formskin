@@ -1409,7 +1409,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Parse Google Form endpoint
   app.post('/api/parse', async (req, res) => {
     try {
-      const { url } = parseFormRequestSchema.parse(req.body);
+      const parseResult = parseFormRequestSchema.safeParse(req.body);
+      
+      if (!parseResult.success) {
+        console.error('Schema validation error:', parseResult.error.errors);
+        return res.status(400).json({ 
+          message: 'Invalid request data. Please provide a valid Google Forms URL.',
+          details: parseResult.error.errors.map(e => e.message)
+        });
+      }
+      
+      const { url } = parseResult.data;
       
       // Validate that it's a Google Forms URL (allow both docs.google.com/forms and forms.gle)
       if (!url.includes('docs.google.com/forms') && !url.includes('forms.gle')) {
@@ -1454,9 +1464,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error('Parse form error:', error);
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: 'Invalid request data' });
-      }
       
       // Handle login/authentication required errors specifically
       if (error instanceof Error && (error.message === 'LOGIN_REQUIRED' || error.message === 'AUTHENTICATION_REQUIRED')) {

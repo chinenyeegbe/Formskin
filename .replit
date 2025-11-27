@@ -5,3 +5,14 @@ externalPort = 80
 
 [nix]
 channel = "stable-25_05"
+
+[workflows]
+
+[[workflows.workflow]]
+name = "Start application"
+mode = "sequential"
+author = 38080865
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "npm run dev"

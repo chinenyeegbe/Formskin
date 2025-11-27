@@ -112,7 +112,19 @@ export interface InsertGuestLink {
 
 // Zod schemas for validation
 export const parseFormRequestSchema = z.object({
-  url: z.string().url(),
+  url: z.string()
+    .min(1, "URL is required")
+    .refine(
+      (url) => {
+        try {
+          new URL(url);
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      "Invalid URL format"
+    ),
 });
 
 export const submitFormRequestSchema = z.object({
