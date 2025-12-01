@@ -1725,6 +1725,19 @@ export class GoogleFormParser {
           options = jsOptions;
         }
       }
+      } else if (isDateQuestion || dateInputs.length > 0) {
+        // Check date BEFORE listbox - date questions may use comboboxes
+        type = 'date';
+        console.log(`[DEBUG] Detected as date input`);
+      } else if (isTimeQuestion || timeInputs.length > 0) {
+        // Check time BEFORE listbox - time questions use comboboxes for hour/minute/AM-PM
+        type = 'time';
+        console.log(`[DEBUG] Detected as time input`);
+      } else if (comboboxes.length >= 2 || (comboboxes.length > 0 && groups.length > 0)) {
+        // Multiple comboboxes or combobox with groups typically indicate time picker
+        // (hour, minute, and optionally AM/PM)
+        type = 'time';
+        console.log(`[DEBUG] Detected as time due to multiple comboboxes (${comboboxes.length}) or combobox+groups`);
       } else if (listboxes.length > 0) {
         type = 'dropdown';
         console.log(`[DEBUG] Detected as dropdown due to listbox`);
@@ -1755,12 +1768,6 @@ export class GoogleFormParser {
         } else {
           console.log(`[DEBUG] No dropdown options found, keeping as dropdown without options`);
         }
-      } else if (isDateQuestion || dateInputs.length > 0) {
-        type = 'date';
-        console.log(`[DEBUG] Detected as date input`);
-      } else if (isTimeQuestion || timeInputs.length > 0) {
-        type = 'time';
-        console.log(`[DEBUG] Detected as time input`);
       } else if (textboxes.length > 0) {
         // Check if it's a paragraph (multiline) or short answer
         const isTextarea = textboxes.is('textarea') || textboxes.attr('rows') || textboxes.attr('aria-multiline') === 'true';
