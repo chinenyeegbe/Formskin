@@ -784,8 +784,14 @@ router.get('/api/dev/load-test-form', async (_req, res) => loadLocalTestForm(res
       // Parse the form
       const formData = await parseGoogleForm(url);
       
+      // Add originalUrl to formData for storage
+      const formDataWithUrl = {
+        ...formData,
+        originalUrl: url
+      };
+      
       // Create form in storage
-      const form = await storage.createForm(insertFormSchema.parse(formData));
+      const form = await storage.createForm(insertFormSchema.parse(formDataWithUrl));
       
       // Create questions in storage
       const questions = await Promise.all(

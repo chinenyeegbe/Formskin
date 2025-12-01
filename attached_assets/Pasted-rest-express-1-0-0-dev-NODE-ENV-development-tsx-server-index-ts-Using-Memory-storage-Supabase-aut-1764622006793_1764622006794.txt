@@ -1,0 +1,278 @@
+rest-express@1.0.0 dev
+> NODE_ENV=development tsx server/index.ts
+
+Using Memory storage
+Supabase auth endpoints configured
+Supabase routes configured
+Cron jobs disabled in development mode
+5:16:23 PM [express] serving on port 5000
+Browserslist: browsers data (caniuse-lite) is 14 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+ Environment updated. Reloading shell...
+
+> rest-express@1.0.0 dev
+> NODE_ENV=development tsx server/index.ts
+
+Using Memory storage
+Supabase auth endpoints configured
+Supabase routes configured
+Cron jobs disabled in development mode
+5:16:23 PM [express] serving on port 5000
+Browserslist: browsers data (caniuse-lite) is 14 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+8:44:36 PM [vite] hmr update /src/components/customization/CustomizationSidebar.tsx, /src/index.css?v=4iu602COa6kN4i34EmL4T
+8:44:36 PM [vite] hmr update /src/components/form-question.tsx, /src/index.css?v=4iu602COa6kN4i34EmL4T
+8:44:36 PM [vite] hmr update /src/components/cookie-consent.tsx, /src/index.css?v=4iu602COa6kN4i34EmL4T, /src/pages/home.tsx
+8:44:36 PM [vite] hmr update /src/App.tsx?v=4iu602COa6kN4i34EmL4T, /src/index.css?v=4iu602COa6kN4i34EmL4T, /src/pages/guest-form.tsx, /src/pages/form-customization.tsx, /src/pages/home.tsx, /src/pages/form-display.tsx, /src/contexts/SupabaseAuthContext.tsx, /src/contexts/AuthContext.tsx
+8:44:36 PM [vite] hmr update /src/pages/form-customization.tsx, /src/index.css?v=4iu602COa6kN4i34EmL4T
+8:44:36 PM [vite] hmr update /src/pages/form-display.tsx, /src/index.css?v=4iu602COa6kN4i34EmL4T
+8:44:36 PM [vite] hmr update /src/pages/guest-form.tsx, /src/index.css?v=4iu602COa6kN4i34EmL4T
+8:44:36 PM [vite] hmr update /src/pages/home.tsx, /src/index.css?v=4iu602COa6kN4i34EmL4T
+8:44:41 PM [vite] hmr invalidate /src/contexts/SupabaseAuthContext.tsx Could not Fast Refresh ("useSupabaseAuth" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+8:44:41 PM [vite] hmr update /src/App.tsx?v=4iu602COa6kN4i34EmL4T, /src/index.css?v=4iu602COa6kN4i34EmL4T, /src/pages/signup.tsx, /src/pages/login.tsx, /src/pages/dashboard.tsx
+8:44:41 PM [vite] hmr invalidate /src/contexts/AuthContext.tsx Could not Fast Refresh ("useAuth" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+8:44:41 PM [vite] hmr update /src/App.tsx?v=4iu602COa6kN4i34EmL4T, /src/index.css?v=4iu602COa6kN4i34EmL4T, /src/components/customization/CustomizationSidebar.tsx, /src/components/auth/AuthModal.tsx
+Cache MISS for form: https://docs.google.com/forms/d/e/1FAIpQLSdi2aSEp4AlJuVpoUOApBzerAOjLdyMgAGKCYXIervNMqRWmg/viewform?usp=dialog
+Valid URL detected: docs.google.com
+Fetching form from: https://docs.google.com/forms/d/e/1FAIpQLSdi2aSEp4AlJuVpoUOApBzerAOjLdyMgAGKCYXIervNMqRWmg/viewform?usp=dialog
+Response status: 200, Final URL: https://docs.google.com/forms/d/e/1FAIpQLSdi2aSEp4AlJuVpoUOApBzerAOjLdyMgAGKCYXIervNMqRWmg/viewform?usp=dialog
+Found section at position 169: "When leading, do you:"
+Found section at position 168: "When leading, do you:"
+Section detection: Found 2 section headers
+Section positions: [ 168, 169 ]
+Sections created: [
+  { id: 'section_1', title: 'When leading, do you:' },
+  { id: 'section_0', title: 'When leading, do you:' }
+]
+Detected 2 sections: [ 'When leading, do you:', 'When leading, do you:' ]
+Question: "When faced with a tough decision, do you rely more on:"
+Detection results: radio=false, checkbox=false, dropdown=false, radioPattern=false, checkboxPattern=true
+Normalized field name from "entry.1653218439_sentinel" to "entry.1653218439"
+✓ Valid entry ID found: entry.1653218439 for question: "When faced with a tough decision, do you rely more on:"
+Detected checkbox question: "When faced with a tough decision, do you rely more on:" - hasCheckboxElements: false, hasCheckboxPattern: true
+[Options Extraction] Starting extraction for question: "When faced with a tough decision, do you rely more on:"
+[Strategy 3] Found option via label: "Data and facts"
+[Strategy 3] Found option via label: "Gut instinct"
+[Strategy 3] Found option via label: "Input from others"
+[Strategy 3] Found option via label: "A mix of everything"
+[Strategy 3] Success: Found 4 options via labels
+✓ Assigned unique entry ID: entry.1653218439 to question: "When faced with a tough decision, do you rely more..."
+Question "When faced with a tough decision, do you rely more on:" assigned to section: section_0
+Added question "When faced with a tough decision, do you rely more on:" to section "When leading, do you:"
+Question: "You’re given a project with missing information—what’s your first move?"
+Detection results: radio=false, checkbox=false, dropdown=false, radioPattern=false, checkboxPattern=false
+Failed to parse data-params as JSON for question "You’re given a project with missing information—wh...": SyntaxError: Unexpected token '%', "%.@.[33176"... is not valid JSON
+    at JSON.parse (<anonymous>)
+    at Element.<anonymous> (/home/runner/workspace/server/routes.ts:512:39)
+    at LoadedCheerio.each (/home/runner/workspace/node_modules/cheerio/src/api/traversing.ts:646:24)
+    at parseGoogleForm (/home/runner/workspace/server/routes.ts:399:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:1432:24)
+[Method 3 Regex Fallback] Found unused entry ID: entry.331760925
+✓ Valid entry ID found: entry.331760925 for question: "You’re given a project with missing information—what’s your first move?"
+✓ Assigned unique entry ID: entry.331760925 to question: "You’re given a project with missing information—wh..."
+Question "You’re given a project with missing information—what’s your first move?" assigned to section: section_0
+Added question "You’re given a project with missing information—what’s your first move?" to section "When leading, do you:"
+Question: "How do you usually balance speed vs. accuracy when making decisions?"
+Detection results: radio=false, checkbox=false, dropdown=false, radioPattern=false, checkboxPattern=false
+Failed to parse data-params as JSON for question "How do you usually balance speed vs. accuracy when...": SyntaxError: Unexpected token '%', "%.@.[18026"... is not valid JSON
+    at JSON.parse (<anonymous>)
+    at Element.<anonymous> (/home/runner/workspace/server/routes.ts:512:39)
+    at LoadedCheerio.each (/home/runner/workspace/node_modules/cheerio/src/api/traversing.ts:646:24)
+    at parseGoogleForm (/home/runner/workspace/server/routes.ts:399:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:1432:24)
+[Method 3 Regex Fallback] Found unused entry ID: entry.1802676752
+✓ Valid entry ID found: entry.1802676752 for question: "How do you usually balance speed vs. accuracy when making decisions?"
+[Options Extraction] Starting extraction for question: "How do you usually balance speed vs. accuracy when making decisions?"
+[Options Extraction] Final result: 0 options found
+✓ Assigned unique entry ID: entry.1802676752 to question: "How do you usually balance speed vs. accuracy when..."
+Question "How do you usually balance speed vs. accuracy when making decisions?" assigned to section: section_0
+Added question "How do you usually balance speed vs. accuracy when making decisions?" to section "When leading, do you:"
+Question: "When leading, do you:"
+Detection results: radio=false, checkbox=false, dropdown=true, radioPattern=false, checkboxPattern=false
+Failed to parse data-params as JSON for question "When leading, do you:...": SyntaxError: Unexpected token '%', "%.@.[11624"... is not valid JSON
+    at JSON.parse (<anonymous>)
+    at Element.<anonymous> (/home/runner/workspace/server/routes.ts:512:39)
+    at LoadedCheerio.each (/home/runner/workspace/node_modules/cheerio/src/api/traversing.ts:646:24)
+    at parseGoogleForm (/home/runner/workspace/server/routes.ts:399:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:1432:24)
+[Method 3 Regex Fallback] Found unused entry ID: entry.1162474144
+✓ Valid entry ID found: entry.1162474144 for question: "When leading, do you:"
+Found 3 dropdown options using selector: [role="option"]
+✓ Assigned unique entry ID: entry.1162474144 to question: "When leading, do you:..."
+Question "When leading, do you:" assigned to section: section_0
+Added question "When leading, do you:" to section "When leading, do you:"
+Question: "On a scale of 1–5, how comfortable are you with uncertainty?"
+Detection results: radio=true, checkbox=false, dropdown=false, radioPattern=true, checkboxPattern=false
+Normalized field name from "entry.1020678187_sentinel" to "entry.1020678187"
+✓ Valid entry ID found: entry.1020678187 for question: "On a scale of 1–5, how comfortable are you with uncertainty?"
+Detected linear scale with 5 numeric values: [1, 2, 3, 4, 5] and 4 text labels: [Lowest12345Highest, Lowest, Highest, Clear selection]
+Added scale labels: "Lowest12345Highest" to "Clear selection"
+✓ Assigned unique entry ID: entry.1020678187 to question: "On a scale of 1–5, how comfortable are you with un..."
+Question "On a scale of 1–5, how comfortable are you with uncertainty?" assigned to section: section_0
+Added question "On a scale of 1–5, how comfortable are you with uncertainty?" to section "When leading, do you:"
+Question: "Do you prefer structured plans or adapting on the fly?"
+Detection results: radio=true, checkbox=false, dropdown=false, radioPattern=true, checkboxPattern=false
+Normalized field name from "entry.2045439613_sentinel" to "entry.2045439613"
+✓ Valid entry ID found: entry.2045439613 for question: "Do you prefer structured plans or adapting on the fly?"
+[Options Extraction] Starting extraction for question: "Do you prefer structured plans or adapting on the fly?"
+[Strategy 3] Found option via label: "Yes"
+[Strategy 3] Found option via label: "No"
+[Strategy 3] Success: Found 2 options via labels
+✓ Assigned unique entry ID: entry.2045439613 to question: "Do you prefer structured plans or adapting on the ..."
+Question "Do you prefer structured plans or adapting on the fly?" assigned to section: section_0
+Added question "Do you prefer structured plans or adapting on the fly?" to section "When leading, do you:"
+Question: "Rate your experience"
+Detection results: radio=true, checkbox=false, dropdown=false, radioPattern=true, checkboxPattern=false
+Normalized field name from "entry.811186261_sentinel" to "entry.811186261"
+✓ Valid entry ID found: entry.811186261 for question: "Rate your experience"
+Detected linear scale with 5 numeric values: [1, 2, 3, 4, 5] and 1 text labels: [Clear selection]
+✓ Assigned unique entry ID: entry.811186261 to question: "Rate your experience..."
+Question "Rate your experience" assigned to section: section_0
+Added question "Rate your experience" to section "When leading, do you:"
+Question: "Time of day"
+Detection results: radio=false, checkbox=false, dropdown=true, radioPattern=false, checkboxPattern=false
+Failed to parse data-params as JSON for question "Time of day...": SyntaxError: Unexpected token '%', "%.@.[17830"... is not valid JSON
+    at JSON.parse (<anonymous>)
+    at Element.<anonymous> (/home/runner/workspace/server/routes.ts:512:39)
+    at LoadedCheerio.each (/home/runner/workspace/node_modules/cheerio/src/api/traversing.ts:646:24)
+    at parseGoogleForm (/home/runner/workspace/server/routes.ts:399:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:1432:24)
+[Method 3 Regex Fallback] Found unused entry ID: entry.1783047437
+✓ Valid entry ID found: entry.1783047437 for question: "Time of day"
+Found 2 dropdown options using selector: [role="option"]
+✓ Assigned unique entry ID: entry.1783047437 to question: "Time of day..."
+Question "Time of day" assigned to section: section_0
+Added question "Time of day" to section "When leading, do you:"
+Question: "Today's date"
+Detection results: radio=false, checkbox=false, dropdown=false, radioPattern=false, checkboxPattern=false
+Failed to parse data-params as JSON for question "Today's date...": SyntaxError: Unexpected token '%', "%.@.[31591"... is not valid JSON
+    at JSON.parse (<anonymous>)
+    at Element.<anonymous> (/home/runner/workspace/server/routes.ts:512:39)
+    at LoadedCheerio.each (/home/runner/workspace/node_modules/cheerio/src/api/traversing.ts:646:24)
+    at parseGoogleForm (/home/runner/workspace/server/routes.ts:399:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:1432:24)
+[Method 3 Regex Fallback] Found unused entry ID: entry.315916606
+✓ Valid entry ID found: entry.315916606 for question: "Today's date"
+Detected date question: "Today's date" - found date input element
+✓ Assigned unique entry ID: entry.315916606 to question: "Today's date..."
+Question "Today's date" assigned to section: section_0
+Added question "Today's date" to section "When leading, do you:"
+Parsed form data:
+- Title: Input test form
+- Description: You’re given a project with missing information—what’s your first move?
+- Action URL: https://docs.google.com/forms/d/e/1FAIpQLSdi2aSEp4AlJuVpoUOApBzerAOjLdyMgAGKCYXIervNMqRWmg/formResponse
+- Total questions found: 9
+- Questions: [
+  {
+    text: 'When faced with a tough decision, do you rely more on:',
+    type: 'checkboxes',
+    fieldName: 'entry.1653218439',
+    optionsCount: 4,
+    options: [ 'Data and facts', 'Gut instinct', 'Input from others' ]
+  },
+  {
+    text: 'You’re given a project with missing information—what’s your first move?',
+    type: 'paragraph',
+    fieldName: 'entry.331760925',
+    optionsCount: 0,
+    options: undefined
+  },
+  {
+    text: 'How do you usually balance speed vs. accuracy when making decisions?',
+    type: 'short_answer',
+    fieldName: 'entry.1802676752',
+    optionsCount: 0,
+    options: undefined
+  },
+  {
+    text: 'When leading, do you:',
+    type: 'dropdown',
+    fieldName: 'entry.1162474144',
+    optionsCount: 3,
+    options: [
+      'Set clear rules',
+      'Encourage flexibility',
+      'Let the team self-organize'
+    ]
+  },
+  {
+    text: 'On a scale of 1–5, how comfortable are you with uncertainty?',
+    type: 'linear_scale',
+    fieldName: 'entry.1020678187',
+    optionsCount: 6,
+    options: [ '1', '2', '3' ]
+  },
+  {
+    text: 'Do you prefer structured plans or adapting on the fly?',
+    type: 'multiple_choice',
+    fieldName: 'entry.2045439613',
+    optionsCount: 2,
+    options: [ 'Yes', 'No' ]
+  },
+  {
+    text: 'Rate your experience',
+    type: 'linear_scale',
+    fieldName: 'entry.811186261',
+    optionsCount: 6,
+    options: [ '1', '2', '3' ]
+  },
+  {
+    text: 'Time of day',
+    type: 'dropdown',
+    fieldName: 'entry.1783047437',
+    optionsCount: 2,
+    options: [ 'AM', 'PM' ]
+  },
+  {
+    text: "Today's date",
+    type: 'date',
+    fieldName: 'entry.315916606',
+    optionsCount: 0,
+    options: undefined
+  }
+]
+Cached form data for: https://docs.google.com/forms/d/e/1FAIpQLSdi2aSEp4AlJuVpoUOApBzerAOjLdyMgAGKCYXIervNMqRWmg/viewform?usp=dialog
+Parse form error: ZodError: [
+  {
+    "code": "invalid_type",
+    "expected": "string",
+    "received": "undefined",
+    "path": [
+      "originalUrl"
+    ],
+    "message": "Required"
+  }
+]
+    at get error [as error] (file:///home/runner/workspace/node_modules/zod/v3/types.js:39:31)
+    at ZodObject.parse (file:///home/runner/workspace/node_modules/zod/v3/types.js:114:22)
+    at <anonymous> (/home/runner/workspace/server/routes.ts:1435:62)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5) {
+  issues: [
+    {
+      code: 'invalid_type',
+      expected: 'string',
+      received: 'undefined',
+      path: [Array],
+      message: 'Required'
+    }
+  ],
+  addIssue: [Function (anonymous)],
+  addIssues: [Function (anonymous)],
+  errors: [
+    {
+      code: 'invalid_type',
+      expected: 'string',
+      received: 'undefined',
+      path: [Array],
+      message: 'Required'
+    }
+  ]
+}
+8:45:10 PM [express] POST /api/parse 500 in 837ms
