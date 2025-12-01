@@ -1,5 +1,6 @@
 import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse, type User, type UpsertUser, type GuestLink, type InsertGuestLink, type Payment, type DiscoverForm } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { log } from "./vite";
 
 export interface IStorage {
   // User operations (IMPORTANT: mandatory for Replit Auth)
@@ -132,7 +133,7 @@ export class MemStorage implements IStorage {
 
   async deleteQuestionsByFormId(formId: string): Promise<void> {
     for (const [id, question] of Array.from(this.questions.entries())) {
-      if (question.formId === formId) {
+      if (question.form_id === formId) {
         this.questions.delete(id);
       }
     }
