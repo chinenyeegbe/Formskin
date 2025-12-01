@@ -26,6 +26,7 @@ interface CustomizationSidebarProps {
   onFormDetailsChange: (data: { title?: string; description?: string }) => void
   onStartForm: () => void
   onGenerateGuestLink?: () => void
+  onShowSignupPrompt?: () => void
 }
 
 const themes = [
@@ -49,7 +50,8 @@ export function CustomizationSidebar({
   onEndPageChange,
   onFormDetailsChange,
   onStartForm,
-  onGenerateGuestLink
+  onGenerateGuestLink,
+  onShowSignupPrompt
 }: CustomizationSidebarProps) {
   const { user } = useAuth()
   const [showAuthModal, setShowAuthModal] = useState(false)
@@ -305,11 +307,18 @@ export function CustomizationSidebar({
                 value={shareLink}
                 readOnly
                 className="text-xs"
+                data-testid="input-share-link"
               />
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => onShareLinkCopy(shareLink)}
+                onClick={() => {
+                  onShareLinkCopy(shareLink)
+                  if (!user && onShowSignupPrompt) {
+                    setTimeout(() => onShowSignupPrompt(), 500)
+                  }
+                }}
+                data-testid="button-copy-link"
               >
                 Copy
               </Button>
@@ -324,8 +333,14 @@ export function CustomizationSidebar({
               <Button
                 size="sm"
                 variant="secondary"
-                onClick={() => onGenerateGuestLink && onGenerateGuestLink()}
+                onClick={() => {
+                  if (onGenerateGuestLink) onGenerateGuestLink()
+                  if (!user && onShowSignupPrompt) {
+                    setTimeout(() => onShowSignupPrompt(), 500)
+                  }
+                }}
                 className="flex-1"
+                data-testid="button-create-guest-link"
               >
                 Create Guest Link
               </Button>
@@ -344,7 +359,16 @@ export function CustomizationSidebar({
       {/* Footer Actions */}
       <div className="p-6 border-t border-gray-100">
         <div className="space-y-3">
-          <Button onClick={onStartForm} className="w-full">
+          <Button 
+            onClick={() => {
+              onStartForm()
+              if (!user && onShowSignupPrompt) {
+                setTimeout(() => onShowSignupPrompt(), 500)
+              }
+            }} 
+            className="w-full"
+            data-testid="button-share-form"
+          >
             <Eye className="w-4 h-4 mr-2" />
             Share Form
           </Button>
