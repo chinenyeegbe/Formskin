@@ -6,7 +6,7 @@ import { Zap, BarChart3, Lock } from "lucide-react";
 interface CreatorSignupModalProps {
   isOpen: boolean;
   onClose: () => void;
-  context: "afterCreation" | "beforeSharing" | "beforeExpiry";
+  context: "afterCreation" | "beforeSharing" | "beforeExpiry" | "afterSharing";
   formTitle?: string;
 }
 
@@ -41,6 +41,13 @@ export function CreatorSignupModal({ isOpen, onClose, context, formTitle }: Crea
           message: "Create an account to see who's responding to your form, track completion rates, and manage all your forms from one dashboard.",
           icon: BarChart3,
           primaryCTA: "Create Account",
+        };
+      case "afterSharing":
+        return {
+          title: "Link Copied! Want to Track Responses?",
+          message: "Create a free account to see who fills out your form, track completion rates, and manage all your forms from one dashboard.",
+          icon: BarChart3,
+          primaryCTA: "Create Free Account",
         };
       case "beforeExpiry":
         return {
