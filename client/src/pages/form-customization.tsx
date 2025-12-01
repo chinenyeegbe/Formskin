@@ -104,54 +104,6 @@ export default function FormCustomization() {
     });
   };
 
-  // Generate a guest link via API and copy to clipboard
-  const generateGuestLinkMutation = useMutation({
-    mutationFn: async () => {
-      const response = await apiRequest("POST", `/api/forms/${formId}/guest-link`);
-      return response.json();
-    },
-    onSuccess: async (result: any) => {
-      const token = result?.data?.token;
-      const expiresAt = result?.data?.expiresAt;
-      if (!token) {
-        toast({ title: "Failed to create guest link", description: "No token returned." });
-        return;
-      }
-      const origin = typeof window !== 'undefined' ? window.location.origin : '';
-      const guestUrl = `${origin}/guest/${encodeURIComponent(token)}${selectedTheme ? `?theme=${encodeURIComponent(selectedTheme)}` : ''}`;
-      
-      try {
-        await navigator.clipboard.writeText(guestUrl);
-        toast({
-          title: "Guest link copied",
-          description: expiresAt ? `Expires ${new Date(expiresAt).toLocaleString()}` : "Share this temporary link"
-        });
-        analytics.trackFormShared();
-        
-        if (!user) {
-          setTimeout(() => {
-            setSignupContext("afterSharing");
-            setShowCreatorSignup(true);
-          }, 500);
-        }
-      } catch (error) {
-        console.error("Failed to copy guest link:", error);
-        toast({
-          title: "Link created but copy failed",
-          description: "Please copy this link manually: " + guestUrl.substring(0, 50) + "...",
-          variant: "destructive"
-        });
-      }
-    },
-    onError: (err: any) => {
-      toast({ title: "Error", description: err?.message || "Failed to create guest link." });
-    }
-  });
-
-  const handleGenerateGuestLink = () => {
-    generateGuestLinkMutation.mutate();
-  };
-
   const handleFormDetailsChange = (details: { title?: string; description?: string }) => {
     updateFormMutation.mutate({
       title: details.title,
@@ -294,7 +246,6 @@ export default function FormCustomization() {
             onEndPageChange={handleEndPageChange}
             onFormDetailsChange={handleFormDetailsChange}
             onStartForm={handleStartForm}
-            onGenerateGuestLink={handleGenerateGuestLink}
             onShowSignupPrompt={handleShowSignupPrompt}
           />
         </div>
@@ -324,7 +275,6 @@ export default function FormCustomization() {
               onEndPageChange={handleEndPageChange}
               onFormDetailsChange={handleFormDetailsChange}
               onStartForm={handleStartForm}
-              onGenerateGuestLink={handleGenerateGuestLink}
               onShowSignupPrompt={handleShowSignupPrompt}
             />
           </SheetContent>

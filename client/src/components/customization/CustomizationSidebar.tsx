@@ -25,7 +25,6 @@ interface CustomizationSidebarProps {
   onEndPageChange: (enabled: boolean, data?: any) => void
   onFormDetailsChange: (data: { title?: string; description?: string }) => void
   onStartForm: () => void
-  onGenerateGuestLink?: () => void
   onShowSignupPrompt?: () => void
 }
 
@@ -50,7 +49,6 @@ export function CustomizationSidebar({
   onEndPageChange,
   onFormDetailsChange,
   onStartForm,
-  onGenerateGuestLink,
   onShowSignupPrompt
 }: CustomizationSidebarProps) {
   const { user } = useAuth()
@@ -321,27 +319,6 @@ export function CustomizationSidebar({
                 data-testid="button-copy-link"
               >
                 Copy
-              </Button>
-            </div>
-          </div>
-
-          {/* Guest Link */}
-          <div className="space-y-2">
-            <Label className="text-xs font-medium">Guest Link</Label>
-            <p className="text-xs text-gray-600">Generate a temporary link for quick sharing without login.</p>
-            <div className="flex gap-2">
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  if (onGenerateGuestLink) {
-                    onGenerateGuestLink()
-                  }
-                }}
-                className="flex-1"
-                data-testid="button-create-guest-link"
-              >
-                Create Guest Link
               </Button>
             </div>
           </div>
