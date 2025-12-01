@@ -151,11 +151,16 @@ export const insertFormSchema = z.object({
 
 export const insertQuestionSchema = z.object({
   formId: z.string(),
-  title: z.string(),
+  title: z.string().optional(),
+  text: z.string().optional(), // Alias for title
   type: z.string(),
   options: z.any().optional(),
   required: z.boolean().optional(),
-  orderIndex: z.number(),
+  orderIndex: z.number().optional(),
+  order: z.number().optional(), // Alias for orderIndex
+  sectionId: z.string().nullable().optional(),
+  fieldName: z.string().optional(),
+  description: z.string().nullable().optional(),
 });
 
 export const insertResponseSchema = z.object({
@@ -167,8 +172,10 @@ export const insertResponseSchema = z.object({
 // Interface for sections
 export interface FormSection {
   id: string;
-  title: string;
+  title?: string;
   description?: string;
+  order: number;
+  questionIds?: string[];
 }
 
 // Type aliases for insert operations

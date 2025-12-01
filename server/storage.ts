@@ -112,6 +112,7 @@ export class MemStorage implements IStorage {
     const id = randomUUID();
     // Support both 'title' and 'text' for backward compatibility
     const titleValue = insertQuestion.title || (insertQuestion as any).text || '';
+    const sectionIdValue = insertQuestion.sectionId || (insertQuestion as any).section_id || undefined;
     const question: Question = { 
       id,
       form_id: (insertQuestion as any).formId,
@@ -122,7 +123,9 @@ export class MemStorage implements IStorage {
       required: insertQuestion.required || false,
       order_index: (insertQuestion as any).orderIndex ?? (insertQuestion as any).order ?? 0,
       field_name: (insertQuestion as any).fieldName,
-      section_id: (insertQuestion as any).sectionId,
+      fieldName: (insertQuestion as any).fieldName, // camelCase alias
+      section_id: sectionIdValue,
+      sectionId: sectionIdValue, // camelCase alias for frontend compatibility
       description: (insertQuestion as any).description,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
