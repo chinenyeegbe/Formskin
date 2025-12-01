@@ -6,7 +6,16 @@ Formskin transforms standard Google Forms into visually appealing, interactive T
 ## User Preferences
 I want to work iteratively. Please ask before making major changes. Provide detailed explanations for any complex logic or architectural decisions. I prefer clean, readable code with a focus on maintainability. Do not make changes to files or folders explicitly designated as 'legacy' without prior discussion.
 
-## Recent Changes (Nov 25, 2024)
+## Recent Changes (Dec 1, 2024)
+- **Multi-Section Form Parsing Fix**: Fixed critical bug where Google Forms with multiple sections only parsed questions from the first section
+  - Added `parseQuestionsFromJSData()` method that parses ALL questions from `FB_PUBLIC_LOAD_DATA_` JavaScript data
+  - JS-based parsing now used as primary method (handles multi-section forms correctly)
+  - Falls back to DOM parsing only if JS data unavailable
+  - Proper section ID tracking as parser iterates through form data
+- **Question Type Detection**: Improved detection of time questions before dropdown checks
+- **Storage Compatibility**: Added both snake_case (`section_id`) and camelCase (`sectionId`) aliases for frontend compatibility
+
+## Previous Changes (Nov 25, 2024)
 - **Landing Page Redesign**: Completely revamped home.tsx with professional, conversion-focused copy
   - Fixed brand consistency: "FormFlow" → "Formskin" throughout
   - Made all navigation links functional (Features, How It Works, Pricing, Sign In)

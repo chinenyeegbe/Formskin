@@ -71,9 +71,26 @@ export class GoogleFormParser {
     const actionUrl = this.extractActionUrl();
     const hiddenTokens = this.extractHiddenTokens();
 
-    // Parse sections and questions
-    this.parseSections();
-    const questions = this.parseQuestions();
+    // Initialize sections array with default section
+    this.sections = [{
+      id: 'default',
+      title: undefined,
+      description: undefined,
+      order: -1,
+      questionIds: []
+    }];
+
+    // Try to parse questions from JavaScript data first (handles multi-section forms correctly)
+    let questions = this.parseQuestionsFromJSData();
+    
+    // If JS parsing didn't find any questions, fall back to DOM parsing
+    if (questions.length === 0) {
+      console.log('[DEBUG] JS parsing found no questions, falling back to DOM parsing');
+      this.parseSections();
+      questions = this.parseQuestions();
+    } else {
+      console.log(`[DEBUG] JS parsing found ${questions.length} questions across ${this.sections.length} sections`);
+    }
 
     return {
       title,
@@ -344,6 +361,155 @@ export class GoogleFormParser {
     } catch (error) {
       console.log('[DEBUG] Error parsing JavaScript form data:', error);
       this.jsFormData = null;
+    }
+  }
+
+  /**
+   * Parse ALL questions from JavaScript form data (includes all sections)
+   * This is the primary method for multi-section forms since DOM parsing only gets the first section
+   */
+  private parseQuestionsFromJSData(): Omit<Question, 'id' | 'formId'>[] {
+    if (!this.jsFormData) {
+      console.log('[DEBUG] No JS form data available for full parsing');
+      return [];
+    }
+
+    const questions: Omit<Question, 'id' | 'formId'>[] = [];
+    const processedTexts = new Set<string>();
+
+    try {
+      // The form structure is at jsFormData[1][1] which contains all items (sections + questions)
+      const allItems = this.jsFormData[1]?.[1];
+      if (!Array.isArray(allItems)) {
+        console.log('[DEBUG] No items array found in JS data');
+        return [];
+      }
+
+      console.log(`[DEBUG] JS parsing: Found ${allItems.length} items in form data`);
+
+      // Track current section as we iterate
+      let currentSectionId = 'default';
+      let sectionIndex = 0;
+
+      for (let i = 0; i < allItems.length; i++) {
+        const item = allItems[i];
+        if (!Array.isArray(item)) continue;
+
+        // Check if this is a section header (type 8 in Google Forms data)
+        // Section headers have a specific structure: item[3] === 8
+        const itemType = item[3];
+        
+        if (itemType === 8) {
+          // This is a page break / section header
+          const sectionTitle = item[1] || undefined;
+          const sectionDescription = item[2] || undefined;
+          
+          // Update current section ID
+          sectionIndex++;
+          currentSectionId = `section_${sectionIndex - 1}`;
+          
+          // Add to sections if not already present
+          if (!this.sections.find(s => s.id === currentSectionId)) {
+            this.sections.push({
+              id: currentSectionId,
+              title: sectionTitle,
+              description: sectionDescription,
+              order: sectionIndex - 1,
+              questionIds: []
+            });
+          }
+          
+          console.log(`[DEBUG] JS parsing: Found section "${sectionTitle}" with id ${currentSectionId}`);
+          continue;
+        }
+
+        // This is a question if it has a title at index 1 and entry ID at index 0
+        const entryId = item[0];
+        const questionText = item[1];
+        
+        if (typeof questionText !== 'string' || !questionText.trim()) {
+          continue;
+        }
+
+        // Skip duplicates
+        const normalizedText = this.normalizeQuestionText(questionText);
+        if (processedTexts.has(normalizedText)) {
+          console.log(`[DEBUG] JS parsing: Skipping duplicate question "${questionText}"`);
+          continue;
+        }
+        processedTexts.add(normalizedText);
+
+        // Determine question type from item[3]
+        // Google Forms types: 0=short, 1=paragraph, 2=choice, 3=dropdown, 4=checkbox, 5=scale, 7=grid, 9=date, 10=time
+        const gfType = item[3];
+        let type: QuestionType = 'short_answer';
+        
+        switch (gfType) {
+          case 0: type = 'short_answer'; break;
+          case 1: type = 'paragraph'; break;
+          case 2: type = 'multiple_choice'; break;
+          case 3: type = 'dropdown'; break;
+          case 4: type = 'checkboxes'; break;
+          case 5: type = 'linear_scale'; break;
+          case 7: type = 'grid'; break;
+          case 9: type = 'date'; break;
+          case 10: type = 'time'; break;
+          default: type = 'short_answer';
+        }
+
+        // Extract options from item[4]
+        let options: { value: string; text: string }[] | undefined;
+        if (item[4] && Array.isArray(item[4]) && item[4][0] && Array.isArray(item[4][0]) && item[4][0][1]) {
+          const optionsArray = item[4][0][1];
+          if (Array.isArray(optionsArray)) {
+            options = [];
+            for (const opt of optionsArray) {
+              if (Array.isArray(opt) && opt[0]) {
+                const optText = String(opt[0])
+                  .replace(/&quot;/g, '"')
+                  .replace(/&amp;/g, '&')
+                  .replace(/&lt;/g, '<')
+                  .replace(/&gt;/g, '>')
+                  .replace(/&#39;/g, "'");
+                options.push({ value: optText, text: optText });
+              }
+            }
+          }
+        }
+
+        // Check if required - usually at item[4][0][2]
+        const required = item[4]?.[0]?.[2] === 1;
+
+        // Build field name from entry ID
+        const fieldName = entryId ? `entry.${entryId}` : undefined;
+
+        const question: Omit<Question, 'id' | 'formId'> = {
+          text: questionText,
+          description: item[2] || undefined,
+          type,
+          required,
+          options: options && options.length > 0 ? options : undefined,
+          fieldName,
+          order: questions.length,
+          sectionId: currentSectionId
+        };
+
+        questions.push(question);
+        console.log(`[DEBUG] JS parsing: Added question "${questionText}" (type: ${type}, section: ${currentSectionId})`);
+
+        // Add to section's question list
+        const section = this.sections.find(s => s.id === currentSectionId);
+        if (section) {
+          section.questionIds.push(`question_${questions.length - 1}`);
+        }
+      }
+
+      console.log(`[DEBUG] JS parsing: Total questions parsed: ${questions.length} across ${this.sections.length} sections`);
+      return questions;
+
+    } catch (error) {
+      console.error('[DEBUG] Error parsing questions from JS data:', error);
+      return [];
     }
   }
 
