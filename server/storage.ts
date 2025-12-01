@@ -110,14 +110,20 @@ export class MemStorage implements IStorage {
 
   async createQuestion(insertQuestion: InsertQuestion): Promise<Question> {
     const id = randomUUID();
+    // Support both 'title' and 'text' for backward compatibility
+    const titleValue = insertQuestion.title || (insertQuestion as any).text || '';
     const question: Question = { 
       id,
       form_id: (insertQuestion as any).formId,
-      title: insertQuestion.title,
+      title: titleValue,
+      text: titleValue, // Also set text alias for frontend compatibility
       type: insertQuestion.type,
       options: insertQuestion.options,
       required: insertQuestion.required || false,
-      order_index: insertQuestion.orderIndex,
+      order_index: (insertQuestion as any).orderIndex ?? (insertQuestion as any).order ?? 0,
+      field_name: (insertQuestion as any).fieldName,
+      section_id: (insertQuestion as any).sectionId,
+      description: (insertQuestion as any).description,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
