@@ -31,6 +31,8 @@ function Router() {
           <Route path="/" component={Home} />
           <Route path="/login" component={Login} />
           <Route path="/signup" component={Signup} />
+          <Route path="/auth/login" component={Login} />
+          <Route path="/auth/signup" component={Signup} />
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/customize/:formId" component={FormCustomization} />
           <Route path="/form/:formId" component={FormDisplay} />
