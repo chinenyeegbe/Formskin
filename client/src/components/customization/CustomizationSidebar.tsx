@@ -19,7 +19,7 @@ interface CustomizationSidebarProps {
   form: Form
   selectedTheme: string
   onThemeChange: (theme: string) => void
-  onShareLinkCopy: (link: string) => void
+  onShareLinkCopy: (link: string) => Promise<boolean>
   onEmbedCodeCopy: (code: string) => void
   onIntroPageChange: (enabled: boolean, data?: any) => void
   onEndPageChange: (enabled: boolean, data?: any) => void
@@ -312,9 +312,9 @@ export function CustomizationSidebar({
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => {
-                  onShareLinkCopy(shareLink)
-                  if (!user && onShowSignupPrompt) {
+                onClick={async () => {
+                  const success = await onShareLinkCopy(shareLink)
+                  if (success && !user && onShowSignupPrompt) {
                     setTimeout(() => onShowSignupPrompt(), 500)
                   }
                 }}
@@ -334,9 +334,8 @@ export function CustomizationSidebar({
                 size="sm"
                 variant="secondary"
                 onClick={() => {
-                  if (onGenerateGuestLink) onGenerateGuestLink()
-                  if (!user && onShowSignupPrompt) {
-                    setTimeout(() => onShowSignupPrompt(), 500)
+                  if (onGenerateGuestLink) {
+                    onGenerateGuestLink()
                   }
                 }}
                 className="flex-1"
@@ -362,9 +361,6 @@ export function CustomizationSidebar({
           <Button 
             onClick={() => {
               onStartForm()
-              if (!user && onShowSignupPrompt) {
-                setTimeout(() => onShowSignupPrompt(), 500)
-              }
             }} 
             className="w-full"
             data-testid="button-share-form"

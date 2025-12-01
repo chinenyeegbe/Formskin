@@ -76,13 +76,24 @@ export default function FormCustomization() {
     }
   };
 
-  const handleShareLinkCopy = (link: string) => {
-    navigator.clipboard.writeText(link);
-    toast({
-      title: "Link copied",
-      description: "Share link has been copied to your clipboard."
-    });
-    analytics.trackFormShared();
+  const handleShareLinkCopy = async (link: string): Promise<boolean> => {
+    try {
+      await navigator.clipboard.writeText(link);
+      toast({
+        title: "Link copied",
+        description: "Share link has been copied to your clipboard."
+      });
+      analytics.trackFormShared();
+      return true;
+    } catch (error) {
+      console.error("Failed to copy link:", error);
+      toast({
+        title: "Copy failed",
+        description: "Could not copy to clipboard. Please copy manually.",
+        variant: "destructive"
+      });
+      return false;
+    }
   };
 
   const handleEmbedCodeCopy = (code: string) => {
@@ -99,7 +110,7 @@ export default function FormCustomization() {
       const response = await apiRequest("POST", `/api/forms/${formId}/guest-link`);
       return response.json();
     },
-    onSuccess: (result: any) => {
+    onSuccess: async (result: any) => {
       const token = result?.data?.token;
       const expiresAt = result?.data?.expiresAt;
       if (!token) {
@@ -108,12 +119,29 @@ export default function FormCustomization() {
       }
       const origin = typeof window !== 'undefined' ? window.location.origin : '';
       const guestUrl = `${origin}/guest/${encodeURIComponent(token)}${selectedTheme ? `?theme=${encodeURIComponent(selectedTheme)}` : ''}`;
-      navigator.clipboard.writeText(guestUrl);
-      toast({
-        title: "Guest link copied",
-        description: expiresAt ? `Expires ${new Date(expiresAt).toLocaleString()}` : "Share this temporary link"
-      });
-      analytics.trackFormShared();
+      
+      try {
+        await navigator.clipboard.writeText(guestUrl);
+        toast({
+          title: "Guest link copied",
+          description: expiresAt ? `Expires ${new Date(expiresAt).toLocaleString()}` : "Share this temporary link"
+        });
+        analytics.trackFormShared();
+        
+        if (!user) {
+          setTimeout(() => {
+            setSignupContext("afterSharing");
+            setShowCreatorSignup(true);
+          }, 500);
+        }
+      } catch (error) {
+        console.error("Failed to copy guest link:", error);
+        toast({
+          title: "Link created but copy failed",
+          description: "Please copy this link manually: " + guestUrl.substring(0, 50) + "...",
+          variant: "destructive"
+        });
+      }
     },
     onError: (err: any) => {
       toast({ title: "Error", description: err?.message || "Failed to create guest link." });
