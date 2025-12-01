@@ -21,6 +21,7 @@ export default function FormCustomization() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const [showCreatorSignup, setShowCreatorSignup] = useState(false);
+  const [signupContext, setSignupContext] = useState<"afterCreation" | "beforeSharing" | "beforeExpiry" | "afterSharing">("beforeSharing");
   
   // Extract theme from URL parameters or default to indigo
   const urlParams = new URLSearchParams(window.location.search);
@@ -158,6 +159,13 @@ export default function FormCustomization() {
     navigate("/");
   };
 
+  const handleShowSignupPrompt = () => {
+    if (!user) {
+      setSignupContext("afterSharing");
+      setShowCreatorSignup(true);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -195,8 +203,12 @@ export default function FormCustomization() {
                 </div>
               </div>
               <button
-                onClick={() => setShowCreatorSignup(true)}
+                onClick={() => {
+                  setSignupContext("beforeSharing");
+                  setShowCreatorSignup(true);
+                }}
                 className="ml-4 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition-colors flex-shrink-0"
+                data-testid="button-save-form-banner"
               >
                 Save Form
               </button>
@@ -255,6 +267,7 @@ export default function FormCustomization() {
             onFormDetailsChange={handleFormDetailsChange}
             onStartForm={handleStartForm}
             onGenerateGuestLink={handleGenerateGuestLink}
+            onShowSignupPrompt={handleShowSignupPrompt}
           />
         </div>
       </div>
@@ -284,6 +297,7 @@ export default function FormCustomization() {
               onFormDetailsChange={handleFormDetailsChange}
               onStartForm={handleStartForm}
               onGenerateGuestLink={handleGenerateGuestLink}
+              onShowSignupPrompt={handleShowSignupPrompt}
             />
           </SheetContent>
         </Sheet>
@@ -293,7 +307,7 @@ export default function FormCustomization() {
       <CreatorSignupModal
         isOpen={showCreatorSignup}
         onClose={() => setShowCreatorSignup(false)}
-        context="beforeSharing"
+        context={signupContext}
         formTitle={form.title}
       />
     </div>
