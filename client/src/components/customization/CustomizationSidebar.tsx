@@ -326,6 +326,33 @@ export function CustomizationSidebar({
         </CardContent>
       </Card>
 
+          {/* Embed Code Section */}
+          <Card>
+            <Collapsible open={showEmbedOptions} onOpenChange={setShowEmbedOptions}>
+              <CollapsibleTrigger className="w-full">
+                <CardHeader className="pb-3">
+                  <CardTitle className="flex items-center justify-between text-base">
+                    <div className="flex items-center gap-2">
+                      <Code className="w-4 h-4" />
+                      Embed Code
+                    </div>
+                    <ChevronDown className={`w-4 h-4 transition-transform ${showEmbedOptions ? 'rotate-180' : ''}`} />
+                  </CardTitle>
+                </CardHeader>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <CardContent className="pt-0">
+                  <EmbedCustomizer
+                    formId={form.id}
+                    theme={selectedTheme}
+                    baseUrl={window.location.origin}
+                    onCopy={onEmbedCodeCopy}
+                  />
+                </CardContent>
+              </CollapsibleContent>
+            </Collapsible>
+          </Card>
+
           {/* Welcome Page and Thank You Page sections hidden for now */}
 
           <Separator />

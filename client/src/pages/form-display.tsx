@@ -234,7 +234,7 @@ export default function FormDisplay() {
         );
         
         window.parent.postMessage({
-          type: 'formflow-resize',
+          type: 'formskin-resize',
           formId,
           height
         }, '*');
