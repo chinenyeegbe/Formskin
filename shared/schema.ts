@@ -45,6 +45,37 @@ export interface Question {
   order?: number; // camelCase alias for backward compat
 }
 
+// QuestionType for form-parser and form-submitter compatibility
+export type QuestionType =
+  | 'short_answer'
+  | 'paragraph'
+  | 'multiple_choice'
+  | 'checkboxes'
+  | 'dropdown'
+  | 'linear_scale'
+  | 'rating'
+  | 'date'
+  | 'time'
+  | 'datetime'
+  | 'file_upload'
+  | 'multiple_choice_grid'
+  | 'checkbox_grid'
+  | 'section_header'
+  | string;
+
+// ParsedQuestion for form-parser output (before storage)
+export interface ParsedQuestion {
+  text?: string;
+  description?: string;
+  type: QuestionType;
+  required: boolean;
+  options?: { value: string; text: string; goToSectionId?: string }[];
+  fieldName?: string;
+  order?: number;
+  sectionId?: string;
+  gridColumns?: { value: string; text: string }[];
+}
+
 export interface Response {
   id: string;
   form_id: string;

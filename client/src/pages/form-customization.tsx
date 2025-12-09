@@ -10,7 +10,7 @@ import { FormPreview } from "@/components/form-preview/FormPreview";
 import { CustomizationSidebar } from "@/components/customization/CustomizationSidebar";
 import { CreatorSignupModal } from "@/components/creator-signup-modal";
 import { ArrowLeft, Settings, Clock } from "lucide-react";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import type { Form, Question } from "@shared/schema";
 import { analytics } from "@/lib/analytics";
 
@@ -22,7 +22,7 @@ export default function FormCustomization() {
   const { user } = useAuth();
   const [showCreatorSignup, setShowCreatorSignup] = useState(false);
   const [signupContext, setSignupContext] = useState<"afterCreation" | "beforeSharing" | "beforeExpiry" | "afterSharing">("beforeSharing");
-  
+
   // Extract theme from URL parameters or default to indigo
   const urlParams = new URLSearchParams(window.location.search);
   const themeParam = urlParams.get('theme');
@@ -250,13 +250,13 @@ export default function FormCustomization() {
           />
         </div>
       </div>
-      
+
       {/* Mobile Customization Sheet */}
       <div className="md:hidden fixed bottom-6 right-6 z-50">
         <Sheet>
           <SheetTrigger asChild>
-            <Button 
-              size="lg" 
+            <Button
+              size="lg"
               className="rounded-full shadow-lg hover:shadow-xl transition-shadow"
               data-testid="button-mobile-customize"
             >
@@ -265,6 +265,10 @@ export default function FormCustomization() {
             </Button>
           </SheetTrigger>
           <SheetContent side="right" className="w-full sm:w-96 p-0">
+            <div className="sr-only">
+              <SheetTitle>Customize Form</SheetTitle>
+              <SheetDescription>Adjust your form theme and settings</SheetDescription>
+            </div>
             <CustomizationSidebar
               form={form}
               selectedTheme={selectedTheme}

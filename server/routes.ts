@@ -295,8 +295,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
         let questions = await storage.getQuestionsByFormId(formId);
         // Lightweight questions used for submission only
-        let submitQuestions = questions.map(q => ({
-          fieldName: q.fieldName,
+        let submitQuestions = questions.filter(q => q.fieldName).map(q => ({
+          fieldName: q.fieldName!,
           type: q.type as any,
           required: q.required
         }));
@@ -341,9 +341,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             hiddenTokens = parsedForm.hiddenTokens || {};
             actionUrl = parsedForm.actionUrl || form.actionUrl;
             // Replace submission questions with live parsed versions to ensure accurate field names and required flags
-            submitQuestions = parsedForm.questions.map(q => ({
-              fieldName: q.fieldName,
-              type: q.type,
+            submitQuestions = parsedForm.questions.filter(q => q.fieldName).map(q => ({
+              fieldName: q.fieldName!,
+              type: q.type as any,
               required: q.required
             }));
             // Use parsed questions for mapping by text
@@ -508,6 +508,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({
         success: false,
         error: 'Failed to update form theme'
+      });
+    }
+  });
+
+  /**
+   * Customize form (theme, intro page, title, description)
+   * This is the main endpoint for form customization updates
+   */
+  router.patch('/api/forms/:id/customize', async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { theme, introPage, title, description } = req.body;
+
+      const form = await storage.getForm(id);
+
+      if (!form) {
+        return res.status(404).json({
+          success: false,
+          error: 'Form not found'
+        });
+      }
+
+      // Build updated form object
+      const updatedForm = {
+        ...form,
+        theme: theme !== undefined ? theme : form.theme,
+        intro_page: introPage !== undefined ? introPage : form.intro_page,
+        title: title !== undefined ? title : form.title,
+        description: description !== undefined ? description : form.description,
+        updated_at: new Date().toISOString()
+      };
+
+      const savedForm = await storage.updateForm(id, updatedForm);
+
+      if (!savedForm) {
+        return res.status(500).json({
+          success: false,
+          error: 'Failed to update form'
+        });
+      }
+
+      // Note: We don't update formCache here because it stores the parsed structure from Google,
+      // not customization data. Storage is the source of truth for theme, introPage, etc.
+
+      log(`Form ${id} customization updated`, 'routes');
+
+      res.json({
+        success: true,
+        data: savedForm
+      });
+
+    } catch (error) {
+      console.error('Error updating form customization:', error);
+      res.status(500).json({
+        success: false,
+        error: 'Failed to update form customization'
       });
     }
   });
@@ -757,13 +813,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const existingForm = await storage.getForm(formId);
       const formData = {
         title: parsedForm.title,
-        description: parsedForm.description || null,
+        description: parsedForm.description || undefined,
         actionUrl: parsedForm.actionUrl,
         totalQuestions: parsedForm.questions.length,
         theme: 'indigo',
         sections: parsedForm.sections || null,
         requiresLogin: parsedForm.requiresLogin || false,
-        introPage: null
+        introPage: null,
+        originalUrl: `file://test-form.html`
       };
 
       if (!existingForm) {

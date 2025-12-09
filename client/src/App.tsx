@@ -5,13 +5,11 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/lib/theme-context";
 import { SupabaseAuthProvider } from "@/contexts/SupabaseAuthContext";
-import { AuthProvider } from "@/contexts/AuthContext";
 import { Footer } from "@/components/footer";
 import { CookieConsent } from "@/components/cookie-consent";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import Login from "@/pages/login";
-import Signup from "@/pages/signup";
 import Dashboard from "@/pages/dashboard";
 import FormCustomization from "@/pages/form-customization";
 import FormDisplay from "@/pages/form-display";
@@ -31,9 +29,7 @@ function Router() {
         <Switch>
           <Route path="/" component={Home} />
           <Route path="/login" component={Login} />
-          <Route path="/signup" component={Signup} />
           <Route path="/auth/login" component={Login} />
-          <Route path="/auth/signup" component={Signup} />
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/analytics/:formId" component={FormAnalytics} />
           <Route path="/customize/:formId" component={FormCustomization} />
@@ -58,17 +54,16 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <SupabaseAuthProvider>
-        <AuthProvider>
-          <ThemeProvider>
-            <TooltipProvider>
-              <Toaster />
-              <Router />
-            </TooltipProvider>
-          </ThemeProvider>
-        </AuthProvider>
+        <ThemeProvider>
+          <TooltipProvider>
+            <Toaster />
+            <Router />
+          </TooltipProvider>
+        </ThemeProvider>
       </SupabaseAuthProvider>
     </QueryClientProvider>
   );
 }
 
 export default App;
+

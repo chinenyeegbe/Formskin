@@ -35,7 +35,7 @@ export default function FormDisplay() {
   const themeParam = urlParams.get('theme');
   const isEmbedMode = urlParams.get('embed') === 'true';
 
-  const { data, isLoading, error: queryError } = useQuery<{ form: Form; questions: Question[] }>({
+  const { data, isLoading, error: queryError } = useQuery<{ success: boolean; data: { form: Form; questions: Question[] } }>({
     queryKey: ["/api/forms", formId],
     enabled: !!formId,
   });
@@ -88,8 +88,8 @@ export default function FormDisplay() {
     }
   });
 
-  const form: Form | undefined = data?.form;
-  const questions: Question[] = data?.questions || [];
+  const form: Form | undefined = data?.data?.form;
+  const questions: Question[] = data?.data?.questions || [];
   const sections: FormSection[] = form?.sections || [];
 
   // Helper function to get normalized section ID from a section object (handles all casing variants)

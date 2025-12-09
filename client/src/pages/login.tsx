@@ -5,11 +5,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Mail, Chrome, CheckCircle } from 'lucide-react';
+import { Mail, CheckCircle, Shield } from 'lucide-react';
 
 export default function Login() {
   const [, navigate] = useLocation();
-  const { signInWithMagicLink, signInWithGoogle } = useSupabaseAuth();
+  const { signInWithMagicLink } = useSupabaseAuth();
   const { toast } = useToast();
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
@@ -18,35 +18,21 @@ export default function Login() {
   const handleMagicLinkLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    
+
     try {
       await signInWithMagicLink(email);
       setMagicLinkSent(true);
-      toast({ 
-        title: 'Check your email', 
-        description: 'We sent you a magic link to sign in!' 
+      toast({
+        title: 'Check your email',
+        description: 'We sent you a magic link to sign in!'
       });
     } catch (error: any) {
-      toast({ 
-        title: 'Error', 
+      toast({
+        title: 'Error',
         description: error.message || 'Failed to send magic link',
-        variant: 'destructive' 
+        variant: 'destructive'
       });
     } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleGoogleLogin = async () => {
-    setLoading(true);
-    try {
-      await signInWithGoogle();
-    } catch (error: any) {
-      toast({ 
-        title: 'Error', 
-        description: error.message || 'Failed to log in with Google',
-        variant: 'destructive' 
-      });
       setLoading(false);
     }
   };
@@ -58,11 +44,11 @@ export default function Login() {
           <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-4" />
           <h1 className="text-2xl font-bold text-gray-900 mb-2">Check Your Email</h1>
           <p className="text-gray-600 mb-6">
-            We've sent a magic link to <strong>{email}</strong>. 
+            We've sent a magic link to <strong>{email}</strong>.
             Click the link in your email to sign in.
           </p>
-          <Button 
-            variant="outline" 
+          <Button
+            variant="outline"
             onClick={() => setMagicLinkSent(false)}
             className="w-full"
           >
@@ -78,7 +64,7 @@ export default function Login() {
       <Card className="max-w-md w-full p-8">
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">Welcome to Fyll</h1>
-          <p className="text-gray-600">Sign in with your email - no password needed!</p>
+          <p className="text-gray-600">Sign in with your email — no password needed!</p>
         </div>
 
         <form onSubmit={handleMagicLinkLogin} className="space-y-4">
@@ -100,9 +86,9 @@ export default function Login() {
             </div>
           </div>
 
-          <Button 
-            type="submit" 
-            className="w-full" 
+          <Button
+            type="submit"
+            className="w-full"
             disabled={loading || !email}
             data-testid="button-magic-link"
           >
@@ -110,31 +96,21 @@ export default function Login() {
           </Button>
         </form>
 
-        <div className="my-6 flex items-center">
-          <div className="flex-grow border-t border-gray-200" />
-          <span className="px-4 text-sm text-gray-500">or continue with</span>
-          <div className="flex-grow border-t border-gray-200" />
+        {/* Security Note */}
+        <div className="mt-6 p-4 bg-gray-50 rounded-lg">
+          <div className="flex items-start gap-3">
+            <Shield className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-medium text-gray-900">Passwordless & Secure</p>
+              <p className="text-xs text-gray-500 mt-1">
+                We use magic links for secure, password-free authentication.
+                Your form data stays on Google's servers — we only style what you see.
+              </p>
+            </div>
+          </div>
         </div>
 
-        <Button 
-          variant="outline" 
-          className="w-full" 
-          onClick={handleGoogleLogin}
-          disabled={loading}
-          data-testid="button-google-login"
-        >
-          <Chrome className="w-5 h-5 mr-2" />
-          Continue with Google
-        </Button>
-
         <p className="mt-6 text-center text-sm text-gray-600">
-          Don't have an account?{' '}
-          <Link href="/signup" className="text-indigo-600 hover:underline font-medium">
-            Sign up
-          </Link>
-        </p>
-        
-        <p className="mt-4 text-center text-sm text-gray-600">
           <Link href="/" className="text-indigo-600 hover:underline">
             Back to home
           </Link>

@@ -1,5 +1,5 @@
 import * as cheerio from 'cheerio';
-import { QuestionType, Question, FormSection } from '../shared/schema.js';
+import { QuestionType, Question, FormSection, ParsedQuestion } from '../shared/schema.js';
 import { notifyTeam } from './utils/notify.js';
 
 export class FormSchemaMismatchError extends Error {
@@ -13,7 +13,7 @@ export interface ParsedForm {
   title: string;
   description?: string;
   actionUrl: string;
-  questions: Omit<Question, 'id' | 'formId'>[];
+  questions: ParsedQuestion[];
   sections?: FormSection[];
   requiresLogin: boolean;
   hiddenTokens: Record<string, string>;
@@ -388,13 +388,13 @@ export class GoogleFormParser {
    * Parse ALL questions from JavaScript form data (includes all sections)
    * This is the primary method for multi-section forms since DOM parsing only gets the first section
    */
-  private parseQuestionsFromJSData(): Omit<Question, 'id' | 'formId'>[] {
+  private parseQuestionsFromJSData(): ParsedQuestion[] {
     if (!this.jsFormData) {
       console.log('[DEBUG] No JS form data available for full parsing');
       return [];
     }
 
-    const questions: Omit<Question, 'id' | 'formId'>[] = [];
+    const questions: ParsedQuestion[] = [];
     const processedTexts = new Set<string>();
 
     try {
@@ -550,7 +550,7 @@ export class GoogleFormParser {
         // Build field name from entry ID
         const fieldName = entryId ? `entry.${entryId}` : undefined;
 
-        const question: Omit<Question, 'id' | 'formId'> = {
+        const question: ParsedQuestion = {
           text: questionText,
           description: item[2] || undefined,
           type,
@@ -569,7 +569,7 @@ export class GoogleFormParser {
         // Add to section's question list
         const section = this.sections.find(s => s.id === currentSectionId);
         if (section) {
-          section.questionIds.push(`question_${questions.length - 1}`);
+          (section.questionIds ??= []).push(`question_${questions.length - 1}`);
         }
       }
 
@@ -589,7 +589,7 @@ export class GoogleFormParser {
   /**
    * Resolve Google Section IDs to internal section IDs for logic jumps
    */
-  private resolveLogicJumps(questions: Omit<Question, 'id' | 'formId'>[]): void {
+  private resolveLogicJumps(questions: ParsedQuestion[]): void {
     const googleIdToSectionId = new Map<string, string>();
     this.sections.forEach(s => {
       if (s.googleId) {
@@ -795,8 +795,8 @@ export class GoogleFormParser {
   /**
    * Parse all questions from the form
    */
-  private parseQuestions(): Omit<Question, 'id' | 'formId'>[] {
-    const questions: Omit<Question, 'id' | 'formId'>[] = [];
+  private parseQuestions(): ParsedQuestion[] {
+    const questions: ParsedQuestion[] = [];
     const processedTexts = new Set<string>(); // Track processed questions by normalized text to avoid duplicates
     const processedEntryIds = new Set<string>(); // Track processed questions by entry id to avoid duplicates
     this.questionOrder = 0;
@@ -883,7 +883,7 @@ export class GoogleFormParser {
                 // Add question to appropriate section
                 const section = this.getCurrentSection(index);
                 if (section) {
-                  section.questionIds.push(`question_${index}`);
+                  (section.questionIds ??= []).push(`question_${index}`);
                 }
               } else {
                 console.log(`[DEBUG] Failed to parse question for entry: ${entryName}`);
@@ -904,7 +904,7 @@ export class GoogleFormParser {
               // Add question to appropriate section
               const section = this.getCurrentSection(index);
               if (section) {
-                section.questionIds.push(`question_${index}`);
+                (section.questionIds ??= []).push(`question_${index}`);
               }
             } else {
               console.log(`[DEBUG] Failed to parse non-entry question`);
@@ -948,7 +948,7 @@ export class GoogleFormParser {
         // Add question to appropriate section
         const section = this.getCurrentSection(index);
         if (section) {
-          section.questionIds.push(`question_${index}`);
+          (section.questionIds ??= []).push(`question_${index}`);
         }
       } else {
         console.log(`[DEBUG] Failed to parse question at index ${index}`);
@@ -964,7 +964,7 @@ export class GoogleFormParser {
   /**
    * Parse a question from an entry field (for real Google Forms)
    */
-  private parseQuestionFromEntry($container: cheerio.Cheerio<any>, entryName: string, index: number): Omit<Question, 'id' | 'formId'> | null {
+  private parseQuestionFromEntry($container: cheerio.Cheerio<any>, entryName: string, index: number): ParsedQuestion | null {
     try {
       console.log(`[DEBUG] Processing entry field: ${entryName}`);
 
@@ -1196,7 +1196,7 @@ export class GoogleFormParser {
   /**
    * Parse a single question
    */
-  private parseQuestion($element: cheerio.Cheerio<any>, index: number): Omit<Question, 'id' | 'formId'> | null {
+  private parseQuestion($element: cheerio.Cheerio<any>, index: number): ParsedQuestion | null {
     try {
       // Extract basic question info
       const text = this.extractQuestionText($element);
@@ -1698,7 +1698,7 @@ export class GoogleFormParser {
   /**
    * Parse a question from a listitem that doesn't have a sentinel field
    */
-  private parseQuestionFromListItem($listItem: cheerio.Cheerio<any>, index: number): Omit<Question, 'id' | 'formId'> | null {
+  private parseQuestionFromListItem($listItem: cheerio.Cheerio<any>, index: number): ParsedQuestion | null {
     try {
       console.log(`[DEBUG] Parsing non-entry question from listitem ${index + 1}`);
 
@@ -2186,7 +2186,7 @@ export class GoogleFormParser {
         }
       }
 
-      const question: Omit<Question, 'id' | 'formId'> = {
+      const question: ParsedQuestion = {
         text,
         type,
         required: false, // Default to not required for non-entry questions

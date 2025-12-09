@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Mail, Loader2, CheckCircle } from 'lucide-react'
-import { useAuth } from '@/contexts/AuthContext'
+import { useSupabaseAuth } from '@/contexts/SupabaseAuthContext'
 
 interface AuthModalProps {
   open: boolean
@@ -13,7 +13,7 @@ interface AuthModalProps {
 }
 
 export function AuthModal({ open, onClose }: AuthModalProps) {
-  const { signIn } = useAuth()
+  const { signInWithMagicLink } = useSupabaseAuth()
   const [email, setEmail] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [isEmailSent, setIsEmailSent] = useState(false)
@@ -25,15 +25,10 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
     setError(null)
 
     try {
-      const { error } = await signIn(email)
-
-      if (error) {
-        setError(error.message)
-      } else {
-        setIsEmailSent(true)
-      }
-    } catch (err) {
-      setError('An unexpected error occurred. Please try again.')
+      await signInWithMagicLink(email)
+      setIsEmailSent(true)
+    } catch (err: any) {
+      setError(err.message || 'An unexpected error occurred. Please try again.')
     } finally {
       setIsLoading(false)
     }
