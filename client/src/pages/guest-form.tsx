@@ -6,7 +6,7 @@ import { Progress } from "@/components/ui/progress";
 import { FormQuestion } from "@/components/form-question";
 import { LoadingOverlay } from "@/components/loading-overlay";
 import { ErrorModal } from "@/components/error-modal";
-import { FormskinBranding } from "@/components/formskin-branding";
+import { FyllBranding } from "@/components/fyll-branding";
 import { apiRequest } from "@/lib/queryClient";
 import { useTheme } from "@/lib/theme-context";
 import { Clock } from "lucide-react";
@@ -22,8 +22,8 @@ export default function GuestFormDisplay() {
   const [error, setError] = useState<string | null>(null);
   const { applyTheme } = useTheme();
   // Allow theme override via URL query param, e.g. /guest/:token?theme=indigo
-  const themeParam = typeof window !== 'undefined' 
-    ? new URLSearchParams(window.location.search).get('theme') 
+  const themeParam = typeof window !== 'undefined'
+    ? new URLSearchParams(window.location.search).get('theme')
     : null;
 
   const { data, isLoading, error: queryError } = useQuery<{ form: Form; questions: Question[]; expiresAt: string }>({
@@ -45,7 +45,7 @@ export default function GuestFormDisplay() {
     onError: (error: any) => {
       const errorMessage = error.message || "Failed to submit form. Please try again.";
       console.error("Form submission error:", error);
-      
+
       if (errorMessage.includes("network") || errorMessage.includes("fetch")) {
         setError("Network connection error. Please check your internet connection and try again.");
       } else if (errorMessage.includes("rate limit") || errorMessage.includes("too many")) {
@@ -75,12 +75,12 @@ export default function GuestFormDisplay() {
   // Section-based navigation logic
   const hasMultipleSections = sections.length > 1;
   const currentSection = hasMultipleSections ? sections[currentSectionIndex] : null;
-  
+
   let sectionQuestions: Question[];
   if (hasMultipleSections && currentSection) {
     sectionQuestions = questions.filter(q => q.sectionId === currentSection.id);
     if (sectionQuestions.length === 0) {
-      const sectionsWithQuestions = sections.filter(section => 
+      const sectionsWithQuestions = sections.filter(section =>
         questions.some(q => q.sectionId === section.id)
       );
       if (sectionsWithQuestions.length > 0) {
@@ -96,9 +96,9 @@ export default function GuestFormDisplay() {
   } else {
     sectionQuestions = questions;
   }
-  
+
   const currentQuestion = sectionQuestions[currentQuestionIndex];
-  
+
   // Progress calculation
   let progress: number;
   if (hasMultipleSections && currentSection) {
@@ -137,9 +137,9 @@ export default function GuestFormDisplay() {
 
   if (isLoading) {
     return (
-      <LoadingOverlay 
+      <LoadingOverlay
         isOpen={true}
-        title="Loading Form" 
+        title="Loading Form"
         message="Please wait while we load your form..."
       />
     );
@@ -158,11 +158,11 @@ export default function GuestFormDisplay() {
               {isExpired ? "Link Expired" : "Link Not Found"}
             </h2>
             <p className="text-gray-600 mb-6">
-              {isExpired 
+              {isExpired
                 ? "This guest link has expired. Guest links are valid for 24 hours from creation."
                 : "This guest link could not be found or is no longer valid."}
             </p>
-            <Button 
+            <Button
               onClick={() => navigate("/")}
               data-testid="button-home"
             >
@@ -200,9 +200,9 @@ export default function GuestFormDisplay() {
                 </p>
               )}
             </div>
-            <Button 
-              size="lg" 
-              className="w-full" 
+            <Button
+              size="lg"
+              className="w-full"
               onClick={() => setShowIntroPage(false)}
               data-testid="button-start"
             >
@@ -210,7 +210,7 @@ export default function GuestFormDisplay() {
             </Button>
           </div>
         </div>
-        <FormskinBranding />
+        <FyllBranding />
       </div>
     );
   }
@@ -224,7 +224,7 @@ export default function GuestFormDisplay() {
             <span>This guest link expires {expiresAt.toLocaleString()}</span>
           </div>
         )}
-        
+
         <div className="mb-6">
           <Progress value={progress} className="h-2" data-testid="progress-bar" />
           <p className="text-sm text-gray-600 mt-2" data-testid="text-progress">
@@ -272,7 +272,7 @@ export default function GuestFormDisplay() {
         />
       )}
 
-      <FormskinBranding />
+      <FyllBranding />
     </div>
   );
 }

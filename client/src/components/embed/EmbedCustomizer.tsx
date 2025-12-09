@@ -26,7 +26,7 @@ export function EmbedCustomizer({ formId, theme, baseUrl, onCopy }: EmbedCustomi
   const getIframeCode = () => {
     const widthValue = widthUnit === '%' ? width + '%' : `${width}px`
     const heightValue = heightUnit === '%' ? height + '%' : `${height}px`
-    
+
     return `<iframe 
   src="${getEmbedUrl()}" 
   width="${widthValue}" 
@@ -39,12 +39,12 @@ export function EmbedCustomizer({ formId, theme, baseUrl, onCopy }: EmbedCustomi
   const getJavaScriptCode = () => {
     const widthValue = widthUnit === '%' ? width + '%' : width + 'px'
     const heightValue = heightUnit === '%' ? height + '%' : height + 'px'
-    
-    return `<!-- Formskin Embed -->
-<div id="formskin-${formId}" style="width: ${widthValue}; max-width: 100%;"></div>
+
+    return `<!-- Fyll Embed -->
+<div id="fyll-${formId}" style="width: ${widthValue}; max-width: 100%;"></div>
 <script>
 (function() {
-  var container = document.getElementById('formskin-${formId}');
+  var container = document.getElementById('fyll-${formId}');
   var iframe = document.createElement('iframe');
   iframe.src = '${getEmbedUrl()}';
   iframe.style.width = '100%';
@@ -58,7 +58,7 @@ export function EmbedCustomizer({ formId, theme, baseUrl, onCopy }: EmbedCustomi
   
   // Auto-resize listener
   window.addEventListener('message', function(e) {
-    if (e.data && e.data.type === 'formskin-resize' && e.data.formId === '${formId}') {
+    if (e.data && e.data.type === 'fyll-resize' && e.data.formId === '${formId}') {
       iframe.style.height = e.data.height + 'px';
     }
   });
@@ -91,7 +91,7 @@ export function EmbedCustomizer({ formId, theme, baseUrl, onCopy }: EmbedCustomi
             </Select>
           </div>
         </div>
-        
+
         <div className="space-y-1">
           <Label className="text-xs">Height</Label>
           <div className="flex gap-1">
@@ -122,9 +122,9 @@ export function EmbedCustomizer({ formId, theme, baseUrl, onCopy }: EmbedCustomi
           Preview
         </Label>
         <div className="border rounded-lg p-3 bg-gray-50">
-          <div 
+          <div
             className="border border-dashed border-gray-300 rounded bg-white flex items-center justify-center text-gray-400 text-xs"
-            style={{ 
+            style={{
               width: widthUnit === '%' ? `${Math.min(parseInt(width) || 100, 100)}%` : `${Math.min(parseInt(width) || 100, 200)}px`,
               height: `${Math.min(parseInt(height) || 100, 120)}px`
             }}
@@ -140,7 +140,7 @@ export function EmbedCustomizer({ formId, theme, baseUrl, onCopy }: EmbedCustomi
           <TabsTrigger value="iframe" className="text-xs">Iframe</TabsTrigger>
           <TabsTrigger value="javascript" className="text-xs">JavaScript</TabsTrigger>
         </TabsList>
-        
+
         <TabsContent value="iframe" className="space-y-2 mt-3">
           <div className="relative">
             <textarea
@@ -163,7 +163,7 @@ export function EmbedCustomizer({ formId, theme, baseUrl, onCopy }: EmbedCustomi
             Simple embed. Works on any website.
           </p>
         </TabsContent>
-        
+
         <TabsContent value="javascript" className="space-y-2 mt-3">
           <div className="relative">
             <textarea

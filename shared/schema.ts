@@ -41,6 +41,8 @@ export interface Question {
   text?: string; // Alias for title for backward compatibility
   fieldName?: string; // camelCase alias for backward compat
   sectionId?: string; // camelCase alias for backward compat
+  gridColumns?: { value: string; text: string }[]; // For Grid questions
+  order?: number; // camelCase alias for backward compat
 }
 
 export interface Response {
@@ -172,6 +174,7 @@ export const insertResponseSchema = z.object({
 // Interface for sections
 export interface FormSection {
   id: string;
+  googleId?: string; // Original Google Section ID for mapping logic jumps
   title?: string;
   description?: string;
   order: number;
@@ -182,3 +185,17 @@ export interface FormSection {
 export type InsertForm = z.infer<typeof insertFormSchema>;
 export type InsertQuestion = z.infer<typeof insertQuestionSchema>;
 export type InsertResponse = z.infer<typeof insertResponseSchema>;
+
+export interface AnalyticsEvent {
+  id: string;
+  formId: string;
+  sessionId: string;
+  eventType: 'view_question' | 'submit' | 'drop_off' | 'page_view';
+  stepIndex?: number;
+  questionId?: string;
+  timestamp: string;
+  metadata?: any;
+}
+
+export type InsertAnalyticsEvent = Omit<AnalyticsEvent, 'id' | 'timestamp'>;
+

@@ -34,10 +34,10 @@ export default function Dashboard() {
       await signOut();
       navigate('/');
     } catch (error: any) {
-      toast({ 
-        title: 'Error', 
+      toast({
+        title: 'Error',
         description: 'Failed to log out',
-        variant: 'destructive' 
+        variant: 'destructive'
       });
     }
   };
@@ -61,7 +61,7 @@ export default function Dashboard() {
             </p>
           </div>
           <div className="flex gap-4">
-            <Button 
+            <Button
               onClick={() => navigate('/')}
               variant="outline"
               data-testid="button-create-form"
@@ -69,7 +69,7 @@ export default function Dashboard() {
               <Plus className="w-4 h-4 mr-2" />
               Create New Form
             </Button>
-            <Button 
+            <Button
               onClick={handleLogout}
               variant="outline"
               data-testid="button-logout"
@@ -106,8 +106,8 @@ export default function Dashboard() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {forms.map((form) => (
-              <Card 
-                key={form.id} 
+              <Card
+                key={form.id}
                 className="p-6 hover:shadow-lg transition-shadow cursor-pointer"
                 onClick={() => navigate(`/form/${form.id}`)}
                 data-testid={`card-form-${form.id}`}
@@ -127,9 +127,9 @@ export default function Dashboard() {
                 <div className="space-y-2 text-sm text-gray-600">
                   <div className="flex items-center gap-2">
                     <ExternalLink className="w-4 h-4 flex-shrink-0" />
-                    <a 
-                      href={form.originalUrl} 
-                      target="_blank" 
+                    <a
+                      href={form.originalUrl}
+                      target="_blank"
                       rel="noopener noreferrer"
                       className="hover:text-indigo-600 truncate"
                       onClick={(e) => e.stopPropagation()}
@@ -141,9 +141,9 @@ export default function Dashboard() {
                   {form.beautifiedUrl && (
                     <div className="flex items-center gap-2">
                       <Link2 className="w-4 h-4 flex-shrink-0" />
-                      <a 
-                        href={form.beautifiedUrl} 
-                        target="_blank" 
+                      <a
+                        href={form.beautifiedUrl}
+                        target="_blank"
                         rel="noopener noreferrer"
                         className="hover:text-indigo-600 truncate"
                         onClick={(e) => e.stopPropagation()}
@@ -152,6 +152,21 @@ export default function Dashboard() {
                       </a>
                     </div>
                   )}
+
+                  <div className="pt-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full text-indigo-600 border-indigo-200 hover:bg-indigo-50"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/analytics/${form.id}`);
+                      }}
+                    >
+                      <span className="mr-2">📊</span> View Analytics
+                    </Button>
+                  </div>
+
 
                   <div className="flex items-center gap-2 pt-2 border-t">
                     <Clock className="w-4 h-4 flex-shrink-0" />

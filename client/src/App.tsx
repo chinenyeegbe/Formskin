@@ -22,6 +22,7 @@ import Terms from "@/pages/terms";
 import Cookies from "@/pages/cookies";
 import HowItWorks from "@/pages/how-it-works";
 import Features from "@/pages/features";
+import FormAnalytics from "@/pages/form-analytics";
 
 function Router() {
   return (
@@ -34,6 +35,7 @@ function Router() {
           <Route path="/auth/login" component={Login} />
           <Route path="/auth/signup" component={Signup} />
           <Route path="/dashboard" component={Dashboard} />
+          <Route path="/analytics/:formId" component={FormAnalytics} />
           <Route path="/customize/:formId" component={FormCustomization} />
           <Route path="/form/:formId" component={FormDisplay} />
           <Route path="/guest/:token" component={GuestFormDisplay} />

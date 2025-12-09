@@ -1,4 +1,4 @@
-import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse, type User, type UpsertUser, type GuestLink, type InsertGuestLink, type Payment, type DiscoverForm } from "@shared/schema";
+import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse, type User, type UpsertUser, type GuestLink, type InsertGuestLink, type Payment, type DiscoverForm, type AnalyticsEvent, type InsertAnalyticsEvent } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { log } from "./vite";
 
@@ -6,26 +6,30 @@ export interface IStorage {
   // User operations (IMPORTANT: mandatory for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
-  
+
   // Form operations
   createForm(form: InsertForm, customId?: string): Promise<Form>;
   getForm(id: string): Promise<Form | undefined>;
   updateForm(id: string, form: Form): Promise<Form | undefined>;
   updateFormTheme(id: string, theme: string): Promise<Form | undefined>;
-  
+
   // Question operations
   createQuestion(question: InsertQuestion): Promise<Question>;
   getQuestionsByFormId(formId: string): Promise<Question[]>;
   deleteQuestionsByFormId(formId: string): Promise<void>;
-  
+
   // Response operations
   createResponse(response: InsertResponse): Promise<Response>;
   getResponsesByFormId(formId: string): Promise<Response[]>;
-  
+
   // Guest link operations
   createGuestLink(guestLink: InsertGuestLink): Promise<GuestLink>;
   getGuestLink(token: string): Promise<GuestLink | undefined>;
   deleteExpiredGuestLinks(): Promise<void>;
+
+  // Analytics operations
+  createAnalyticsEvent(event: InsertAnalyticsEvent): Promise<AnalyticsEvent>;
+  getAnalyticsEvents(formId: string): Promise<AnalyticsEvent[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -34,6 +38,7 @@ export class MemStorage implements IStorage {
   private questions: Map<string, Question>;
   private responses: Map<string, Response>;
   private guestLinks: Map<string, GuestLink>;
+  private analyticsEvents: Map<string, AnalyticsEvent>;
 
   constructor() {
     this.users = new Map();
@@ -41,7 +46,16 @@ export class MemStorage implements IStorage {
     this.questions = new Map();
     this.responses = new Map();
     this.guestLinks = new Map();
+    this.analyticsEvents = new Map();
   }
+
+  // ... (existing methods omitted for brevity, assuming replace matches correctly)
+  // Wait, I can't assume omitted methods are kept if I replace the class start. 
+  // I should use multi_replace to target specific insertion points.
+  // I'll return to 'User operations' to anchor, but better to target the class end.
+
+  // Let's insert the interface methods first
+
 
   // User operations (IMPORTANT: mandatory for Replit Auth)
   async getUser(id: string): Promise<User | undefined> {
@@ -65,7 +79,7 @@ export class MemStorage implements IStorage {
 
   async createForm(insertForm: InsertForm, customId?: string): Promise<Form> {
     const id = customId || randomUUID();
-    const form: Form = { 
+    const form: Form = {
       ...insertForm as any,
       original_url: (insertForm as any).originalUrl,
       beautified_url: null,
@@ -94,7 +108,7 @@ export class MemStorage implements IStorage {
 
   async updateForm(id: string, updatedForm: Form): Promise<Form | undefined> {
     if (!this.forms.has(id)) return undefined;
-    
+
     this.forms.set(id, updatedForm);
     return updatedForm;
   }
@@ -102,7 +116,7 @@ export class MemStorage implements IStorage {
   async updateFormTheme(id: string, theme: string): Promise<Form | undefined> {
     const form = this.forms.get(id);
     if (!form) return undefined;
-    
+
     const updatedForm = { ...form, theme };
     this.forms.set(id, updatedForm);
     return updatedForm;
@@ -113,7 +127,7 @@ export class MemStorage implements IStorage {
     // Support both 'title' and 'text' for backward compatibility
     const titleValue = insertQuestion.title || (insertQuestion as any).text || '';
     const sectionIdValue = insertQuestion.sectionId || (insertQuestion as any).section_id || undefined;
-    const question: Question = { 
+    const question: Question = {
       id,
       form_id: (insertQuestion as any).formId,
       title: titleValue,
@@ -150,7 +164,7 @@ export class MemStorage implements IStorage {
 
   async createResponse(insertResponse: InsertResponse): Promise<Response> {
     const id = randomUUID();
-    const response: Response = { 
+    const response: Response = {
       id,
       form_id: (insertResponse as any).formId,
       question_id: (insertResponse as any).questionId,
@@ -184,13 +198,13 @@ export class MemStorage implements IStorage {
   async getGuestLink(token: string): Promise<GuestLink | undefined> {
     const link = this.guestLinks.get(token);
     if (!link) return undefined;
-    
+
     // Check if expired
     if (link.expiresAt < new Date()) {
       this.guestLinks.delete(token);
       return undefined;
     }
-    
+
     return link;
   }
 
@@ -201,6 +215,23 @@ export class MemStorage implements IStorage {
         this.guestLinks.delete(token);
       }
     });
+  }
+
+  async createAnalyticsEvent(insertEvent: InsertAnalyticsEvent): Promise<AnalyticsEvent> {
+    const id = randomUUID();
+    const event: AnalyticsEvent = {
+      id,
+      ...insertEvent,
+      timestamp: new Date().toISOString()
+    };
+    this.analyticsEvents.set(id, event);
+    return event;
+  }
+
+  async getAnalyticsEvents(formId: string): Promise<AnalyticsEvent[]> {
+    return Array.from(this.analyticsEvents.values())
+      .filter(e => e.formId === formId)
+      .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
   }
 }
 

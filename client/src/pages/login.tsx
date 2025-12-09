@@ -77,7 +77,7 @@ export default function Login() {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50 px-4">
       <Card className="max-w-md w-full p-8">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Welcome to Formskin</h1>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">Welcome to Fyll</h1>
           <p className="text-gray-600">Sign in with your email - no password needed!</p>
         </div>
 

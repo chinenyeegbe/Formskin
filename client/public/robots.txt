@@ -1,5 +1,5 @@
-# Formskin - Form Enhancement Platform
-# https://formskin.com
+# Fyll - Form Enhancement Platform
+# https://fyll.cc
 
 User-agent: *
 Allow: /
@@ -18,7 +18,7 @@ Disallow: /auth-callback
 Disallow: /api/
 
 # Sitemap location
-Sitemap: https://formskin.com/sitemap.xml
+Sitemap: https://fyll.cc/sitemap.xml
 
 # Crawl-delay for politeness
 Crawl-delay: 1

@@ -14,7 +14,7 @@ export default function HowItWorks() {
           </div>
 
           <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-8">
-            How Formskin Works
+            How Fyll Works
           </h1>
 
           <div className="prose prose-gray dark:prose-invert max-w-none">
@@ -26,7 +26,7 @@ export default function HowItWorks() {
               <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-6">
                 Step-by-Step Process
               </h2>
-              
+
               <div className="space-y-8">
                 <div className="flex gap-6">
                   <div className="flex-shrink-0">
@@ -39,7 +39,7 @@ export default function HowItWorks() {
                       Paste Your Google Form URL
                     </h3>
                     <p className="text-gray-700 dark:text-gray-300">
-                      Copy the shareable link from your Google Form and paste it into Formskin. 
+                      Copy the shareable link from your Google Form and paste it into Fyll.
                       We'll automatically parse all your questions, options, and form structure.
                     </p>
                   </div>
@@ -56,7 +56,7 @@ export default function HowItWorks() {
                       Customize Your Theme
                     </h3>
                     <p className="text-gray-700 dark:text-gray-300">
-                      Choose from our beautiful color themes or create your own custom branding. 
+                      Choose from our beautiful color themes or create your own custom branding.
                       Your theme will be applied throughout the entire form experience.
                     </p>
                   </div>
@@ -73,7 +73,7 @@ export default function HowItWorks() {
                       Share Your Enhanced Form
                     </h3>
                     <p className="text-gray-700 dark:text-gray-300">
-                      Get a shareable link to your new Typeform-style experience. 
+                      Get a shareable link to your new Typeform-style experience.
                       Users will enjoy one question per screen with smooth transitions.
                     </p>
                   </div>
@@ -90,7 +90,7 @@ export default function HowItWorks() {
                       Collect Responses Seamlessly
                     </h3>
                     <p className="text-gray-700 dark:text-gray-300">
-                      All responses are submitted directly to your original Google Form and 
+                      All responses are submitted directly to your original Google Form and
                       appear in your connected Google Sheets - no data migration needed!
                     </p>
                   </div>
@@ -102,7 +102,7 @@ export default function HowItWorks() {
               <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-6">
                 Technical Details
               </h2>
-              
+
               <div className="grid md:grid-cols-2 gap-8">
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">
@@ -158,7 +158,7 @@ export default function HowItWorks() {
               <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-6">
                 Supported Question Types
               </h2>
-              
+
               <div className="grid md:grid-cols-3 gap-4">
                 <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
                   <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Text Inputs</h4>
@@ -207,10 +207,10 @@ export default function HowItWorks() {
               <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-6">
                 Requirements
               </h2>
-              
+
               <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-lg p-6">
                 <h3 className="text-lg font-semibold text-blue-900 dark:text-blue-100 mb-3">
-                  For Formskin to work with your Google Form:
+                  For Fyll to work with your Google Form:
                 </h3>
                 <ul className="list-disc list-inside text-blue-800 dark:text-blue-200 space-y-2">
                   <li>Your Google Form must be set to "Anyone with the link" can respond</li>

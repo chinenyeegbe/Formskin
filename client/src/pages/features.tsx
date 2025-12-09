@@ -19,7 +19,7 @@ export default function Features() {
 
           <div className="prose prose-gray dark:prose-invert max-w-none">
             <p className="text-xl text-gray-600 dark:text-gray-300 mb-8">
-              Discover all the powerful features that make Formskin the best way to enhance your Google Forms.
+              Discover all the powerful features that make Fyll the best way to enhance your Google Forms.
             </p>
 
             <section className="mb-12">
@@ -80,7 +80,7 @@ export default function Features() {
                   Complete Google Forms Compatibility
                 </h3>
                 <p className="text-gray-700 dark:text-gray-300 mb-4">
-                  Formskin supports all 12 Google Forms question types with intelligent parsing and beautiful rendering:
+                  Fyll supports all 12 Google Forms question types with intelligent parsing and beautiful rendering:
                 </p>
               </div>
 
@@ -353,7 +353,7 @@ export default function Features() {
                 Experience the difference that beautiful, user-friendly forms can make for your response rates and user satisfaction.
               </p>
               <Link href="/" className="inline-flex items-center px-6 py-3 bg-primary text-white font-medium rounded-lg hover:bg-primary-dark transition-colors">
-                Get Started with Formskin →
+                Get Started with Fyll →
               </Link>
             </section>
           </div>

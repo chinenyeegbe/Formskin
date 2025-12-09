@@ -6,8 +6,9 @@ import { Progress } from "@/components/ui/progress";
 import { FormQuestion } from "@/components/form-question";
 import { LoadingOverlay } from "@/components/loading-overlay";
 import { ErrorModal } from "@/components/error-modal";
-import { FormskinBranding } from "@/components/formskin-branding";
+import { FyllBranding } from "@/components/fyll-branding";
 import { SignupNudgeModal } from "@/components/signup-nudge-modal";
+import { FallbackModal } from "@/components/fallback-modal";
 import { apiRequest } from "@/lib/queryClient";
 import { useTheme } from "@/lib/theme-context";
 import { useAuth } from "@/lib/auth-context";
@@ -22,6 +23,7 @@ export default function FormDisplay() {
   const [currentSectionIndex, setCurrentSectionIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
   const [error, setError] = useState<string | null>(null);
+  const [fallbackUrl, setFallbackUrl] = useState<string | null>(null);
   const [showSignupModal, setShowSignupModal] = useState(false);
   const [signupModalContext, setSignupModalContext] = useState<"afterCreation" | "beforeExpiry" | "expired">("afterCreation");
   const [hasSeenSignupPrompt, setHasSeenSignupPrompt] = useState(false);
@@ -54,7 +56,7 @@ export default function FormDisplay() {
           formId,
           success: true
         }, '*');
-        
+
         // Show success message in embed
         setShowIntroPage(false);
         setCurrentQuestionIndex(-1); // Special state for success
@@ -65,7 +67,14 @@ export default function FormDisplay() {
     onError: (error: any) => {
       const errorMessage = error.message || "Failed to submit form. Please try again.";
       console.error("Form submission error:", error);
-      
+
+
+      // Check for fallback requirement
+      if (error.code === 'FALLBACK_REQUIRED' && error.googleFormUrl) {
+        setFallbackUrl(error.googleFormUrl);
+        return;
+      }
+
       // Provide user-friendly error messages
       if (errorMessage.includes("network") || errorMessage.includes("fetch")) {
         setError("Network connection error. Please check your internet connection and try again.");
@@ -79,38 +88,38 @@ export default function FormDisplay() {
     }
   });
 
-  const form: Form | undefined = data?.data?.form;
-  const questions: Question[] = data?.data?.questions || [];
+  const form: Form | undefined = data?.form;
+  const questions: Question[] = data?.questions || [];
   const sections: FormSection[] = form?.sections || [];
-  
+
   // Helper function to get normalized section ID from a section object (handles all casing variants)
   const getSectionId = (section: FormSection | any): string => {
     return section.id || section.section_id || section.sectionId || '';
   };
-  
+
   // Helper function to normalize section ID comparisons (handles both snake_case and camelCase)
   const questionBelongsToSection = (question: Question, section: FormSection | any): boolean => {
     const questionSectionId = question.section_id || question.sectionId;
     const sectionId = getSectionId(section);
     return questionSectionId === sectionId;
   };
-  
+
   // Section-based navigation logic with fallback for mismatched section IDs
   const hasMultipleSections = sections.length > 1;
   const currentSection = hasMultipleSections ? sections[currentSectionIndex] : null;
-  
+
   let sectionQuestions: Question[];
   if (hasMultipleSections && currentSection) {
     // Try to get questions for the current section
     sectionQuestions = questions.filter(q => questionBelongsToSection(q, currentSection));
-    
+
     // Fallback: if no questions found for current section, find the correct section
     if (sectionQuestions.length === 0) {
       // Find the first section that actually has questions
-      const sectionsWithQuestions = sections.filter(section => 
+      const sectionsWithQuestions = sections.filter(section =>
         questions.some(q => questionBelongsToSection(q, section))
       );
-      
+
       if (sectionsWithQuestions.length > 0) {
         // Update the current section index to match the section that has questions
         const correctedSectionIndex = sections.findIndex(s => getSectionId(s) === getSectionId(sectionsWithQuestions[0]));
@@ -127,9 +136,9 @@ export default function FormDisplay() {
   } else {
     sectionQuestions = questions;
   }
-  
+
   const currentQuestion = sectionQuestions[currentQuestionIndex];
-  
+
   // Progress calculation based on sections or total questions
   let progress: number;
   if (hasMultipleSections && currentSection) {
@@ -166,7 +175,7 @@ export default function FormDisplay() {
     if (form.is_anonymous) {
       const expiresAt = form.expires_at ? new Date(form.expires_at) : null;
       const now = new Date();
-      
+
       if (expiresAt) {
         const timeUntilExpiry = expiresAt.getTime() - now.getTime();
         const hoursLeft = timeUntilExpiry / (1000 * 60 * 60);
@@ -212,7 +221,7 @@ export default function FormDisplay() {
     const diff = expiresAt.getTime() - now.getTime();
     const hours = Math.floor(diff / (1000 * 60 * 60));
     const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-    
+
     if (hours > 0) return `${hours}h ${minutes}m`;
     if (minutes > 0) return `${minutes}m`;
     return "Expiring now";
@@ -220,7 +229,7 @@ export default function FormDisplay() {
 
   const timeLeft = getTimeUntilExpiry();
   const isFormExpired = form?.expires_at && new Date(form.expires_at) < new Date();
-  const isFormExpiringsoon = form?.expires_at && getTimeUntilExpiry() && 
+  const isFormExpiringsoon = form?.expires_at && getTimeUntilExpiry() &&
     new Date(form.expires_at).getTime() - new Date().getTime() < 2 * 60 * 60 * 1000;
 
   // Send height updates for embed mode
@@ -232,20 +241,20 @@ export default function FormDisplay() {
           document.body.scrollHeight,
           600 // minimum height
         );
-        
+
         window.parent.postMessage({
-          type: 'formskin-resize',
+          type: 'fyll-resize',
           formId,
           height
         }, '*');
       };
-      
+
       // Send initial height
       setTimeout(sendHeightUpdate, 100);
-      
+
       // Send height updates on window resize
       window.addEventListener('resize', sendHeightUpdate);
-      
+
       return () => {
         window.removeEventListener('resize', sendHeightUpdate);
       };
@@ -259,6 +268,9 @@ export default function FormDisplay() {
     }));
   };
 
+  // History stack for navigation (stores [sectionIndex, questionIndex])
+  const [historyStack, setHistoryStack] = useState<Array<{ sIndex: number, qIndex: number }>>([]);
+
   const handleNext = () => {
     const fieldName = currentQuestion?.field_name || currentQuestion?.fieldName || currentQuestion?.id;
     if (currentQuestion?.required && !answers[fieldName]) {
@@ -268,13 +280,52 @@ export default function FormDisplay() {
 
     setError(null);
 
+    // Push current state to history before moving
+    const currentHistoryState = { sIndex: currentSectionIndex, qIndex: currentQuestionIndex };
+
+    // Check for Logic Jumps (only for multiple choice / dropdown)
+    let nextSectionId: string | undefined;
+
+    if (currentQuestion?.options && (currentQuestion.type === 'multiple_choice' || currentQuestion.type === 'dropdown')) {
+      const currentAnswer = answers[fieldName];
+      // Find selected option
+      const selectedOption = currentQuestion.options.find((opt: any) => opt.value === currentAnswer || opt.text === currentAnswer);
+
+      if (selectedOption && (selectedOption as any).goToSectionId) {
+        const jumpTarget = (selectedOption as any).goToSectionId;
+
+        if (jumpTarget === 'submit') {
+          submitMutation.mutate(answers);
+          return;
+        } else if (jumpTarget) {
+          nextSectionId = jumpTarget;
+        }
+      }
+    }
+
+    if (nextSectionId) {
+      // Logic Jump triggered
+      const targetSectionIndex = sections.findIndex(s => s.id === nextSectionId);
+      if (targetSectionIndex !== -1) {
+        setHistoryStack(prev => [...prev, currentHistoryState]);
+        setCurrentSectionIndex(targetSectionIndex);
+        setCurrentQuestionIndex(0); // Always start at beginning of jumped section
+        return;
+      }
+    }
+
+    // Standard Navigation
     if (hasMultipleSections && currentSection) {
       // Section-based navigation
       if (currentQuestionIndex < sectionQuestions.length - 1) {
         // Move to next question in current section
+        // Note: For simple next question, we don't necessarily need history unless we want to go back question-by-question strictly
+        // Usually "Back" means "Previous Question".
+        setHistoryStack(prev => [...prev, currentHistoryState]);
         setCurrentQuestionIndex(prev => prev + 1);
       } else if (currentSectionIndex < sections.length - 1) {
         // Move to next section
+        setHistoryStack(prev => [...prev, currentHistoryState]);
         setCurrentSectionIndex(prev => prev + 1);
         setCurrentQuestionIndex(0);
       } else {
@@ -284,6 +335,7 @@ export default function FormDisplay() {
     } else {
       // Traditional single-section navigation
       if (currentQuestionIndex < questions.length - 1) {
+        setHistoryStack(prev => [...prev, currentHistoryState]);
         setCurrentQuestionIndex(prev => prev + 1);
       } else {
         // Submit form
@@ -294,7 +346,18 @@ export default function FormDisplay() {
 
   const handlePrevious = () => {
     setError(null);
-    
+
+    // Use history stack if available
+    if (historyStack.length > 0) {
+      const prevState = historyStack[historyStack.length - 1];
+      setHistoryStack(prev => prev.slice(0, -1)); // Pop
+
+      setCurrentSectionIndex(prevState.sIndex);
+      setCurrentQuestionIndex(prevState.qIndex);
+      return;
+    }
+
+    // Fallback to standard logic if history empty (should imply at start)
     if (hasMultipleSections && currentSection) {
       // Section-based navigation
       if (currentQuestionIndex > 0) {
@@ -380,7 +443,7 @@ export default function FormDisplay() {
                 </p>
               )}
             </div>
-            
+
             <div className="space-y-4">
               <Button
                 onClick={() => setShowIntroPage(false)}
@@ -388,14 +451,14 @@ export default function FormDisplay() {
               >
                 {form.introPage?.buttonText || "Start Form"}
               </Button>
-              
+
               <div className="text-sm text-gray-500">
                 {questions.length} {questions.length === 1 ? 'question' : 'questions'} • Takes about {Math.ceil(questions.length * 0.5)} min{questions.length > 2 ? 's' : ''}
               </div>
             </div>
           </div>
         </div>
-        <FormskinBranding />
+        <FyllBranding />
       </section>
     );
   }
@@ -421,7 +484,7 @@ export default function FormDisplay() {
             </div>
           </div>
         </div>
-        <FormskinBranding />
+        <FyllBranding />
       </section>
     );
   }
@@ -430,7 +493,7 @@ export default function FormDisplay() {
     <>
       <section className={`min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50 ${isEmbedMode ? '' : 'pt-16'}`}>
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          
+
           {/* Touchpoint 2: Banner for expiring forms */}
           {form?.is_anonymous && !user && isFormExpiringsoon && !isFormExpired && (
             <div className="mb-6 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-lg p-4 flex items-start gap-3">
@@ -450,7 +513,7 @@ export default function FormDisplay() {
               </button>
             </div>
           )}
-          
+
           {/* Progress Header */}
           <div className="mb-8">
             <div className="flex items-center justify-center mb-4">
@@ -513,6 +576,12 @@ export default function FormDisplay() {
         onClose={() => setError(null)}
       />
 
+      <FallbackModal
+        isOpen={!!fallbackUrl}
+        googleFormUrl={fallbackUrl || ""}
+        onClose={() => setFallbackUrl(null)}
+      />
+
       {/* Touchpoint 1 & 2 & 4: Signup Nudge Modal */}
       <SignupNudgeModal
         isOpen={showSignupModal}
@@ -521,7 +590,7 @@ export default function FormDisplay() {
         expiresAt={form?.expires_at ? new Date(form.expires_at) : undefined}
       />
 
-      <FormskinBranding />
+      <FyllBranding />
     </>
   );
 }
