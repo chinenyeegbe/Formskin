@@ -5,7 +5,16 @@ import { secureHeaders } from "hono/secure-headers";
 import { type HonoVariables } from "./auth.js";
 import honoRoutes from "./hono-routes.js";
 import supabaseRoutes from "./supabaseRoutes.js";
-import { log } from "./vite.js";
+
+function log(message: string, source = "hono") {
+  const formattedTime = new Date().toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+  });
+  console.log(`${formattedTime} [${source}] ${message}`);
+}
 
 const app = new Hono<{ Variables: HonoVariables }>();
 
