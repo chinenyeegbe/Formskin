@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { GoogleFormParser, extractFormId, FormSchemaMismatchError } from './form-parser.js';
 import { GoogleFormSubmitter } from './form-submitter.js';
 import { isValidEntryFieldName, normalizeEntryFieldName } from './utils/entries.js';
-import { log } from './vite.js';
+import { log } from './utils/log.js';
 import { debugLog } from './utils/log.js';
 import { notifyTeam } from './utils/notify.js';
 import { formCache } from './cache.js';
