@@ -64,7 +64,7 @@ export default {
       },
       fontFamily: {
         sans: ["var(--font-sans)", "Inter", "system-ui", "sans-serif"],
-        serif: ["var(--font-serif)", "Georgia", "serif"],
+        serif: ["var(--font-serif)", "Source Serif 4", "Georgia", "serif"],
         mono: ["var(--font-mono)", "Fira Code", "monospace"],
         inter: ["Inter", "system-ui", "sans-serif"],
       },
