@@ -7,7 +7,8 @@
     "dev": "PORT=5001 NODE_ENV=development tsx --env-file=.env server/index.ts",
     "build": "vite build && esbuild server/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist",
     "build:worker": "vite build && esbuild server/index.ts --bundle --platform=node --packages=external --format=esm --outfile=dist/worker.js",
-    "deploy": "wrangler deploy",
+    "build:cf": "vite build && esbuild server/worker.ts --bundle --platform=neutral --format=esm --outfile=dist/_worker.js --external:@tailwindcss/* --external:lightningcss --external:vite --external:rollup --minify",
+    "deploy": "npm run build:cf && wrangler deploy",
     "check": "tsc",
     "db:push": "drizzle-kit push",
     "e2e:form": "node scripts/parse-submit-verify.mjs http://localhost:7080"
