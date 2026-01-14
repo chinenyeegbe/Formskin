@@ -243,9 +243,10 @@ export class MemStorage implements IStorage {
 const isProd = process.env.NODE_ENV === 'production';
 let storageImpl: IStorage;
 
-if (isProd && process.env.DATABASE_URL) {
-  const { DbStorage } = require("./db-storage") as { DbStorage: new () => IStorage };
-  storageImpl = new DbStorage();
+if (isProd && process.env.VITE_SUPABASE_URL) {
+  // Use module-alias or direct import for Supabase storage
+  const { SupabaseStorage } = require("./supabase-storage");
+  storageImpl = new SupabaseStorage();
 } else {
   storageImpl = new MemStorage();
 }
