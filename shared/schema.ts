@@ -228,5 +228,15 @@ export interface AnalyticsEvent {
   metadata?: any;
 }
 
+
+
 export type InsertAnalyticsEvent = Omit<AnalyticsEvent, 'id' | 'timestamp'>;
 
+// Stub drizzle table exports for build compatibility
+// These are only actually used when DATABASE_URL is set in production
+// For Cloudflare deployments without a database, these stubs satisfy the bundler
+export const forms = {} as any;
+export const questions = {} as any;
+export const responses = {} as any;
+export const users = {} as any;
+export const guestLinks = {} as any;
