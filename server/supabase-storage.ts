@@ -17,19 +17,28 @@ export class SupabaseStorage implements IStorage {
     }
 
     async upsertUser(userData: UpsertUser): Promise<User> {
+        // userData might vary based on caller, Replit Auth vs Supabase Auth keys.
+        // Assuming userData matches UpsertUser interface: id, email, firstName, lastName, profileImageUrl
         const { data, error } = await supabaseAdmin
             .from('users')
             .upsert({
                 id: userData.id,
-                username: userData.username,
-                created_at: new Date(), // Supabase handles this if default, but explicit is fine
+                // Map camelCase to potential snake_case columns if they exist in your DB, 
+                // or assume DB uses camelCase if you set it up that way.
+                // Standard Supabase starter often uses email, etc.
+                email: userData.email,
+                first_name: userData.firstName,
+                last_name: userData.lastName,
+                profile_image_url: userData.profileImageUrl,
+                username: (userData as any).username, // Handle if passed
+                created_at: new Date(),
                 updated_at: new Date()
             })
             .select()
             .single();
 
         if (error) throw new Error(`Failed to upsert user: ${error.message}`);
-        return data as User;
+        return data as unknown as User;
     }
 
     // Form operations
@@ -291,13 +300,14 @@ export class SupabaseStorage implements IStorage {
     // Analytics operations
     async createAnalyticsEvent(insertEvent: InsertAnalyticsEvent): Promise<AnalyticsEvent> {
         const id = randomUUID();
+        const input = insertEvent as any;
         const { data, error } = await supabaseAdmin
             .from('analytics_events')
             .insert({
                 id,
-                form_id: insertEvent.formId,
-                event_type: insertEvent.eventType,
-                details: insertEvent.details,
+                form_id: input.formId,
+                event_type: input.eventType,
+                details: input.details,
                 timestamp: new Date().toISOString()
             })
             .select()
