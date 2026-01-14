@@ -6,6 +6,17 @@
  * and other dev-only modules that shouldn't be in the worker bundle.
  */
 
+// Polyfill Node.js globals for Cloudflare Workers
+import { Buffer } from 'node:buffer';
+import process from 'node:process';
+
+if (typeof globalThis.Buffer === 'undefined') {
+    (globalThis as any).Buffer = Buffer;
+}
+if (typeof globalThis.process === 'undefined') {
+    (globalThis as any).process = process;
+}
+
 import { Hono } from "hono";
 import { logger } from "hono/logger";
 import { cors } from "hono/cors";

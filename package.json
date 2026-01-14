@@ -7,7 +7,7 @@
     "dev": "PORT=5001 NODE_ENV=development tsx --env-file=.env server/index.ts",
     "build": "vite build && esbuild server/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist && npm run build:cf",
     "build:worker": "vite build && esbuild server/index.ts --bundle --platform=node --packages=external --format=esm --outfile=dist/worker.js",
-    "build:cf": "esbuild server/worker.ts --bundle --platform=node --format=esm --outfile=dist/_worker.js --external:lightningcss --external:vite --external:rollup --external:@tailwindcss/* --external:@babel/* --external:esbuild --alias:node:perf_hooks=./server/polyfills/perf_hooks.ts --alias:perf_hooks=./server/polyfills/perf_hooks.ts --alias:buffer=node:buffer --alias:stream=node:stream --minify",
+    "build:cf": "esbuild server/worker.ts --bundle --platform=browser --format=esm --outfile=dist/_worker.js --external:lightningcss --external:vite --external:rollup --external:'@tailwindcss/*' --external:'@babel/*' --external:esbuild --external:'node:*' --alias:node:perf_hooks=./server/polyfills/perf_hooks.ts --alias:perf_hooks=./server/polyfills/perf_hooks.ts --alias:buffer=node:buffer --alias:stream=node:stream --alias:util=node:util --alias:events=node:events --alias:crypto=node:crypto --minify",
     "deploy": "npm run build:cf && wrangler deploy",
     "check": "tsc",
     "db:push": "drizzle-kit push",
