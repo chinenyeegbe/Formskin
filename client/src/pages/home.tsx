@@ -9,6 +9,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { HomeSEO } from "@/components/seo-head";
 import { analytics } from "@/lib/analytics";
+import { Navbar } from "@/components/navbar";
 
 export default function Home() {
   const [, navigate] = useLocation();
@@ -17,7 +18,13 @@ export default function Home() {
   const [loginRequiredError, setLoginRequiredError] = useState<{ message: string; instructions: string[] } | null>(null);
 
   const handleGetStarted = () => navigate("/signup");
-  const handleViewDemo = () => navigate("/how-it-works");
+  const handleViewDemo = () => {
+    // Scroll to how it works section if we're largely on the same page, or navigate if we were elsewhere
+    const element = document.getElementById("how-it-works");
+    if (element) {
+      element.scrollIntoView({ behavior: "smooth" });
+    }
+  };
 
   const parseFormMutation = useMutation({
     mutationFn: async (url: string) => {
@@ -53,7 +60,6 @@ export default function Home() {
       }
 
       analytics.trackFormParsed(false, error.message);
-      analytics.trackFormParsed(false, error.message);
 
       const errorMessage = error.message || "Failed to parse form. Please check the URL and try again.";
 
@@ -84,49 +90,22 @@ export default function Home() {
   return (
     <>
       <HomeSEO />
-      {/* Navigation */}
-      <nav className="fixed top-0 w-full bg-white/80 backdrop-blur-sm border-b border-gray-200 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div
-              className="flex items-center space-x-2 cursor-pointer"
-              onClick={() => navigate("/")}
-              data-testid="logo-home"
-            >
-              <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                <span className="text-white text-lg font-bold">F</span>
-              </div>
-              <span className="text-xl font-bold text-gray-900">Fyll</span>
-            </div>
-            <div className="hidden md:flex items-center space-x-8">
-              <a href="/features" className="text-gray-600 hover:text-primary transition-colors font-medium">Features</a>
-              <a href="/how-it-works" className="text-gray-600 hover:text-primary transition-colors font-medium">How It Works</a>
-              <a href="/privacy" className="text-gray-600 hover:text-primary transition-colors font-medium">Pricing</a>
-              <Button onClick={() => navigate("/login")} variant="ghost" className="text-gray-600">Sign In</Button>
-              <Button onClick={() => navigate("/signup")} className="bg-primary hover:bg-primary-hover">Get Started</Button>
-            </div>
-            <div className="md:hidden flex items-center space-x-2">
-              <Button onClick={() => navigate("/login")} variant="ghost" size="sm">Sign In</Button>
-              <Button onClick={() => navigate("/signup")} size="sm">Start</Button>
-            </div>
-          </div>
-        </div>
-      </nav>
+      <Navbar />
 
       {/* Main Content */}
-      <section className="hero-section">
+      <section className="min-h-screen flex items-center justify-center bg-background pt-32 pb-16">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="mb-12">
             <div className="mb-4 inline-block">
               <span className="px-4 py-2 bg-accent text-primary rounded-full text-sm font-semibold">Free • No Credit Card Required</span>
             </div>
-            <h1 className="hero-text">
+            <h1 className="text-5xl md:text-6xl font-bold text-foreground mb-6 font-display tracking-tight leading-[1.1]">
               Turn Google Forms into{" "}
-              <span className="text-primary">
+              <span className="text-primary font-display">
                 forms people actually complete
               </span>
             </h1>
-            <p className="hero-subtext">
+            <p className="text-xl md:text-2xl text-muted-foreground mb-8 max-w-3xl mx-auto leading-relaxed">
               86% more responses. One-question-per-screen flow. Shareable fyll.cc links that get filled.
             </p>
           </div>
@@ -201,7 +180,7 @@ export default function Home() {
       </section>
 
       {/* Features Section */}
-      <section className="py-24 bg-gray-50">
+      <section id="features" className="py-24 bg-gray-50">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-20">
             <h2 className="text-4xl font-bold text-gray-900 mb-6">
@@ -289,7 +268,7 @@ export default function Home() {
       </section>
 
       {/* How It Works Section */}
-      <section className="py-24 bg-white">
+      <section id="how-it-works" className="py-24 bg-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-4xl font-bold text-gray-900 mb-6">

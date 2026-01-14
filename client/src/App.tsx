@@ -18,8 +18,7 @@ import ThankYou from "@/pages/thank-you";
 import Privacy from "@/pages/privacy";
 import Terms from "@/pages/terms";
 import Cookies from "@/pages/cookies";
-import HowItWorks from "@/pages/how-it-works";
-import Features from "@/pages/features";
+import Pricing from "@/pages/pricing";
 import FormAnalytics from "@/pages/form-analytics";
 
 function Router() {
@@ -39,8 +38,7 @@ function Router() {
           <Route path="/privacy" component={Privacy} />
           <Route path="/terms" component={Terms} />
           <Route path="/cookies" component={Cookies} />
-          <Route path="/how-it-works" component={HowItWorks} />
-          <Route path="/features" component={Features} />
+          <Route path="/pricing" component={Pricing} />
           <Route component={NotFound} />
         </Switch>
       </div>

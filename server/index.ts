@@ -1,174 +1,106 @@
-import express, { type Request, Response, NextFunction } from "express";
-import helmet from "helmet";
-import rateLimit from "express-rate-limit";
-import * as Sentry from "@sentry/node";
-import { registerRoutes } from "./routes";
-import { setupVite, serveStatic, log } from "./vite";
+import { Hono } from "hono";
+import { logger } from "hono/logger";
+import { cors } from "hono/cors";
+import { secureHeaders } from "hono/secure-headers";
+import { type HonoVariables } from "./auth.js";
+import honoRoutes from "./hono-routes.js";
+import supabaseRoutes from "./supabaseRoutes.js";
+import { log } from "./vite.js";
 
-// Initialize Sentry for error tracking
-Sentry.init({
-  dsn: process.env.SENTRY_DSN || "", // Will be empty if not set
-  environment: process.env.NODE_ENV || "development",
-  tracesSampleRate: process.env.NODE_ENV === "production" ? 0.1 : 1.0,
-  enabled: !!process.env.SENTRY_DSN, // Only enable if DSN is provided
-});
+const app = new Hono<{ Variables: HonoVariables }>();
 
-const app = express();
-
-// Trust proxy - required for rate limiting and IP detection behind proxies (Replit, etc.)
-// Use 1 to trust the first proxy in the chain
-app.set('trust proxy', 1);
-
-// Sentry middleware (optional) - only if DSN is configured
-if (process.env.SENTRY_DSN) {
-  // Basic request tracking without deprecated handlers
-  app.use((req, res, next) => {
-    Sentry.setContext("request", {
-      method: req.method,
-      url: req.url,
-      ip: req.ip,
-    });
-    next();
-  });
-}
-
-// Security middleware
-app.use(helmet({
+// Security headers (Hono equivalent of helmet)
+app.use("*", secureHeaders({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"], // Needed for Vite in dev
-      scriptSrcAttr: ["'unsafe-inline'"], // Allow inline event handlers for embed testing
+      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       imgSrc: ["'self'", "data:", "https:"],
-      connectSrc: ["'self'", "ws:", "wss:"],
+      connectSrc: ["'self'", "ws:", "wss:", "https:"],
       fontSrc: ["'self'", "data:", "https://fonts.gstatic.com"],
-      frameSrc: ["'self'"], // Allow same-origin iframe embedding for forms
+      frameSrc: ["'self'"],
     },
   },
-  crossOriginEmbedderPolicy: false, // Allow embedding for form display
-  frameguard: { action: 'sameorigin' }, // Explicitly set X-Frame-Options to SAMEORIGIN
+  xFrameOptions: "SAMEORIGIN",
 }));
 
-// Rate limiting for API endpoints
-const apiLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // Limit each IP to 100 requests per windowMs
-  message: { error: "Too many requests, please try again later." },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
+// CORS
+app.use("*", cors());
 
-// Stricter rate limiting for form parsing (expensive operation)
-const parseLimiter = rateLimit({
-  windowMs: 5 * 60 * 1000, // 5 minutes
-  max: 10, // Limit each IP to 10 parse requests per 5 minutes
-  message: { error: "Too many form parsing requests, please try again later." },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
+// Logging
+app.use("*", logger((str) => log(str, "hono")));
 
-app.use("/api", apiLimiter);
-app.use("/api/parse", parseLimiter);
-
-// Paddle webhook needs raw body for signature verification - parse BEFORE express.json
-app.post('/api/webhooks/paddle', express.raw({ type: 'application/json' }), async (req, res) => {
+// Paddle Webhook - Needs special handling for raw body verification
+app.post("/api/webhooks/paddle", async (c) => {
   try {
-    const { handlePaddleWebhook } = await import('./paddleWebhook');
-    // Parse body manually for webhook handler
-    req.body = JSON.parse(req.body.toString());
-    await handlePaddleWebhook(req, res);
+    const { handlePaddleWebhook } = await import("./paddleWebhook.js");
+    const rawBody = await c.req.arrayBuffer();
+    const body = JSON.parse(new TextDecoder().decode(rawBody));
+
+    console.log("[Hono] Received Paddle webhook");
+
+    const mockRes = {
+      status: (code: number) => ({ json: (data: any) => c.json(data, code as any) }),
+      json: (data: any) => c.json(data),
+    } as any;
+    const mockReq = {
+      body,
+      headers: c.req.header(),
+    } as any;
+
+    await handlePaddleWebhook(mockReq, mockRes);
+    return c.json({ received: true });
   } catch (error) {
-    console.error('Paddle webhook error:', error);
-    res.status(500).json({ error: 'Webhook processing failed' });
+    console.error("Paddle webhook error:", error);
+    return c.json({ error: "Webhook processing failed" }, 500);
   }
 });
 
-app.use(express.json({ limit: "10mb" }));
-app.use(express.urlencoded({ extended: false }));
+// Mount specialized routers
+app.route("/", honoRoutes);
+app.route("/", supabaseRoutes);
 
-// Production-safe logging middleware (no sensitive data)
-app.use((req, res, next) => {
-  const start = Date.now();
-  const path = req.path;
-
-  res.on("finish", () => {
-    const duration = Date.now() - start;
-    if (path.startsWith("/api")) {
-      // Only log basic request info, never response bodies in production
-      const logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      log(logLine);
-    }
-  });
-
-  next();
+// Auth session endpoint
+import { requireAuth } from "./auth.js";
+app.get("/api/auth/session", requireAuth, (c) => {
+  return c.json({ user: c.get("user") });
 });
 
-(async () => {
-  // Import and set up Formskin features
-  const { setupAuth } = await import('./auth');
-  const { setupSupabaseRoutes } = await import('./supabaseRoutes');
-  const { handlePaddleWebhook } = await import('./paddleWebhook');
-  const { startCronJobs } = await import('./cronJobs');
-  
-  // Set up Supabase authentication
-  setupAuth(app);
-  
-  // Set up Formskin-specific routes
-  setupSupabaseRoutes(app);
-  
-  // Paddle webhook is now registered above (before JSON parsing)
-  
-  // Register legacy routes
-  const server = await registerRoutes(app);
-  
-  // Start cron jobs for form archiving and discovery
-  if (process.env.NODE_ENV === 'production') {
-    startCronJobs();
-  } else {
-    console.log('Cron jobs disabled in development mode');
-  }
+// Error handling
+app.onError((err, c) => {
+  console.error(`Status ${c.res.status}: ${err.message}`);
+  return c.json({ message: err.message || "Internal Server Error" }, (err as any).status || 500);
+});
 
-  app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
-    const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
+// Environment detection
+const isProd = process.env.NODE_ENV === "production";
 
-    // Log error to Sentry if configured
-    if (process.env.SENTRY_DSN) {
-      Sentry.captureException(err, {
-        contexts: {
-          request: {
-            method: req.method,
-            url: req.url,
-            headers: req.headers,
-          },
-        },
-      });
+// Standard Node.js entry point logic
+if (typeof process !== "undefined" && process.versions?.node) {
+  (async () => {
+    const { setupVite, serveStatic } = await import("./vite.js");
+
+    if (!isProd) {
+      await setupVite(app);
+    } else {
+      serveStatic(app);
     }
 
-    res.status(status).json({ message });
-    log(`Error ${status}: ${message}`);
-  });
+    const { serve } = await import("@hono/node-server");
+    const port = parseInt(process.env.PORT || "5001", 10);
 
-  // importantly only setup vite in development and after
-  // setting up all the other routes so the catch-all route
-  // doesn't interfere with the other routes
-  if (app.get("env") === "development") {
-    await setupVite(app, server);
-  } else {
-    serveStatic(app);
-  }
+    serve({
+      fetch: (req, env) => {
+        // Pass standard env but also the node objects if we need them in the bridge
+        return app.fetch(req, env);
+      },
+      port,
+    }, (info) => {
+      log(`Local Hono server listening on port ${info.port}`);
+    });
+  })();
+}
 
-  // ALWAYS serve the app on the port specified in the environment variable PORT
-  // Other ports are firewalled. Default to 5000 if not specified.
-  // this serves both the API and the client.
-  // It is the only port that is not firewalled.
-  const port = parseInt(process.env.PORT || '5000', 10);
-  server.listen({
-    port,
-    host: "0.0.0.0",
-    reusePort: true,
-  }, () => {
-    log(`serving on port ${port}`);
-  });
-})();
+// Export for Cloudflare Workers
+export default app;
