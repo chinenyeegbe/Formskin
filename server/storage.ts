@@ -1,6 +1,9 @@
 import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse, type User, type UpsertUser, type GuestLink, type InsertGuestLink, type Payment, type DiscoverForm, type AnalyticsEvent, type InsertAnalyticsEvent } from "@shared/schema";
 import { randomUUID } from "crypto";
-import { log } from "./vite";
+
+function log(message: string, source = "storage") {
+  console.log(`[${source}] ${message}`);
+}
 
 export interface IStorage {
   // User operations (IMPORTANT: mandatory for Replit Auth)
