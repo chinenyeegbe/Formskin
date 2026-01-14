@@ -7,15 +7,7 @@
  */
 
 // Polyfill Node.js globals for Cloudflare Workers
-import { Buffer } from 'node:buffer';
-import process from 'node:process';
-
-if (typeof globalThis.Buffer === 'undefined') {
-    (globalThis as any).Buffer = Buffer;
-}
-if (typeof globalThis.process === 'undefined') {
-    (globalThis as any).process = process;
-}
+import "./polyfills/node-globals.js";
 
 import { Hono } from "hono";
 import { logger } from "hono/logger";

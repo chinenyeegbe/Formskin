@@ -241,16 +241,34 @@ export class MemStorage implements IStorage {
 // Use database storage only in production, memory storage in development
 // Avoid importing db-storage (and thus db.ts) in development to prevent env errors
 const isProd = process.env.NODE_ENV === 'production';
-let storageImpl: IStorage;
+let _storageImpl: IStorage | null = null;
 
-if (isProd && process.env.VITE_SUPABASE_URL) {
-  // Use module-alias or direct import for Supabase storage
-  const { SupabaseStorage } = require("./supabase-storage");
-  storageImpl = new SupabaseStorage();
-} else {
-  storageImpl = new MemStorage();
+function getStorage(): IStorage {
+  if (!_storageImpl) {
+    if (isProd && process.env.VITE_SUPABASE_URL) {
+      // Use module-alias or direct import for Supabase storage
+      try {
+        const { SupabaseStorage } = require("./supabase-storage");
+        _storageImpl = new SupabaseStorage();
+      } catch (e) {
+        // Fallback or re-throw
+        console.error("Failed to load SupabaseStorage", e);
+        // If require fails (e.g. bundling issue), fallback to MemStorage?
+        // But in prod we want it to fail relevantly.
+        throw e;
+      }
+    } else {
+      _storageImpl = new MemStorage();
+    }
+  }
+  if (!_storageImpl) throw new Error("Storage initialization failed");
+  return _storageImpl;
 }
 
-export const storage: IStorage = storageImpl;
+export const storage = new Proxy({} as IStorage, {
+  get(_target, prop) {
+    return Reflect.get(getStorage(), prop);
+  }
+});
 
-log(`Using ${isProd && process.env.DATABASE_URL ? 'Database' : 'Memory'} storage`, 'storage');
+log(`Using ${isProd && process.env.DATABASE_URL ? 'Database' : 'Memory'} storage (lazy init)`, 'storage');

@@ -11,11 +11,20 @@ if (!supabaseServiceKey) {
   console.warn('No SUPABASE_SERVICE_KEY found, using VITE_SUPABASE_ANON_KEY (limited permissions)');
 }
 
-// Server-side Supabase client with service role key for admin operations
-export const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
-  auth: {
-    autoRefreshToken: false,
-    persistSession: false
+let _supabaseAdmin: ReturnType<typeof createClient> | null = null;
+
+// Lazy initialization to avoid top-level side effects (Cloudflare Workers constraint)
+export const supabaseAdmin = new Proxy({} as ReturnType<typeof createClient>, {
+  get(_target, prop) {
+    if (!_supabaseAdmin) {
+      _supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
+        auth: {
+          autoRefreshToken: false,
+          persistSession: false
+        }
+      });
+    }
+    return Reflect.get(_supabaseAdmin, prop);
   }
 });
 
