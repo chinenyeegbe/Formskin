@@ -1,4 +1,3 @@
-```
 import { createClient } from '@supabase/supabase-js'
 
 // Safe Supabase client initialization
@@ -13,7 +12,7 @@ if (!supabaseUrl || !supabaseKey) {
   client = {
     auth: {
       getSession: () => Promise.resolve({ data: { session: null }, error: null }),
-      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => { } } } }),
       signInWithOtp: () => Promise.resolve({ error: { message: "Supabase not configured", name: "AuthError", status: 500 } }),
       signOut: () => Promise.resolve({ error: null }),
     }
@@ -27,4 +26,3 @@ if (!supabaseUrl || !supabaseKey) {
 }
 
 export const supabase = client;
-```
