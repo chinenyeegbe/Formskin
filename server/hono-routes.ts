@@ -14,6 +14,34 @@ import { type HonoVariables } from './auth.js';
 const app = new Hono<{ Variables: HonoVariables }>();
 
 /**
+ * Debug endpoint to check Supabase connection
+ */
+app.get('/api/debug', async (c) => {
+    try {
+        const hasUrl = !!process.env.VITE_SUPABASE_URL;
+        const hasKey = !!process.env.VITE_SUPABASE_ANON_KEY;
+
+        let dbStatus = "unchecked";
+        try {
+            // Attempt simple read
+            const forms = await storage.getForm("test");
+            dbStatus = "connected";
+        } catch (e: any) {
+            dbStatus = `failed: ${e.message}`;
+        }
+
+        return c.json({
+            status: "ok",
+            env: { hasUrl, hasKey },
+            db: dbStatus,
+            workerTime: new Date().toISOString()
+        });
+    } catch (e: any) {
+        return c.json({ error: e.message }, 500);
+    }
+});
+
+/**
  * Parse Google Form URL and extract form structure
  */
 app.post('/api/parse', async (c) => {
@@ -57,21 +85,18 @@ app.post('/api/parse', async (c) => {
 
         const response = await fetch(url, {
             headers: {
-                'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.0.0 Safari/537.36',
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
                 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-                'Accept-Language': 'en-US,en;q=0.9',
+                'Accept-Language': 'en-US,en;q=0.5',
+                'Cookie': 'NID=511=...', // Optional: sometimes needed to bypass aggressive consent pages
                 'Cache-Control': 'no-cache',
                 'Pragma': 'no-cache',
-                'Upgrade-Insecure-Requests': '1',
-                'Sec-Fetch-Dest': 'document',
-                'Sec-Fetch-Mode': 'navigate',
-                'Sec-Fetch-Site': 'none',
-                'Sec-Fetch-User': '?1'
             }
         });
 
         if (!response.ok) {
-            throw new Error(`Failed to fetch form: ${response.status} ${response.statusText}`);
+            console.error(`Fetch failed for ${url}: ${response.status} ${response.statusText}`);
+            throw new Error(`Failed to fetch form: ${response.status}`);
         }
 
         const html = await response.text();
@@ -138,7 +163,8 @@ app.post('/api/parse', async (c) => {
         if (error instanceof z.ZodError) {
             return c.json({ success: false, error: 'Invalid request format', details: error.errors }, 400);
         }
-        return c.json({ success: false, error: error instanceof Error ? error.message : 'Failed to parse form' }, 500);
+        const message = error instanceof Error ? error.message : 'Failed to parse form';
+        return c.json({ success: false, error: message }, 500);
     }
 });
 
