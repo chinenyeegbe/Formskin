@@ -80,4 +80,24 @@ app.onError((err, c) => {
 });
 
 // Export for Cloudflare Workers
-export default app;
+// Permissions Policy to reduce console noise
+app.use("*", async (c, next) => {
+    await next();
+    c.res.headers.delete("Permissions-Policy");
+});
+
+// Export for Cloudflare Workers with Environment Bridge
+export default {
+    fetch(request: Request, env: any, ctx: any) {
+        // Bridge Cloudflare bindings to Node.js process.env
+        // This allows code referencing process.env (like storage.ts) to find secrets
+        if (env && typeof globalThis.process !== 'undefined') {
+            for (const key in env) {
+                if (typeof env[key] === 'string') {
+                    globalThis.process.env[key] = env[key];
+                }
+            }
+        }
+        return app.fetch(request, env, ctx);
+    }
+};
