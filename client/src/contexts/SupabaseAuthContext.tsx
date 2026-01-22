@@ -1,81 +1,71 @@
-import { createContext, useContext, useEffect, useState } from 'react';
-import { User, Session, AuthError } from '@supabase/supabase-js';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import type { Session, User, AuthChangeEvent } from '@supabase/supabase-js';
 
-interface AuthContextType {
+interface SupabaseAuthContextType {
   user: User | null;
   session: Session | null;
-  loading: boolean;
-  signInWithMagicLink: (email: string) => Promise<void>;
-  signIn: (email: string) => Promise<{ error: AuthError | null }>;
-
+  isLoading: boolean;
   signOut: () => Promise<void>;
+  signInWithMagicLink: (email: string) => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+const SupabaseAuthContext = createContext<SupabaseAuthContextType | undefined>(undefined);
 
 export function SupabaseAuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
+    // Check active session
+    supabase.auth.getSession().then((response: { data: { session: Session | null }, error: any }) => {
+      const { data } = response;
+      setSession(data.session);
+      setUser(data.session?.user ?? null);
+      setIsLoading(false);
     });
 
-    // Listen for auth changes
+    // Listen for changes
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((_event: AuthChangeEvent, session: Session | null) => {
       setSession(session);
       setUser(session?.user ?? null);
-      setLoading(false);
+      setIsLoading(false);
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      subscription.unsubscribe();
+    };
   }, []);
+
+  const signOut = async () => {
+    await supabase.auth.signOut();
+  };
 
   const signInWithMagicLink = async (email: string) => {
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {
-        emailRedirectTo: `${window.location.origin}/dashboard`,
-      },
+        emailRedirectTo: window.location.origin
+      }
     });
-    if (error) throw error;
-  };
 
-  // Alias for signInWithMagicLink with different return signature for AuthModal
-  const signIn = async (email: string): Promise<{ error: AuthError | null }> => {
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: {
-        emailRedirectTo: `${window.location.origin}/dashboard`,
-      },
-    });
-    return { error };
-  };
-
-
-
-  const signOut = async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) throw error;
+    if (error) {
+      throw error;
+    }
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, signInWithMagicLink, signIn, signOut }}>
+    <SupabaseAuthContext.Provider value={{ user, session, isLoading, signOut, signInWithMagicLink }}>
       {children}
-    </AuthContext.Provider>
+    </SupabaseAuthContext.Provider>
   );
 }
 
 export function useSupabaseAuth() {
-  const context = useContext(AuthContext);
+  const context = useContext(SupabaseAuthContext);
   if (context === undefined) {
     throw new Error('useSupabaseAuth must be used within a SupabaseAuthProvider');
   }

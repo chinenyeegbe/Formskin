@@ -16,7 +16,7 @@ import { Clock, AlertCircle } from "lucide-react";
 import type { Question, Form, FormSection } from "@shared/schema";
 
 export default function FormDisplay() {
-  const { formId } = useParams();
+  const { formId, token } = useParams();
   const [, navigate] = useLocation();
   const [showIntroPage, setShowIntroPage] = useState(true);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -28,22 +28,30 @@ export default function FormDisplay() {
   const [signupModalContext, setSignupModalContext] = useState<"afterCreation" | "beforeExpiry" | "expired">("afterCreation");
   const [hasSeenSignupPrompt, setHasSeenSignupPrompt] = useState(false);
   const { applyTheme } = useTheme();
-  const { user } = useAuth();
+  // useSupabaseAuth exposes isLoading, not loading
+  const { user, isLoading: isAuthLoading } = useAuth();
 
   // Extract theme from URL parameters
   const urlParams = new URLSearchParams(window.location.search);
   const themeParam = urlParams.get('theme');
   const isEmbedMode = urlParams.get('embed') === 'true';
 
-  const { data, isLoading, error: queryError } = useQuery<{ success: boolean; data: { form: Form; questions: Question[] } }>({
-    queryKey: ["/api/forms", formId],
-    enabled: !!formId,
+  // Determine query key and endpoint based on whether we have a formId or a guest token
+  const queryKey = token ? ["/api/guest", token] : ["/api/forms", formId];
+  const queryEnabled = !!token || !!formId;
+
+  const { data, isLoading: isFormLoading, error: queryError } = useQuery<{ success: boolean; data: { form: Form; questions: Question[] } }>({
+    queryKey,
+    enabled: queryEnabled,
   });
+
+  const isLoading = isFormLoading; // || isAuthLoading (optional if we want to wait for auth)
 
   const submitMutation = useMutation({
     mutationFn: async (formAnswers: Record<string, string | string[]>) => {
       const response = await apiRequest("POST", "/api/submit", {
         formId,
+        token, // Add token to submission if present
         answers: formAnswers
       });
       return response.json();

@@ -5,14 +5,14 @@ import { createClient } from '@supabase/supabase-js';
 let _supabaseAdmin: ReturnType<typeof createClient> | null = null;
 
 // Lazy initialization to avoid top-level side effects (Cloudflare Workers constraint)
-export const supabaseAdmin = new Proxy({} as ReturnType<typeof createClient>, {
+export const supabaseAdmin = new Proxy({} as any, {
   get(_target, prop) {
     if (!_supabaseAdmin) {
       const supabaseUrl = process.env.VITE_SUPABASE_URL;
-      const supabaseServiceKey = process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+      const supabaseServiceKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
       if (!supabaseUrl || !supabaseServiceKey) {
-        throw new Error("Missing Supabase credentials. Ensure VITE_SUPABASE_URL and SUPABASE_SERVICE_KEY/VITE_SUPABASE_ANON_KEY are set.");
+        throw new Error("Missing Supabase credentials. Ensure VITE_SUPABASE_URL and SUPABASE_SECRET_KEY/VITE_SUPABASE_PUBLISHABLE_KEY are set.");
       }
 
       _supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
@@ -29,7 +29,7 @@ export const supabaseAdmin = new Proxy({} as ReturnType<typeof createClient>, {
 // Client for user-scoped operations (pass user token)
 export function getSupabaseClient(token?: string) {
   const supabaseUrl = process.env.VITE_SUPABASE_URL;
-  const anonKey = process.env.VITE_SUPABASE_ANON_KEY;
+  const anonKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
   if (!supabaseUrl || !anonKey) {
     throw new Error("Missing Supabase credentials for client.");

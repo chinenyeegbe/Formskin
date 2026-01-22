@@ -70,10 +70,11 @@ npm install
 Create a `.env` file in the project root with:
 ```
 VITE_SUPABASE_URL=<your-supabase-project-url>
-VITE_SUPABASE_ANON_KEY=<your-supabase-anon-key>
+VITE_SUPABASE_PUBLISHABLE_KEY=<your-supabase-publishable-key>
 # Optional server-side (if different from VITE_*)
 SUPABASE_URL=<your-supabase-project-url>
-SUPABASE_ANON_KEY=<your-supabase-anon-key>
+SUPABASE_PUBLISHABLE_KEY=<your-supabase-publishable-key>
+SUPABASE_SECRET_KEY=<your-supabase-secret-key>
 ```
 
 3. Run the development server:

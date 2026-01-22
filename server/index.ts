@@ -21,15 +21,16 @@ const app = new Hono<{ Variables: HonoVariables }>();
 // Security headers (Hono equivalent of helmet)
 app.use("*", secureHeaders({
   contentSecurityPolicy: {
-    directives: {
-      defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
-      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
-      imgSrc: ["'self'", "data:", "https:"],
-      connectSrc: ["'self'", "ws:", "wss:", "https:"],
-      fontSrc: ["'self'", "data:", "https://fonts.gstatic.com"],
-      frameSrc: ["'self'"],
-    },
+    defaultSrc: ["'self'"],
+    scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
+    styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+    fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
+    connectSrc: ["'self'", "https://api.supabase.co", "https://*.supabase.co"],
+    imgSrc: ["'self'", "data:", "https://*.supabase.co"],
+    objectSrc: ["'none'"],
+    baseUri: ["'self'"],
+    formAction: ["'self'", "https://docs.google.com"],
+    frameAncestors: ["'self'"],
   },
   xFrameOptions: "SAMEORIGIN",
 }));

@@ -628,9 +628,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
+      const questions = await storage.getQuestionsByFormId(guestLink.formId);
+
       res.json({
         success: true,
-        data: form
+        data: {
+          form,
+          questions
+        }
       });
 
     } catch (error) {

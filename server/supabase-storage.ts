@@ -203,8 +203,19 @@ export class SupabaseStorage implements IStorage {
         const id = randomUUID();
 
         // Normalize answers - same logic as before
+        // Normalize answers
         const normalizedAnswers: Record<string, string | string[]> = {};
-        const rawAnswers = insertResponse.answers as Record<string, unknown>;
+        let rawAnswers = (insertResponse as any).answers as Record<string, unknown>;
+
+        // Fallback: try parsing 'value' if answers is missing (routes.ts sends value=JSON.stringify(answers))
+        if (!rawAnswers && (insertResponse as any).value) {
+            try {
+                rawAnswers = JSON.parse((insertResponse as any).value);
+            } catch (e) {
+                rawAnswers = {};
+            }
+        }
+
         for (const [key, value] of Object.entries(rawAnswers || {})) {
             if (Array.isArray(value)) {
                 normalizedAnswers[key] = value.map((v) => String(v));

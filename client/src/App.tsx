@@ -13,7 +13,7 @@ import Login from "@/pages/login";
 import Dashboard from "@/pages/dashboard";
 import FormCustomization from "@/pages/form-customization";
 import FormDisplay from "@/pages/form-display";
-import GuestFormDisplay from "@/pages/guest-form";
+
 import ThankYou from "@/pages/thank-you";
 import Privacy from "@/pages/privacy";
 import Terms from "@/pages/terms";
@@ -33,7 +33,7 @@ function Router() {
           <Route path="/analytics/:formId" component={FormAnalytics} />
           <Route path="/customize/:formId" component={FormCustomization} />
           <Route path="/form/:formId" component={FormDisplay} />
-          <Route path="/guest/:token" component={GuestFormDisplay} />
+          <Route path="/guest/:token" component={FormDisplay} />
           <Route path="/thank-you" component={ThankYou} />
           <Route path="/privacy" component={Privacy} />
           <Route path="/terms" component={Terms} />

@@ -23,6 +23,8 @@ export interface Form {
   updated_at: string;
   introPage?: any; // camelCase alias for backward compat
   actionUrl?: string; // camelCase alias for backward compat
+  totalQuestions?: number | null; // camelCase alias
+  requiresLogin?: boolean; // camelCase alias
 }
 
 export interface Question {
