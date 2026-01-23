@@ -117,7 +117,36 @@ export default function Dashboard() {
         </div>
 
         {/* Summary Metrics */}
-        {summary && (
+        {summaryError ? (
+          <div className="mb-8">
+            <Card className="p-6 border-red-200 bg-red-50">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3 text-red-700">
+                  <AlertCircle className="w-5 h-5" />
+                  <p className="font-medium">Failed to load dashboard summary</p>
+                </div>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => refetchSummary()}
+                  className="bg-white border-red-200 hover:bg-red-50 text-red-700"
+                >
+                  Retry
+                </Button>
+              </div>
+            </Card>
+          </div>
+        ) : summaryLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            {[...Array(4)].map((_, i) => (
+              <Card key={i} className="p-6 animate-pulse">
+                <div className="h-10 w-10 bg-gray-200 rounded-full mb-4"></div>
+                <div className="h-4 w-24 bg-gray-200 rounded mb-2"></div>
+                <div className="h-8 w-16 bg-gray-200 rounded"></div>
+              </Card>
+            ))}
+          </div>
+        ) : summary && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             <Card className="p-6">
               <div className="flex items-center gap-4">

@@ -21,7 +21,7 @@ export async function setupVite(app: Hono<any>) {
         process.exit(1);
       },
     },
-    server: { middlewareMode: true },
+    server: { middlewareMode: true, hmr: { port: 24680 } },
     appType: "custom",
   });
 
