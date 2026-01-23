@@ -38,8 +38,8 @@ export class GoogleFormSubmitter {
     this.actionUrl = actionUrl;
     this.hiddenTokens = hiddenTokens;
     this.questions = questions;
-    this.skippedSectionIds = new Set((skippedSectionIds || []).filter(Boolean));
-    this.skippedFieldNames = new Set((skippedFieldNames || []).filter(Boolean));
+    this.skippedSectionIds = new Set((skippedSectionIds || []).map(String).filter(Boolean));
+    this.skippedFieldNames = new Set((skippedFieldNames || []).map(String).filter(Boolean));
   }
 
   /**
@@ -54,7 +54,7 @@ export class GoogleFormSubmitter {
       if (!validation.valid) {
         return {
           success: false,
-          error: `Missing required fields: ${validation.missingFields.join(', ')}`
+          error: `Missing required fields: ${validation.missingFields.join(', ')} (Debug: SkippedSections: ${Array.from(this.skippedSectionIds).join(',')})`
         };
       }
       if (validation.skippedMissingFields.length > 0) {
@@ -125,7 +125,7 @@ export class GoogleFormSubmitter {
   /**
    * Validate answers against required fields
    */
-  private validateAnswers(answers: Record<string, string | string[]>): {
+  protected validateAnswers(answers: Record<string, string | string[]>): {
     valid: boolean;
     missingFields: string[];
     skippedMissingFields: string[];
@@ -166,11 +166,22 @@ export class GoogleFormSubmitter {
       return false;
     };
 
+    debugLog(`[DEBUG] Validating answers. Skipped sections: ${Array.from(this.skippedSectionIds).join(', ')}`, 'submitter');
+
     for (const question of this.questions) {
       const normalizedField = normalizeEntryFieldName(question.fieldName);
       const fieldIsValid = isValidEntryFieldName(normalizedField);
-      const sectionId = question.sectionId || undefined;
+      // Ensure sectionId is treated as string for comparison
+      const sectionId = question.sectionId ? String(question.sectionId) : undefined;
       const isSkipped = (sectionId ? this.skippedSectionIds.has(sectionId) : false) || this.skippedFieldNames.has(question.fieldName);
+
+      if (question.required) {
+        // Debug log for required fields validation
+        const present = hasAnswerForField(normalizedField, question.fieldName, question.type);
+        if (!present) {
+          debugLog(`[DEBUG] Missing required field: ${question.fieldName} (section: ${sectionId}, skipped: ${isSkipped})`, 'submitter');
+        }
+      }
 
       if (question.required && !fieldIsValid) {
         if (isSkipped) {
@@ -259,7 +270,7 @@ export class GoogleFormSubmitter {
    * Some forms require an ifkv present in the submission; it can often be
    * found embedded in the viewform HTML or action URL.
    */
-  private async ensureIfkv(): Promise<void> {
+  protected async ensureIfkv(): Promise<void> {
     try {
       if (this.hiddenTokens['ifkv']) return;
       let referer = this.actionUrl;

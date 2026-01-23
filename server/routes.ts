@@ -206,7 +206,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       log(`Submitting form response to: ${formUrl || formId}`, 'routes');
-      log(`Answers: ${JSON.stringify(answers, null, 2)}`, 'routes');
+      log(`Answers keys: ${Object.keys(answers).join(', ')}`, 'routes');
+      log(`Skipped Sections: ${JSON.stringify(skippedSectionIds)}`, 'routes');
+      log(`Skipped Fields: ${JSON.stringify(skippedFieldNames)}`, 'routes');
 
       // Get cached form data for validation, support lookup by URL or ID
       const cacheKey = formUrl || formId;
