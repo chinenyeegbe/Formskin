@@ -159,8 +159,12 @@ class AnalyticsService {
 
   // Page tracking
   public trackPageView(page?: string): void {
+    const path = page || window.location.pathname;
+    if (/^\/(form|f|guest)\//.test(path)) {
+      return;
+    }
     this.track('page_view', {
-      page: page || window.location.pathname,
+      page: path,
       referrer: document.referrer || undefined
     });
   }
@@ -173,18 +177,28 @@ class AnalyticsService {
     });
   }
 
-  public trackFormCustomized(theme: string): void {
+  public trackFormCustomized(formId: string, theme: string): void {
     this.track('form_customized', {
+      formId,
       theme
     });
   }
 
-  public trackFormShared(): void {
-    this.track('form_shared');
+  public trackFormShared(formId: string): void {
+    this.track('form_shared', { formId });
   }
 
-  public trackFormSubmitted(): void {
-    this.track('form_submitted');
+  public trackFormSubmitted(formId: string): void {
+    this.track('submit', { formId });
+  }
+
+  public trackFormView(formId: string, page?: string): void {
+    const path = page || window.location.pathname;
+    this.track('page_view', {
+      formId,
+      page: path,
+      referrer: document.referrer || undefined
+    });
   }
 
   // User interaction tracking

@@ -174,7 +174,7 @@ app.post('/api/parse', async (c) => {
 app.post('/api/submit', async (c) => {
     try {
         const body = await c.req.json();
-        const { formUrl, formId, answers } = body;
+        const { formUrl, formId, answers, skippedSectionIds, skippedFieldNames } = body;
 
         if ((!formUrl && !formId) || !answers) {
             return c.json({ success: false, error: 'Missing formUrl or formId, or answers' }, 400);
@@ -214,6 +214,7 @@ app.post('/api/submit', async (c) => {
         };
 
         let result;
+        let responseFormId = formId;
         if (cachedForm) {
             const submitter = new GoogleFormSubmitter(
                 cachedForm.actionUrl,
@@ -221,20 +222,32 @@ app.post('/api/submit', async (c) => {
                 cachedForm.questions.filter(q => q.fieldName).map(q => ({
                     fieldName: q.fieldName!,
                     type: q.type as any,
-                    required: q.required
-                }))
+                    required: q.required,
+                    sectionId: q.sectionId || null
+                })),
+                skippedSectionIds,
+                skippedFieldNames
             );
             const mappedAnswers = mapAnswersToEntryIds(answers, cachedForm.questions.filter(q => q.text && q.fieldName).map(q => ({ text: q.text!, fieldName: q.fieldName! })));
             result = await submitter.submit(mappedAnswers);
         } else if (formId) {
-            const form = await storage.getForm(formId);
+            let resolvedFormId = formId;
+            let form = await storage.getForm(formId);
+            if (!form) {
+                form = await storage.getFormByBeautifiedUrl(`/f/${formId}`) || await storage.getFormByBeautifiedUrl(`/form/${formId}`);
+                if (form) {
+                    resolvedFormId = form.id;
+                }
+            }
             if (!form) return c.json({ success: false, error: 'Form not found' }, 400);
+            responseFormId = resolvedFormId;
 
-            const questions = await storage.getQuestionsByFormId(formId);
+            const questions = await storage.getQuestionsByFormId(resolvedFormId);
             let submitQuestions = questions.filter(q => q.fieldName).map(q => ({
                 fieldName: q.fieldName!,
                 type: q.type as any,
-                required: q.required
+                required: q.required,
+                sectionId: q.sectionId || q.section_id || null
             }));
             let hiddenTokens: Record<string, string> = {};
             let actionUrl = form.actionUrl;
@@ -242,7 +255,7 @@ app.post('/api/submit', async (c) => {
 
             try {
                 let viewUrl = form.actionUrl ? form.actionUrl.replace(/\/formResponse(?:\?.*)?$/, '/viewform') : '';
-                if (viewUrl === form.actionUrl) viewUrl = `https://docs.google.com/forms/d/e/${formId}/viewform`;
+                if (viewUrl === form.actionUrl) viewUrl = `https://docs.google.com/forms/d/e/${resolvedFormId}/viewform`;
 
                 const response = await fetch(viewUrl, {
                     headers: { 'User-Agent': 'Mozilla/5.0' }
@@ -250,14 +263,15 @@ app.post('/api/submit', async (c) => {
 
                 if (response.ok) {
                     const html = await response.text();
-                    const parser = new GoogleFormParser(html, formId);
+                    const parser = new GoogleFormParser(html, resolvedFormId);
                     const parsedForm = parser.parse();
                     hiddenTokens = parsedForm.hiddenTokens || {};
                     actionUrl = parsedForm.actionUrl || form.actionUrl;
                     submitQuestions = parsedForm.questions.filter(q => q.fieldName).map(q => ({
                         fieldName: q.fieldName!,
                         type: q.type as any,
-                        required: q.required
+                        required: q.required,
+                        sectionId: q.sectionId || null
                     }));
                     mappingQuestions = parsedForm.questions.filter(q => q.text && q.fieldName).map(q => ({ text: q.text!, fieldName: q.fieldName! }));
                 }
@@ -265,7 +279,7 @@ app.post('/api/submit', async (c) => {
                 console.warn('Error retrieving hidden tokens:', tokenErr);
             }
 
-            const submitter = new GoogleFormSubmitter(actionUrl || '', hiddenTokens, submitQuestions);
+            const submitter = new GoogleFormSubmitter(actionUrl || '', hiddenTokens, submitQuestions, skippedSectionIds, skippedFieldNames);
             const mappedAnswers = mapAnswersToEntryIds(answers, mappingQuestions);
             result = await submitter.submit(mappedAnswers);
         } else {
@@ -274,9 +288,9 @@ app.post('/api/submit', async (c) => {
 
         if (result.success) {
             try {
-                const responseFormId = formId || (formUrl ? extractFormId(formUrl) ?? 'unknown_form' : 'unknown_form');
+                const finalFormId = responseFormId || (formUrl ? extractFormId(formUrl) ?? 'unknown_form' : 'unknown_form');
                 await storage.createResponse({
-                    formId: responseFormId,
+                    formId: finalFormId,
                     questionId: 'form_response',
                     value: JSON.stringify(answers)
                 });
@@ -302,9 +316,12 @@ app.post('/api/submit', async (c) => {
 app.get('/api/forms/:id', async (c) => {
     try {
         const id = c.req.param('id');
-        const form = await storage.getForm(id);
+        let form = await storage.getForm(id);
+        if (!form) {
+            form = await storage.getFormByBeautifiedUrl(`/f/${id}`) || await storage.getFormByBeautifiedUrl(`/form/${id}`);
+        }
         if (!form) return c.json({ success: false, error: 'Form not found' }, 404);
-        const questions = await storage.getQuestionsByFormId(id);
+        const questions = await storage.getQuestionsByFormId(form.id);
         return c.json({ success: true, data: { form, questions } });
     } catch (error) {
         return c.json({ success: false, error: 'Failed to get form' }, 500);
@@ -390,6 +407,22 @@ app.get('/api/guest/:token', async (c) => {
 app.post('/api/analytics', async (c) => {
     try {
         const body = await c.req.json();
+        if (Array.isArray(body.events)) {
+            const sessionId = body.sessionId || 'unknown';
+            const created = await Promise.all(body.events.map((evt: any) => {
+                const properties = evt.properties || evt.data || {};
+                return storage.createAnalyticsEvent({
+                    formId: properties.formId || body.formId || 'unknown',
+                    sessionId,
+                    eventType: evt.event || evt.eventType || body.event,
+                    stepIndex: properties.stepIndex,
+                    questionId: properties.questionId,
+                    metadata: properties
+                });
+            }));
+            return c.json({ success: true, count: created.length });
+        }
+
         const { event, data, formId, sessionId, stepIndex, questionId } = body;
         const analyticsEvent = await storage.createAnalyticsEvent({
             formId: formId || (data?.formId) || 'unknown',

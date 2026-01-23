@@ -33,6 +33,7 @@ function Router() {
           <Route path="/analytics/:formId" component={FormAnalytics} />
           <Route path="/customize/:formId" component={FormCustomization} />
           <Route path="/form/:formId" component={FormDisplay} />
+          <Route path="/f/:formId" component={FormDisplay} />
           <Route path="/guest/:token" component={GuestFormDisplay} />
           <Route path="/thank-you" component={ThankYou} />
           <Route path="/privacy" component={Privacy} />
@@ -64,4 +65,3 @@ function App() {
 }
 
 export default App;
-

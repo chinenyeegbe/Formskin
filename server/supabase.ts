@@ -1,11 +1,12 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 // Lazy load env vars inside the client creators to support Cloudflare bindings
 
-let _supabaseAdmin: ReturnType<typeof createClient> | null = null;
+type SupabaseClientAny = SupabaseClient<any, any, any>;
+let _supabaseAdmin: SupabaseClientAny | null = null;
 
 // Lazy initialization to avoid top-level side effects (Cloudflare Workers constraint)
-export const supabaseAdmin = new Proxy({} as ReturnType<typeof createClient>, {
+export const supabaseAdmin = new Proxy({} as SupabaseClientAny, {
   get(_target, prop) {
     if (!_supabaseAdmin) {
       const supabaseUrl = process.env.VITE_SUPABASE_URL;
@@ -20,14 +21,14 @@ export const supabaseAdmin = new Proxy({} as ReturnType<typeof createClient>, {
           autoRefreshToken: false,
           persistSession: false
         }
-      });
+      }) as SupabaseClientAny;
     }
     return Reflect.get(_supabaseAdmin, prop);
   }
 });
 
 // Client for user-scoped operations (pass user token)
-export function getSupabaseClient(token?: string) {
+export function getSupabaseClient(token?: string): SupabaseClientAny {
   const supabaseUrl = process.env.VITE_SUPABASE_URL;
   const anonKey = process.env.VITE_SUPABASE_ANON_KEY;
 
@@ -42,5 +43,5 @@ export function getSupabaseClient(token?: string) {
     global: {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     },
-  });
+  }) as SupabaseClientAny;
 }

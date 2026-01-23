@@ -8,19 +8,18 @@ import { Copy, Monitor } from 'lucide-react'
 
 interface EmbedCustomizerProps {
   formId: string
-  theme: string
   baseUrl: string
   onCopy: (text: string) => void
 }
 
-export function EmbedCustomizer({ formId, theme, baseUrl, onCopy }: EmbedCustomizerProps) {
+export function EmbedCustomizer({ formId, baseUrl, onCopy }: EmbedCustomizerProps) {
   const [width, setWidth] = useState('100')
   const [height, setHeight] = useState('600')
   const [widthUnit, setWidthUnit] = useState('%')
   const [heightUnit, setHeightUnit] = useState('px')
 
   const getEmbedUrl = () => {
-    return `${baseUrl}/form/${formId}?theme=${theme}&embed=true`
+    return `${baseUrl}/form/${formId}?embed=true`
   }
 
   const getIframeCode = () => {

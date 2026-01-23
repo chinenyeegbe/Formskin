@@ -12,6 +12,7 @@ import { FallbackModal } from "@/components/fallback-modal";
 import { apiRequest } from "@/lib/queryClient";
 import { useTheme } from "@/lib/theme-context";
 import { useAuth } from "@/lib/auth-context";
+import { analytics } from "@/lib/analytics";
 import { Clock, AlertCircle } from "lucide-react";
 import type { Question, Form, FormSection } from "@shared/schema";
 
@@ -22,6 +23,8 @@ export default function FormDisplay() {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [currentSectionIndex, setCurrentSectionIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
+  const [skippedSectionIds, setSkippedSectionIds] = useState<string[]>([]);
+  const [skippedFieldNames, setSkippedFieldNames] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [fallbackUrl, setFallbackUrl] = useState<string | null>(null);
   const [showSignupModal, setShowSignupModal] = useState(false);
@@ -30,9 +33,7 @@ export default function FormDisplay() {
   const { applyTheme } = useTheme();
   const { user } = useAuth();
 
-  // Extract theme from URL parameters
   const urlParams = new URLSearchParams(window.location.search);
-  const themeParam = urlParams.get('theme');
   const isEmbedMode = urlParams.get('embed') === 'true';
 
   const { data, isLoading, error: queryError } = useQuery<{ success: boolean; data: { form: Form; questions: Question[] } }>({
@@ -41,14 +42,20 @@ export default function FormDisplay() {
   });
 
   const submitMutation = useMutation({
-    mutationFn: async (formAnswers: Record<string, string | string[]>) => {
+    mutationFn: async (payload: { answers: Record<string, string | string[]>; skippedSectionIds?: string[]; skippedFieldNames?: string[] }) => {
       const response = await apiRequest("POST", "/api/submit", {
         formId,
-        answers: formAnswers
+        answers: payload.answers,
+        skippedSectionIds: payload.skippedSectionIds,
+        skippedFieldNames: payload.skippedFieldNames
       });
       return response.json();
     },
     onSuccess: () => {
+      const resolvedFormId = form?.id || formId;
+      if (resolvedFormId) {
+        analytics.trackFormSubmitted(resolvedFormId);
+      }
       if (isEmbedMode) {
         // Send message to parent window for embed
         window.parent.postMessage({
@@ -67,6 +74,36 @@ export default function FormDisplay() {
     onError: (error: any) => {
       const errorMessage = error.message || "Failed to submit form. Please try again.";
       console.error("Form submission error:", error);
+
+      const missingMatch = errorMessage.match(/Missing required fields:\s*([^"}]+)/);
+      if (missingMatch && (skippedSectionIds.length > 0 || skippedFieldNames.length > 0)) {
+        const missingFields = missingMatch[1].split(',').map((field: string) => field.trim()).filter(Boolean);
+        if (missingFields.length > 0) {
+          const availableQuestions = data?.data?.questions || [];
+          const questionByField = new Map<string, Question>();
+          for (const q of availableQuestions) {
+            const fieldName = q.field_name || q.fieldName;
+            if (fieldName) {
+              questionByField.set(fieldName, q);
+            }
+          }
+          const skippedMissingFields = missingFields.filter((field: string) => {
+            if (skippedFieldNames.includes(field)) return true;
+            const q = questionByField.get(field);
+            const sectionId = q?.section_id || q?.sectionId;
+            return sectionId ? skippedSectionIds.includes(sectionId) : false;
+          });
+          if (skippedMissingFields.length > 0) {
+            console.warn("Submission blocked by skipped section requirements", {
+              formId,
+              skippedSectionIds,
+              skippedFieldNames,
+              missingFields,
+              skippedMissingFields
+            });
+          }
+        }
+      }
 
 
       // Check for fallback requirement
@@ -95,6 +132,14 @@ export default function FormDisplay() {
   // Helper function to get normalized section ID from a section object (handles all casing variants)
   const getSectionId = (section: FormSection | any): string => {
     return section.id || section.section_id || section.sectionId || '';
+  };
+
+  const mergeSectionIds = (baseIds: string[], extraIds: string[]) => {
+    return Array.from(new Set([...baseIds, ...extraIds]));
+  };
+
+  const mergeFieldNames = (baseNames: string[], extraNames: string[]) => {
+    return Array.from(new Set([...baseNames, ...extraNames]));
   };
 
   // Helper function to normalize section ID comparisons (handles both snake_case and camelCase)
@@ -156,16 +201,45 @@ export default function FormDisplay() {
   // Check if introduction page should be shown - show by default
   const shouldShowIntroPage = showIntroPage;
 
-  // Apply theme with priority: URL parameter > form stored theme
+  // Apply stored theme
   useEffect(() => {
-    if (themeParam) {
-      // Apply theme from URL parameter (highest priority for shared links)
-      applyTheme(themeParam);
-    } else if (form?.theme) {
-      // Fallback to stored form theme
+    if (form?.theme) {
       applyTheme(form.theme);
     }
-  }, [themeParam, form?.theme, applyTheme]);
+  }, [form?.theme, applyTheme]);
+
+  useEffect(() => {
+    if (form?.id) {
+      analytics.trackFormView(form.id);
+    }
+  }, [form?.id]);
+
+  useEffect(() => {
+    if (!form || !currentQuestion) return;
+    const globalIndex = questions.findIndex(q => q.id === currentQuestion.id);
+    const stepIndex = globalIndex >= 0 ? globalIndex : currentQuestionIndex;
+    analytics.track('view_question', {
+      formId: form.id,
+      stepIndex,
+      questionId: currentQuestion.id
+    });
+  }, [form?.id, currentQuestion?.id, currentQuestionIndex, questions.length]);
+
+  useEffect(() => {
+    if (hasMultipleSections && currentSection) {
+      const sectionId = getSectionId(currentSection);
+      if (sectionId) {
+        setSkippedSectionIds(prev => prev.filter(id => id !== sectionId));
+      }
+      const activeSectionFields = questions
+        .filter(q => questionBelongsToSection(q, currentSection))
+        .map(q => q.field_name || q.fieldName)
+        .filter((name): name is string => !!name);
+      if (activeSectionFields.length > 0) {
+        setSkippedFieldNames(prev => prev.filter(name => !activeSectionFields.includes(name)));
+      }
+    }
+  }, [hasMultipleSections, currentSectionIndex, currentSection]);
 
   // Handle signup nudging for guest forms
   useEffect(() => {
@@ -295,7 +369,17 @@ export default function FormDisplay() {
         const jumpTarget = (selectedOption as any).goToSectionId;
 
         if (jumpTarget === 'submit') {
-          submitMutation.mutate(answers);
+          const remainingQuestions = sectionQuestions.slice(currentQuestionIndex + 1);
+          const remainingFieldNames = remainingQuestions
+            .map(q => q.field_name || q.fieldName)
+            .filter((name): name is string => !!name);
+          const remainingSections = hasMultipleSections ? sections.slice(currentSectionIndex + 1) : [];
+          const remainingIds = remainingSections.map(getSectionId).filter(Boolean);
+          const mergedSkipped = mergeSectionIds(skippedSectionIds, remainingIds);
+          const mergedSkippedFields = mergeFieldNames(skippedFieldNames, remainingFieldNames);
+          setSkippedSectionIds(mergedSkipped);
+          setSkippedFieldNames(mergedSkippedFields);
+          submitMutation.mutate({ answers, skippedSectionIds: mergedSkipped, skippedFieldNames: mergedSkippedFields });
           return;
         } else if (jumpTarget) {
           nextSectionId = jumpTarget;
@@ -305,8 +389,24 @@ export default function FormDisplay() {
 
     if (nextSectionId) {
       // Logic Jump triggered
-      const targetSectionIndex = sections.findIndex(s => s.id === nextSectionId);
+      const targetSectionIndex = sections.findIndex(s => getSectionId(s) === nextSectionId);
       if (targetSectionIndex !== -1) {
+        if (targetSectionIndex > currentSectionIndex) {
+          const remainingQuestions = sectionQuestions.slice(currentQuestionIndex + 1);
+          const remainingFieldNames = remainingQuestions
+            .map(q => q.field_name || q.fieldName)
+            .filter((name): name is string => !!name);
+          const skippedIds = sections
+            .slice(currentSectionIndex + 1, targetSectionIndex)
+            .map(getSectionId)
+            .filter(Boolean);
+          if (skippedIds.length > 0) {
+            setSkippedSectionIds(prev => mergeSectionIds(prev, skippedIds));
+          }
+          if (remainingFieldNames.length > 0) {
+            setSkippedFieldNames(prev => mergeFieldNames(prev, remainingFieldNames));
+          }
+        }
         setHistoryStack(prev => [...prev, currentHistoryState]);
         setCurrentSectionIndex(targetSectionIndex);
         setCurrentQuestionIndex(0); // Always start at beginning of jumped section
@@ -330,7 +430,7 @@ export default function FormDisplay() {
         setCurrentQuestionIndex(0);
       } else {
         // Last question in last section - submit form
-        submitMutation.mutate(answers);
+        submitMutation.mutate({ answers, skippedSectionIds, skippedFieldNames });
       }
     } else {
       // Traditional single-section navigation
@@ -339,7 +439,7 @@ export default function FormDisplay() {
         setCurrentQuestionIndex(prev => prev + 1);
       } else {
         // Submit form
-        submitMutation.mutate(answers);
+        submitMutation.mutate({ answers, skippedSectionIds, skippedFieldNames });
       }
     }
   };
@@ -382,8 +482,7 @@ export default function FormDisplay() {
     if (isEmbedMode) {
       return; // No back navigation in embed mode
     }
-    const currentTheme = themeParam || form?.theme || 'indigo';
-    navigate(`/customize/${formId}?theme=${currentTheme}`);
+    navigate(`/customize/${formId}`);
   };
 
   if (isLoading) {

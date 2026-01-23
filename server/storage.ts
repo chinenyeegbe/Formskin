@@ -5,6 +5,29 @@ function log(message: string, source = "storage") {
   console.log(`[${source}] ${message}`);
 }
 
+const BASE62_CHARS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const BASE62 = BigInt(62);
+const ZERO = BigInt(0);
+
+const encodeBase62 = (value: bigint): string => {
+  if (value === ZERO) return "0";
+  let result = "";
+  let remaining = value;
+  while (remaining > ZERO) {
+    const mod = remaining % BASE62;
+    result = BASE62_CHARS[Number(mod)] + result;
+    remaining = remaining / BASE62;
+  }
+  return result;
+};
+
+const uuidToBase62 = (uuid: string): string | null => {
+  const hex = uuid.replace(/-/g, "");
+  if (!/^[0-9a-fA-F]+$/.test(hex)) return null;
+  const numeric = BigInt(`0x${hex}`);
+  return encodeBase62(numeric);
+};
+
 export interface IStorage {
   // User operations (IMPORTANT: mandatory for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
@@ -13,6 +36,7 @@ export interface IStorage {
   // Form operations
   createForm(form: InsertForm, customId?: string): Promise<Form>;
   getForm(id: string): Promise<Form | undefined>;
+  getFormByBeautifiedUrl(beautifiedUrl: string): Promise<Form | undefined>;
   updateForm(id: string, form: Form): Promise<Form | undefined>;
   updateFormTheme(id: string, theme: string): Promise<Form | undefined>;
 
@@ -82,10 +106,11 @@ export class MemStorage implements IStorage {
 
   async createForm(insertForm: InsertForm, customId?: string): Promise<Form> {
     const id = customId || randomUUID();
+    const shortCode = uuidToBase62(id);
     const form: Form = {
       ...insertForm as any,
       original_url: (insertForm as any).originalUrl,
-      beautified_url: null,
+      beautified_url: shortCode ? `/f/${shortCode}` : null,
       action_url: (insertForm as any).actionUrl,
       total_questions: (insertForm as any).totalQuestions,
       intro_page: (insertForm as any).introPage,
@@ -107,6 +132,10 @@ export class MemStorage implements IStorage {
 
   async getForm(id: string): Promise<Form | undefined> {
     return this.forms.get(id);
+  }
+
+  async getFormByBeautifiedUrl(beautifiedUrl: string): Promise<Form | undefined> {
+    return Array.from(this.forms.values()).find(form => form.beautified_url === beautifiedUrl);
   }
 
   async updateForm(id: string, updatedForm: Form): Promise<Form | undefined> {

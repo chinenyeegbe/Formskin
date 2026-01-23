@@ -3,6 +3,29 @@ import { type Form, type Question, type Response, type InsertForm, type InsertQu
 import { randomUUID } from "crypto";
 import type { IStorage } from "./storage";
 
+const BASE62_CHARS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const BASE62 = BigInt(62);
+const ZERO = BigInt(0);
+
+const encodeBase62 = (value: bigint): string => {
+    if (value === ZERO) return "0";
+    let result = "";
+    let remaining = value;
+    while (remaining > ZERO) {
+        const mod = remaining % BASE62;
+        result = BASE62_CHARS[Number(mod)] + result;
+        remaining = remaining / BASE62;
+    }
+    return result;
+};
+
+const uuidToBase62 = (uuid: string): string | null => {
+    const hex = uuid.replace(/-/g, "");
+    if (!/^[0-9a-fA-F]+$/.test(hex)) return null;
+    const numeric = BigInt(`0x${hex}`);
+    return encodeBase62(numeric);
+};
+
 export class SupabaseStorage implements IStorage {
     // User operations
     async getUser(id: string): Promise<User | undefined> {
@@ -44,6 +67,8 @@ export class SupabaseStorage implements IStorage {
     // Form operations
     async createForm(insertForm: InsertForm, customId?: string): Promise<Form> {
         const id = customId || randomUUID();
+        const shortCode = uuidToBase62(id);
+        const beautifiedUrl = shortCode ? `/f/${shortCode}` : null;
         const { data, error } = await supabaseAdmin
             .from('forms')
             .insert({
@@ -56,6 +81,7 @@ export class SupabaseStorage implements IStorage {
                 sections: insertForm.sections,
                 requires_login: insertForm.requiresLogin,
                 intro_page: insertForm.introPage,
+                beautified_url: beautifiedUrl,
                 created_at: new Date(),
                 updated_at: new Date()
             })
@@ -94,18 +120,41 @@ export class SupabaseStorage implements IStorage {
         } as Form;
     }
 
+    async getFormByBeautifiedUrl(beautifiedUrl: string): Promise<Form | undefined> {
+        const { data, error } = await supabaseAdmin
+            .from('forms')
+            .select('*')
+            .eq('beautified_url', beautifiedUrl)
+            .single();
+
+        if (error || !data) return undefined;
+
+        const form = data as any;
+        return {
+            ...form,
+            actionUrl: form.action_url,
+            introPage: form.intro_page,
+            requiresLogin: form.requires_login,
+            totalQuestions: form.total_questions,
+        } as Form;
+    }
+
     async updateForm(id: string, updatedForm: Form): Promise<Form | undefined> {
+        const actionUrl = (updatedForm as any).actionUrl ?? updatedForm.action_url;
+        const introPage = (updatedForm as any).introPage ?? updatedForm.intro_page;
+        const totalQuestions = (updatedForm as any).totalQuestions ?? updatedForm.total_questions;
+        const requiresLogin = (updatedForm as any).requiresLogin ?? updatedForm.requires_login;
         const { data, error } = await supabaseAdmin
             .from('forms')
             .update({
                 title: updatedForm.title,
                 description: updatedForm.description,
                 theme: updatedForm.theme,
-                action_url: updatedForm.actionUrl,
-                total_questions: updatedForm.totalQuestions,
+                action_url: actionUrl,
+                total_questions: totalQuestions,
                 sections: updatedForm.sections,
-                intro_page: updatedForm.introPage,
-                requires_login: updatedForm.requiresLogin,
+                intro_page: introPage,
+                requires_login: requiresLogin,
                 updated_at: new Date()
             })
             .eq('id', id)
@@ -202,23 +251,18 @@ export class SupabaseStorage implements IStorage {
     async createResponse(insertResponse: InsertResponse): Promise<Response> {
         const id = randomUUID();
 
-        // Normalize answers - same logic as before
-        const normalizedAnswers: Record<string, string | string[]> = {};
-        const rawAnswers = insertResponse.answers as Record<string, unknown>;
-        for (const [key, value] of Object.entries(rawAnswers || {})) {
-            if (Array.isArray(value)) {
-                normalizedAnswers[key] = value.map((v) => String(v));
-            } else if (value !== undefined && value !== null) {
-                normalizedAnswers[key] = String(value);
-            }
-        }
+        const value = insertResponse.value === undefined || insertResponse.value === null
+            ? null
+            : typeof insertResponse.value === 'string'
+                ? insertResponse.value
+                : JSON.stringify(insertResponse.value);
 
         const { data, error } = await supabaseAdmin
             .from('responses')
             .insert({
                 id,
                 form_id: insertResponse.formId,
-                answers: normalizedAnswers,
+                value,
                 submitted_at: new Date()
             })
             .select()
@@ -301,25 +345,73 @@ export class SupabaseStorage implements IStorage {
     async createAnalyticsEvent(insertEvent: InsertAnalyticsEvent): Promise<AnalyticsEvent> {
         const id = randomUUID();
         const input = insertEvent as any;
+        const insertPayload = {
+            id,
+            form_id: input.formId,
+            session_id: input.sessionId,
+            event_type: input.eventType,
+            step_index: input.stepIndex,
+            question_id: input.questionId,
+            metadata: input.metadata,
+            timestamp: new Date().toISOString()
+        };
+
         const { data, error } = await supabaseAdmin
             .from('analytics_events')
+            .insert(insertPayload)
+            .select()
+            .single();
+
+        if (!error && data) {
+            const e = data as any;
+            return {
+                ...e,
+                formId: e.form_id,
+                sessionId: e.session_id,
+                eventType: e.event_type,
+                stepIndex: e.step_index,
+                questionId: e.question_id,
+                metadata: e.metadata,
+                timestamp: e.timestamp || e.created_at
+            } as AnalyticsEvent;
+        }
+
+        const message = error?.message || '';
+        if (!message.toLowerCase().includes('analytics_events')) {
+            throw new Error(`Failed to create analytics event: ${message}`);
+        }
+
+        const fallback = await supabaseAdmin
+            .from('analytics')
             .insert({
                 id,
                 form_id: input.formId,
-                event_type: input.eventType,
-                details: input.details,
-                timestamp: new Date().toISOString()
+                event: input.eventType,
+                anonymous_id: input.sessionId,
+                metadata: {
+                    ...(input.metadata || {}),
+                    stepIndex: input.stepIndex,
+                    questionId: input.questionId
+                },
+                created_at: new Date().toISOString()
             })
             .select()
             .single();
 
-        if (error) throw new Error(`Failed to create analytics event: ${error.message}`);
+        if (fallback.error || !fallback.data) {
+            throw new Error(`Failed to create analytics event: ${fallback.error?.message || 'unknown error'}`);
+        }
 
-        const e = data as any;
+        const e = fallback.data as any;
         return {
-            ...e,
+            id: e.id,
             formId: e.form_id,
-            eventType: e.event_type
+            sessionId: e.anonymous_id,
+            eventType: e.event,
+            stepIndex: e.metadata?.stepIndex,
+            questionId: e.metadata?.questionId,
+            metadata: e.metadata,
+            timestamp: e.created_at
         } as AnalyticsEvent;
     }
 
@@ -330,11 +422,33 @@ export class SupabaseStorage implements IStorage {
             .eq('form_id', formId)
             .order('timestamp', { ascending: true });
 
-        if (error) return [];
+        if (error) {
+            const legacy = await supabaseAdmin
+                .from('analytics')
+                .select('*')
+                .eq('form_id', formId)
+                .order('created_at', { ascending: true });
+            if (legacy.error) return [];
+            return (legacy.data || []).map((e: any) => ({
+                id: e.id,
+                formId: e.form_id,
+                sessionId: e.anonymous_id,
+                eventType: e.event,
+                stepIndex: e.metadata?.stepIndex,
+                questionId: e.metadata?.questionId,
+                metadata: e.metadata,
+                timestamp: e.created_at
+            })) as AnalyticsEvent[];
+        }
         return (data || []).map((e: any) => ({
             ...e,
             formId: e.form_id,
-            eventType: e.event_type
+            sessionId: e.session_id,
+            eventType: e.event_type,
+            stepIndex: e.step_index,
+            questionId: e.question_id,
+            metadata: e.metadata,
+            timestamp: e.timestamp || e.created_at
         })) as AnalyticsEvent[];
     }
 }

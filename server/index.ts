@@ -21,15 +21,13 @@ const app = new Hono<{ Variables: HonoVariables }>();
 // Security headers (Hono equivalent of helmet)
 app.use("*", secureHeaders({
   contentSecurityPolicy: {
-    directives: {
-      defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
-      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
-      imgSrc: ["'self'", "data:", "https:"],
-      connectSrc: ["'self'", "ws:", "wss:", "https:"],
-      fontSrc: ["'self'", "data:", "https://fonts.gstatic.com"],
-      frameSrc: ["'self'"],
-    },
+    defaultSrc: ["'self'"],
+    scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
+    styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+    imgSrc: ["'self'", "data:", "https:"],
+    connectSrc: ["'self'", "ws:", "wss:", "https:"],
+    fontSrc: ["'self'", "data:", "https://fonts.gstatic.com"],
+    frameSrc: ["'self'"],
   },
   xFrameOptions: "SAMEORIGIN",
 }));
@@ -67,8 +65,9 @@ app.post("/api/webhooks/paddle", async (c) => {
 });
 
 // Mount specialized routers
-app.route("/", honoRoutes);
+// specific routes must be mounted before generic parameter routes (e.g. /api/forms/my-forms before /api/forms/:id)
 app.route("/", supabaseRoutes);
+app.route("/", honoRoutes);
 
 // Auth session endpoint
 import { requireAuth } from "./auth.js";

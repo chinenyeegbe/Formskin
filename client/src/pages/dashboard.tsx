@@ -5,8 +5,25 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, ExternalLink, Archive, Clock, Link2 } from 'lucide-react';
+import { Plus, ExternalLink, Archive, Clock, Link2, Users, MousePointerClick, FileText, Activity } from 'lucide-react';
 import { format } from 'date-fns';
+
+interface DashboardSummary {
+  totals: {
+    totalLinks: number;
+    totalSessions: number;
+    totalViews: number;
+    totalSubmissions: number;
+    completionRate: number;
+    clickThroughRate: number;
+  };
+  recentActivity: Array<{
+    formId: string;
+    formTitle: string;
+    eventType: string;
+    timestamp: string;
+  }>;
+}
 
 interface DashboardForm {
   id: string;
@@ -24,10 +41,17 @@ export default function Dashboard() {
   const { user, signOut } = useSupabaseAuth();
   const { toast } = useToast();
 
-  const { data: forms, isLoading } = useQuery<DashboardForm[]>({
+  const { data: forms, isLoading: formsLoading, error: formsError } = useQuery<DashboardForm[]>({
     queryKey: ['/api/forms/my-forms'],
     enabled: !!user,
   });
+
+  const { data: summaryData, isLoading: summaryLoading } = useQuery<{ success: boolean; data: DashboardSummary }>({
+    queryKey: ['/api/dashboard/summary'],
+    enabled: !!user,
+  });
+
+  const summary = summaryData?.data;
 
   const handleLogout = async () => {
     try {
@@ -45,6 +69,19 @@ export default function Dashboard() {
   if (!user) {
     navigate('/login');
     return null;
+  }
+
+  if (formsError) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50">
+        <div className="max-w-7xl mx-auto px-4 py-8">
+          <Card className="p-12 text-center">
+            <h2 className="text-xl font-semibold text-gray-900 mb-2">Unable to load dashboard</h2>
+            <p className="text-gray-600">Please refresh the page or try again later.</p>
+          </Card>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -79,8 +116,99 @@ export default function Dashboard() {
           </div>
         </div>
 
+        {/* Summary Metrics */}
+        {summary && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <Card className="p-6">
+              <div className="flex items-center gap-4">
+                <div className="p-3 bg-indigo-100 text-indigo-600 rounded-full">
+                  <Link2 className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="text-sm text-gray-500">Total Links</p>
+                  <h3 className="text-2xl font-bold">{summary.totals.totalLinks}</h3>
+                </div>
+              </div>
+            </Card>
+
+            <Card className="p-6">
+              <div className="flex items-center gap-4">
+                <div className="p-3 bg-blue-100 text-blue-600 rounded-full">
+                  <Users className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="text-sm text-gray-500">Total Sessions</p>
+                  <h3 className="text-2xl font-bold">{summary.totals.totalSessions}</h3>
+                </div>
+              </div>
+            </Card>
+
+            <Card className="p-6">
+              <div className="flex items-center gap-4">
+                <div className="p-3 bg-green-100 text-green-600 rounded-full">
+                  <MousePointerClick className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="text-sm text-gray-500">Click Rate</p>
+                  <h3 className="text-2xl font-bold">{summary.totals.clickThroughRate}%</h3>
+                </div>
+              </div>
+            </Card>
+
+            <Card className="p-6">
+              <div className="flex items-center gap-4">
+                <div className="p-3 bg-purple-100 text-purple-600 rounded-full">
+                  <FileText className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="text-sm text-gray-500">Submissions</p>
+                  <h3 className="text-2xl font-bold">{summary.totals.totalSubmissions}</h3>
+                </div>
+              </div>
+            </Card>
+          </div>
+        )}
+
+        {/* Recent Activity */}
+        {summary && summary.recentActivity.length > 0 && (
+          <div className="mb-8">
+            <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+              <Activity className="w-5 h-5 mr-2" />
+              Recent Activity
+            </h2>
+            <Card className="overflow-hidden">
+              <div className="divide-y divide-gray-100">
+                {summary.recentActivity.map((activity, index) => (
+                  <div key={index} className="p-4 flex items-center justify-between hover:bg-gray-50 transition-colors">
+                    <div className="flex items-center gap-4">
+                      <div className={`p-2 rounded-full ${
+                        activity.eventType === 'form_submitted' ? 'bg-green-100 text-green-600' :
+                        activity.eventType === 'page_view' ? 'bg-blue-100 text-blue-600' :
+                        'bg-gray-100 text-gray-600'
+                      }`}>
+                        {activity.eventType === 'form_submitted' ? <FileText className="w-4 h-4" /> :
+                         activity.eventType === 'page_view' ? <Users className="w-4 h-4" /> :
+                         <Activity className="w-4 h-4" />}
+                      </div>
+                      <div>
+                        <p className="font-medium text-gray-900">{activity.formTitle}</p>
+                        <p className="text-sm text-gray-500 capitalize">{activity.eventType.replace(/_/g, ' ')}</p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm text-gray-500">
+                        {format(new Date(activity.timestamp), 'MMM d, h:mm a')}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </div>
+        )}
+
         {/* Forms Grid */}
-        {isLoading ? (
+        {formsLoading ? (
           <div className="text-center py-12">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto"></div>
             <p className="text-gray-600 mt-4">Loading your forms...</p>
@@ -172,6 +300,12 @@ export default function Dashboard() {
                     <Clock className="w-4 h-4 flex-shrink-0" />
                     <span>
                       Created {format(new Date(form.createdAt), 'MMM d, yyyy')}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Clock className="w-4 h-4 flex-shrink-0" />
+                    <span>
+                      Updated {format(new Date(form.updatedAt || form.createdAt), 'MMM d, yyyy')}
                     </span>
                   </div>
                 </div>

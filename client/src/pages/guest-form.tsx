@@ -9,6 +9,7 @@ import { ErrorModal } from "@/components/error-modal";
 import { FyllBranding } from "@/components/fyll-branding";
 import { apiRequest } from "@/lib/queryClient";
 import { useTheme } from "@/lib/theme-context";
+import { analytics } from "@/lib/analytics";
 import { Clock } from "lucide-react";
 import type { Question, Form, FormSection } from "@shared/schema";
 
@@ -21,10 +22,6 @@ export default function GuestFormDisplay() {
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
   const [error, setError] = useState<string | null>(null);
   const { applyTheme } = useTheme();
-  // Allow theme override via URL query param, e.g. /guest/:token?theme=indigo
-  const themeParam = typeof window !== 'undefined'
-    ? new URLSearchParams(window.location.search).get('theme')
-    : null;
 
   const { data, isLoading, error: queryError } = useQuery<{ form: Form; questions: Question[]; expiresAt: string }>({
     queryKey: ["/api/guest", token],
@@ -40,6 +37,10 @@ export default function GuestFormDisplay() {
       return response.json();
     },
     onSuccess: () => {
+      const resolvedFormId = data?.form?.id;
+      if (resolvedFormId) {
+        analytics.trackFormSubmitted(resolvedFormId);
+      }
       navigate("/thank-you");
     },
     onError: (error: any) => {
@@ -63,14 +64,18 @@ export default function GuestFormDisplay() {
   const sections: FormSection[] = form?.sections || [];
   const expiresAt = data?.expiresAt ? new Date(data.expiresAt) : null;
 
-  // Apply theme when form loads, prefer URL override when provided
+  // Apply stored theme when form loads
   useEffect(() => {
-    if (themeParam) {
-      applyTheme(themeParam);
-    } else if (form?.theme) {
+    if (form?.theme) {
       applyTheme(form.theme);
     }
-  }, [themeParam, form?.theme, applyTheme]);
+  }, [form?.theme, applyTheme]);
+
+  useEffect(() => {
+    if (form?.id) {
+      analytics.trackFormView(form.id);
+    }
+  }, [form?.id]);
 
   // Section-based navigation logic
   const hasMultipleSections = sections.length > 1;
@@ -98,6 +103,17 @@ export default function GuestFormDisplay() {
   }
 
   const currentQuestion = sectionQuestions[currentQuestionIndex];
+
+  useEffect(() => {
+    if (!form || !currentQuestion) return;
+    const globalIndex = questions.findIndex(q => q.id === currentQuestion.id);
+    const stepIndex = globalIndex >= 0 ? globalIndex : currentQuestionIndex;
+    analytics.track('view_question', {
+      formId: form.id,
+      stepIndex,
+      questionId: currentQuestion.id
+    });
+  }, [form?.id, currentQuestion?.id, currentQuestionIndex, questions.length]);
 
   // Progress calculation
   let progress: number;

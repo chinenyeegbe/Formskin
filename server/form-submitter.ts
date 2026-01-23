@@ -23,17 +23,23 @@ export interface SubmissionResult {
 export class GoogleFormSubmitter {
   private actionUrl: string;
   private hiddenTokens: Record<string, string>;
-  private questions: Array<{ fieldName: string; type: QuestionType; required: boolean }>;
+  private questions: Array<{ fieldName: string; type: QuestionType; required: boolean; sectionId?: string | null }>;
+  private skippedSectionIds: Set<string>;
+  private skippedFieldNames: Set<string>;
   private cookieHeader?: string;
 
   constructor(
     actionUrl: string,
     hiddenTokens: Record<string, string> = {},
-    questions: Array<{ fieldName: string; type: QuestionType; required: boolean }> = []
+    questions: Array<{ fieldName: string; type: QuestionType; required: boolean; sectionId?: string | null }> = [],
+    skippedSectionIds: string[] = [],
+    skippedFieldNames: string[] = []
   ) {
     this.actionUrl = actionUrl;
     this.hiddenTokens = hiddenTokens;
     this.questions = questions;
+    this.skippedSectionIds = new Set((skippedSectionIds || []).filter(Boolean));
+    this.skippedFieldNames = new Set((skippedFieldNames || []).filter(Boolean));
   }
 
   /**
@@ -50,6 +56,13 @@ export class GoogleFormSubmitter {
           success: false,
           error: `Missing required fields: ${validation.missingFields.join(', ')}`
         };
+      }
+      if (validation.skippedMissingFields.length > 0) {
+        console.warn('Skipped required fields in skipped sections', {
+          skippedSectionIds: Array.from(this.skippedSectionIds),
+          skippedFieldNames: Array.from(this.skippedFieldNames),
+          skippedMissingFields: validation.skippedMissingFields
+        });
       }
 
       // Build form data
@@ -115,8 +128,10 @@ export class GoogleFormSubmitter {
   private validateAnswers(answers: Record<string, string | string[]>): {
     valid: boolean;
     missingFields: string[];
+    skippedMissingFields: string[];
   } {
     const missingFields: string[] = [];
+    const skippedMissingFields: string[] = [];
 
     // Helper to check if an answer value is non-empty
     const hasValue = (val: string | string[] | undefined): boolean => {
@@ -154,23 +169,34 @@ export class GoogleFormSubmitter {
     for (const question of this.questions) {
       const normalizedField = normalizeEntryFieldName(question.fieldName);
       const fieldIsValid = isValidEntryFieldName(normalizedField);
+      const sectionId = question.sectionId || undefined;
+      const isSkipped = (sectionId ? this.skippedSectionIds.has(sectionId) : false) || this.skippedFieldNames.has(question.fieldName);
 
       if (question.required && !fieldIsValid) {
-        missingFields.push(question.fieldName);
+        if (isSkipped) {
+          skippedMissingFields.push(question.fieldName);
+        } else {
+          missingFields.push(question.fieldName);
+        }
         continue;
       }
 
       if (question.required) {
         const present = hasAnswerForField(normalizedField, question.fieldName, question.type);
         if (!present) {
-          missingFields.push(question.fieldName);
+          if (isSkipped) {
+            skippedMissingFields.push(question.fieldName);
+          } else {
+            missingFields.push(question.fieldName);
+          }
         }
       }
     }
 
     return {
       valid: missingFields.length === 0,
-      missingFields
+      missingFields,
+      skippedMissingFields
     };
   }
 

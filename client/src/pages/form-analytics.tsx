@@ -9,12 +9,12 @@ export default function FormAnalytics() {
     const { formId } = useParams();
     const [, navigate] = useLocation();
 
-    const { data: formData, isLoading: isFormLoading } = useQuery<{ form: Form; questions: Question[] }>({
+    const { data: formData, isLoading: isFormLoading, error: formError } = useQuery<{ success: boolean; data: { form: Form; questions: Question[] } }>({
         queryKey: ["/api/forms", formId],
         enabled: !!formId,
     });
 
-    const { data: analyticsEvents, isLoading: isAnalyticsLoading } = useQuery<AnalyticsEvent[]>({
+    const { data: analyticsEvents, isLoading: isAnalyticsLoading, error: analyticsError } = useQuery<{ success: boolean; data: AnalyticsEvent[] }>({
         queryKey: [`/api/forms/${formId}/analytics`],
         enabled: !!formId,
     });
@@ -27,12 +27,16 @@ export default function FormAnalytics() {
         );
     }
 
-    if (!formData || !formData.form) {
+    if (formError || analyticsError) {
+        return <div className="p-8 text-center">Failed to load analytics</div>;
+    }
+
+    if (!formData || !formData.data?.form) {
         return <div className="p-8 text-center">Form not found</div>;
     }
 
-    const { form, questions } = formData;
-    const events = analyticsEvents || [];
+    const { form, questions } = formData.data;
+    const events = analyticsEvents?.data || [];
 
     // Process Analytics Data
     // Group by Session ID to find max step reached
@@ -50,7 +54,7 @@ export default function FormAnalytics() {
         // Check for explicit submit event (we track 'submit' in analytics.ts? No, we mostly track view_question)
         // Actually we track 'form_submitted' in the generic track call usually.
         // But our new code sends 'event' string.
-        if (e.eventType === 'submit' || (e.eventType as any) === 'form_submitted') {
+        if (e.eventType === 'submit') {
             sessions[e.sessionId].reachedSubmit = true;
         }
     });

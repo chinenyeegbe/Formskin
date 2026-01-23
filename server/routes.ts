@@ -196,7 +196,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
    */
   router.post('/api/submit', async (req, res) => {
     try {
-      const { formUrl, formId, answers } = req.body;
+      const { formUrl, formId, answers, skippedSectionIds, skippedFieldNames } = req.body;
 
       if ((!formUrl && !formId) || !answers) {
         return res.status(400).json({
@@ -278,27 +278,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
           cachedForm.questions.filter(q => q.fieldName).map(q => ({
             fieldName: q.fieldName!,
             type: q.type as any,
-            required: q.required
-          }))
+            required: q.required,
+            sectionId: q.sectionId || null
+          })),
+          skippedSectionIds,
+          skippedFieldNames
         );
         // Map answers using cached questions (have text + fieldName)
         const mappedAnswers = mapAnswersToEntryIds(answers, cachedForm.questions.filter(q => q.text && q.fieldName).map(q => ({ text: q.text!, fieldName: q.fieldName! })));
         result = await submitter.submit(mappedAnswers);
       } else if (formId) {
         // Fallback: build from storage when cache is missing
-        const form = await storage.getForm(formId);
+        let resolvedFormId = formId;
+        let form = await storage.getForm(formId);
+        if (!form) {
+          form = await storage.getFormByBeautifiedUrl(`/f/${formId}`) || await storage.getFormByBeautifiedUrl(`/form/${formId}`);
+          if (form) {
+            resolvedFormId = form.id;
+          }
+        }
         if (!form) {
           return res.status(400).json({
             success: false,
             error: 'Form not found. Please parse the form first.'
           });
         }
-        let questions = await storage.getQuestionsByFormId(formId);
+        let questions = await storage.getQuestionsByFormId(resolvedFormId);
         // Lightweight questions used for submission only
         let submitQuestions = questions.filter(q => q.fieldName).map(q => ({
           fieldName: q.fieldName!,
           type: q.type as any,
-          required: q.required
+          required: q.required,
+          sectionId: q.sectionId || q.section_id || null
         }));
         // Attempt to fetch live form to extract hidden tokens, confirm actionUrl, and refresh questions
         let hiddenTokens: Record<string, string> = {};
@@ -311,7 +322,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Derive a view URL from the stored actionUrl or formId
           let viewUrl = form.actionUrl ? form.actionUrl.replace(/\/formResponse(?:\?.*)?$/, '/viewform') : '';
           if (viewUrl === form.actionUrl) {
-            viewUrl = `https://docs.google.com/forms/d/e/${formId}/viewform`;
+            viewUrl = `https://docs.google.com/forms/d/e/${resolvedFormId}/viewform`;
           }
 
           const response = await fetch(viewUrl, {
@@ -332,7 +343,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           if (response.ok) {
             const html = await response.text();
             // Prefer extracting formId from the view URL when possible
-            let parsedFormId = formId;
+            let parsedFormId = resolvedFormId;
             try {
               parsedFormId = extractFormId(viewUrl);
             } catch { }
@@ -344,7 +355,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             submitQuestions = parsedForm.questions.filter(q => q.fieldName).map(q => ({
               fieldName: q.fieldName!,
               type: q.type as any,
-              required: q.required
+              required: q.required,
+              sectionId: q.sectionId || null
             }));
             // Use parsed questions for mapping by text
             mappingQuestions = parsedForm.questions.filter(q => q.text && q.fieldName).map(q => ({ text: q.text!, fieldName: q.fieldName! }));
@@ -352,7 +364,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             console.warn('Failed to fetch live form for hidden tokens:', response.status, response.statusText);
             notifyTeam('Failed to fetch live form for hidden tokens', {
               status: response.status,
-              formId: formId
+              formId: resolvedFormId
             });
           }
         } catch (tokenErr) {
@@ -361,7 +373,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Critical: If we can't parse the live form for tokens, submission will likely fail.
           // We might need to fallback to the user.
           notifyTeam('Schema/Token extraction failed during submission', {
-            formId,
+            formId: resolvedFormId,
             error: tokenErr instanceof Error ? tokenErr.message : String(tokenErr)
           });
 
@@ -380,7 +392,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const submitter = new GoogleFormSubmitter(
           actionUrl || '',
           hiddenTokens,
-          submitQuestions
+          submitQuestions,
+          skippedSectionIds,
+          skippedFieldNames
         );
         // Map answers using available questions (parsed preferred, else storage)
         const mappedAnswers = mapAnswersToEntryIds(answers, mappingQuestions);
@@ -445,7 +459,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { id } = req.params;
 
-      const form = await storage.getForm(id);
+      let form = await storage.getForm(id);
+
+      if (!form) {
+        form = await storage.getFormByBeautifiedUrl(`/f/${id}`) || await storage.getFormByBeautifiedUrl(`/form/${id}`);
+      }
 
       if (!form) {
         return res.status(404).json({
@@ -455,7 +473,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Get questions for this form
-      const questions = await storage.getQuestionsByFormId(id);
+      const questions = await storage.getQuestionsByFormId(form.id);
 
       res.json({
         success: true,
@@ -670,10 +688,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
    */
   router.post('/api/analytics', async (req, res) => {
     try {
-      const { event, data, formId, sessionId, stepIndex, questionId } = req.body;
+      if (Array.isArray(req.body?.events)) {
+        const sessionId = req.body.sessionId || 'unknown';
+        const created = await Promise.all(req.body.events.map((evt: any) => {
+          const properties = evt.properties || evt.data || {};
+          return storage.createAnalyticsEvent({
+            formId: properties.formId || req.body.formId || 'unknown',
+            sessionId,
+            eventType: evt.event || evt.eventType || req.body.event,
+            stepIndex: properties.stepIndex,
+            questionId: properties.questionId,
+            metadata: properties
+          });
+        }));
 
-      // Log analytics event
-      // log(`Analytics event: ${event} ${JSON.stringify(data)}`, 'routes');
+        res.json({
+          success: true,
+          message: 'Analytics events recorded',
+          count: created.length
+        });
+        return;
+      }
+
+      const { event, data, formId, sessionId, stepIndex, questionId } = req.body;
 
       const analyticsEvent = await storage.createAnalyticsEvent({
         formId: formId || (data?.formId) || 'unknown',

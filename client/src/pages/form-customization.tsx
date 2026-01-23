@@ -23,10 +23,7 @@ export default function FormCustomization() {
   const [showCreatorSignup, setShowCreatorSignup] = useState(false);
   const [signupContext, setSignupContext] = useState<"afterCreation" | "beforeSharing" | "beforeExpiry" | "afterSharing">("beforeSharing");
 
-  // Extract theme from URL parameters or default to indigo
-  const urlParams = new URLSearchParams(window.location.search);
-  const themeParam = urlParams.get('theme');
-  const [selectedTheme, setSelectedTheme] = useState(themeParam || "indigo");
+  const [selectedTheme, setSelectedTheme] = useState("indigo");
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const { applyTheme } = useTheme();
 
@@ -38,14 +35,14 @@ export default function FormCustomization() {
   const form: Form | undefined = data?.data?.form;
   const questions: Question[] = data?.data?.questions || [];
 
-  // Apply theme from URL when page loads
   useEffect(() => {
-    if (themeParam) {
-      applyTheme(themeParam);
-    } else {
-      applyTheme(selectedTheme);
+    if (form?.theme && form.theme !== selectedTheme) {
+      setSelectedTheme(form.theme);
+      applyTheme(form.theme);
+      return;
     }
-  }, [themeParam, selectedTheme, applyTheme]);
+    applyTheme(selectedTheme);
+  }, [form?.theme, selectedTheme, applyTheme]);
 
   const updateFormMutation = useMutation({
     mutationFn: async (updates: { theme?: string; introPage?: any; title?: string; description?: string }) => {
@@ -74,6 +71,10 @@ export default function FormCustomization() {
     } else {
       applyTheme(theme);
     }
+    updateFormMutation.mutate({ theme });
+    if (formId) {
+      analytics.trackFormCustomized(formId, theme);
+    }
   };
 
   const handleShareLinkCopy = async (link: string): Promise<boolean> => {
@@ -83,7 +84,9 @@ export default function FormCustomization() {
         title: "Link copied",
         description: "Share link has been copied to your clipboard."
       });
-      analytics.trackFormShared();
+      if (formId) {
+        analytics.trackFormShared(formId);
+      }
       return true;
     } catch (error) {
       console.error("Failed to copy link:", error);
@@ -132,7 +135,8 @@ export default function FormCustomization() {
   };
 
   const handleStartForm = () => {
-    navigate(`/form/${formId}?theme=${selectedTheme}`);
+    const startPath = form?.beautified_url || `/form/${formId}`;
+    navigate(startPath);
   };
 
   const handleGoBack = () => {

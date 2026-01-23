@@ -74,7 +74,8 @@ export function CustomizationSidebar({
   const [formTitle, setFormTitle] = useState(form.title || '')
   const [formDescription, setFormDescription] = useState(form.description || '')
 
-  const shareLink = `${window.location.origin}/form/${form.id}?theme=${selectedTheme}&embed=true`
+  const sharePath = form.beautified_url || `/form/${form.id}`
+  const shareLink = `${window.location.origin}${sharePath}`
 
   const handleIntroPageSave = () => {
     onIntroPageChange(introEnabled, {
@@ -344,7 +345,6 @@ export function CustomizationSidebar({
                 <CardContent className="pt-0">
                   <EmbedCustomizer
                     formId={form.id}
-                    theme={selectedTheme}
                     baseUrl={window.location.origin}
                     onCopy={onEmbedCodeCopy}
                   />

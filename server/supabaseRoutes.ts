@@ -1,10 +1,32 @@
 import { Hono } from "hono";
 import { supabaseAdmin } from "./supabase";
 import { requireAuth, optionalAuth, type HonoVariables } from "./auth";
-import { nanoid } from "nanoid";
 import { z } from "zod";
 
 const app = new Hono<{ Variables: HonoVariables }>();
+
+const BASE62_CHARS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const BASE62 = BigInt(62);
+const ZERO = BigInt(0);
+
+const encodeBase62 = (value: bigint): string => {
+  if (value === ZERO) return "0";
+  let result = "";
+  let remaining = value;
+  while (remaining > ZERO) {
+    const mod = remaining % BASE62;
+    result = BASE62_CHARS[Number(mod)] + result;
+    remaining = remaining / BASE62;
+  }
+  return result;
+};
+
+const uuidToBase62 = (uuid: string): string | null => {
+  const hex = uuid.replace(/-/g, "");
+  if (!/^[0-9a-fA-F]+$/.test(hex)) return null;
+  const numeric = BigInt(`0x${hex}`);
+  return encodeBase62(numeric);
+};
 
 // Form creation/update schemas
 const createFormSchema = z.object({
@@ -56,6 +78,125 @@ app.get('/api/forms/my-forms', requireAuth, async (c) => {
   } catch (error: any) {
     console.error('Get forms error:', error);
     return c.json({ error: 'Failed to fetch forms' }, 500);
+  }
+});
+
+app.get('/api/dashboard/summary', requireAuth, async (c) => {
+  try {
+    const user = c.get('user');
+    const userId = user.id;
+
+    const { data: forms, error: formsError } = await supabaseAdmin
+      .from('forms')
+      .select('id, title, is_archived')
+      .eq('user_id', userId)
+      .eq('is_archived', false);
+
+    if (formsError) throw formsError;
+
+    const formIds = (forms || []).map((form: any) => form.id);
+    const totalLinks = formIds.length;
+    const formTitleById = new Map<string, string>();
+    (forms || []).forEach((form: any) => {
+      formTitleById.set(form.id, form.title || 'Untitled Form');
+    });
+
+    if (formIds.length === 0) {
+      return c.json({
+        success: true,
+        data: {
+          totals: {
+            totalLinks,
+            totalSessions: 0,
+            totalViews: 0,
+            totalSubmissions: 0,
+            completionRate: 0,
+            clickThroughRate: 0
+          },
+          recentActivity: []
+        }
+      });
+    }
+
+    let events: Array<{ formId: string; eventType: string; sessionId?: string; timestamp: string }> = [];
+
+    const { data: analyticsEvents, error: analyticsError } = await supabaseAdmin
+      .from('analytics_events')
+      .select('form_id, event_type, session_id, timestamp, created_at')
+      .in('form_id', formIds)
+      .order('timestamp', { ascending: false })
+      .limit(5000);
+
+    if (!analyticsError) {
+      events = (analyticsEvents || []).map((evt: any) => ({
+        formId: evt.form_id,
+        eventType: evt.event_type,
+        sessionId: evt.session_id,
+        timestamp: evt.timestamp || evt.created_at
+      }));
+    } else {
+      const { data: legacyEvents, error: legacyError } = await supabaseAdmin
+        .from('analytics')
+        .select('form_id, event, anonymous_id, created_at')
+        .in('form_id', formIds)
+        .order('created_at', { ascending: false })
+        .limit(5000);
+
+      if (!legacyError) {
+        events = (legacyEvents || []).map((evt: any) => ({
+          formId: evt.form_id,
+          eventType: evt.event,
+          sessionId: evt.anonymous_id,
+          timestamp: evt.created_at
+        }));
+      }
+    }
+
+    const sessionSet = new Set<string>();
+    let totalViews = 0;
+    events.forEach((evt) => {
+      if (evt.sessionId) {
+        sessionSet.add(evt.sessionId);
+      }
+      if (evt.eventType === 'page_view') {
+        totalViews += 1;
+      }
+    });
+
+    const { count: submissionCount, error: submissionsError } = await supabaseAdmin
+      .from('responses')
+      .select('*', { count: 'exact', head: true })
+      .in('form_id', formIds);
+
+    const totalSubmissions = submissionsError ? 0 : (submissionCount || 0);
+    const totalSessions = sessionSet.size;
+    const completionRate = totalSessions > 0 ? Number(((totalSubmissions / totalSessions) * 100).toFixed(1)) : 0;
+    const clickThroughRate = totalViews > 0 ? Number(((totalSubmissions / totalViews) * 100).toFixed(1)) : 0;
+
+    const recentActivity = events.slice(0, 12).map((evt) => ({
+      formId: evt.formId,
+      formTitle: formTitleById.get(evt.formId) || 'Untitled Form',
+      eventType: evt.eventType,
+      timestamp: evt.timestamp
+    }));
+
+    return c.json({
+      success: true,
+      data: {
+        totals: {
+          totalLinks,
+          totalSessions,
+          totalViews,
+          totalSubmissions,
+          completionRate,
+          clickThroughRate
+        },
+        recentActivity
+      }
+    });
+  } catch (error: any) {
+    console.error('Dashboard summary error:', error);
+    return c.json({ success: false, error: 'Failed to load dashboard summary' }, 500);
   }
 });
 
@@ -130,7 +271,6 @@ app.post('/api/forms/save', optionalAuth, async (c) => {
       }
     }
 
-    const beautifiedUrl = `/form/${nanoid(10)}`;
     const expiresAt = isAnonymous
       ? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
       : null;
@@ -138,7 +278,6 @@ app.post('/api/forms/save', optionalAuth, async (c) => {
     const formData = {
       user_id: userId || null,
       original_url: body.originalUrl,
-      beautified_url: beautifiedUrl,
       title: body.title || 'Untitled Form',
       description: body.description,
       action_url: body.actionUrl,
@@ -159,8 +298,21 @@ app.post('/api/forms/save', optionalAuth, async (c) => {
 
     if (error) throw error;
 
+    const shortCode = uuidToBase62(form.id);
+    if (!shortCode) throw new Error('Failed to generate short code');
+    const beautifiedUrl = `/f/${shortCode}`;
+
+    const { data: updatedForm, error: updateError } = await supabaseAdmin
+      .from('forms')
+      .update({ beautified_url: beautifiedUrl })
+      .eq('id', form.id)
+      .select()
+      .single();
+
+    if (updateError || !updatedForm) throw updateError || new Error('Failed to update short link');
+
     return c.json({
-      ...form,
+      ...updatedForm,
       expiresAt: isAnonymous ? expiresAt : null,
     });
   } catch (error: any) {
