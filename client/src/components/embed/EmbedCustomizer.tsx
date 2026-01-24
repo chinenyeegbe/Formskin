@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Copy, Monitor } from 'lucide-react'
@@ -17,6 +18,8 @@ export function EmbedCustomizer({ formId, baseUrl, onCopy }: EmbedCustomizerProp
   const [height, setHeight] = useState('600')
   const [widthUnit, setWidthUnit] = useState('%')
   const [heightUnit, setHeightUnit] = useState('px')
+  const [showBorder, setShowBorder] = useState(false)
+  const [borderRadius, setBorderRadius] = useState('8')
 
   const getEmbedUrl = () => {
     return `${baseUrl}/form/${formId}?embed=true`
@@ -25,19 +28,23 @@ export function EmbedCustomizer({ formId, baseUrl, onCopy }: EmbedCustomizerProp
   const getIframeCode = () => {
     const widthValue = widthUnit === '%' ? width + '%' : `${width}px`
     const heightValue = heightUnit === '%' ? height + '%' : `${height}px`
+    const borderStyle = showBorder ? 'border: 1px solid #e2e8f0;' : 'border: none;'
+    const radiusStyle = `border-radius: ${borderRadius}px;`
 
     return `<iframe 
   src="${getEmbedUrl()}" 
   width="${widthValue}" 
   height="${heightValue}" 
   frameborder="0" 
-  style="border: none; border-radius: 8px;">
+  style="${borderStyle} ${radiusStyle}">
 </iframe>`
   }
 
   const getJavaScriptCode = () => {
     const widthValue = widthUnit === '%' ? width + '%' : width + 'px'
     const heightValue = heightUnit === '%' ? height + '%' : height + 'px'
+    const borderStyle = showBorder ? 'border: 1px solid #e2e8f0;' : 'border: none;'
+    const radiusStyle = `border-radius: ${borderRadius}px;`
 
     return `<!-- Fyll Embed -->
 <div id="fyll-${formId}" style="width: ${widthValue}; max-width: 100%;"></div>
@@ -48,9 +55,7 @@ export function EmbedCustomizer({ formId, baseUrl, onCopy }: EmbedCustomizerProp
   iframe.src = '${getEmbedUrl()}';
   iframe.style.width = '100%';
   iframe.style.height = '${heightValue}';
-  iframe.style.border = 'none';
-  iframe.style.borderRadius = '8px';
-  iframe.style.display = 'block';
+  iframe.style.cssText = '${borderStyle} ${radiusStyle} display: block;';
   iframe.setAttribute('allowfullscreen', 'true');
   iframe.setAttribute('loading', 'lazy');
   container.appendChild(iframe);
@@ -114,6 +119,36 @@ export function EmbedCustomizer({ formId, baseUrl, onCopy }: EmbedCustomizerProp
         </div>
       </div>
 
+      {/* Style Controls */}
+      <div className="grid grid-cols-2 gap-3">
+        <div className="flex items-center justify-between border rounded p-2 h-10">
+          <Label className="text-xs">Show Border</Label>
+          <Switch 
+            checked={showBorder} 
+            onCheckedChange={setShowBorder} 
+            className="scale-75"
+          />
+        </div>
+        <div className="space-y-3">
+          <Label className="text-xs">Border Radius ({borderRadius}px)</Label>
+          <div className="flex gap-4 items-center">
+            <Slider
+              value={[parseInt(borderRadius) || 0]}
+              onValueChange={(vals: number[]) => setBorderRadius(vals[0].toString())}
+              max={30}
+              step={1}
+              className="flex-1"
+            />
+            <Input
+              type="number"
+              value={borderRadius}
+              onChange={(e) => setBorderRadius(e.target.value)}
+              className="text-xs h-8 w-16"
+            />
+          </div>
+        </div>
+      </div>
+
       {/* Preview */}
       <div className="space-y-1">
         <Label className="text-xs flex items-center gap-1">
@@ -122,10 +157,12 @@ export function EmbedCustomizer({ formId, baseUrl, onCopy }: EmbedCustomizerProp
         </Label>
         <div className="border rounded-lg p-3 bg-gray-50">
           <div
-            className="border border-dashed border-gray-300 rounded bg-white flex items-center justify-center text-gray-400 text-xs"
+            className="bg-white flex items-center justify-center text-gray-400 text-xs transition-all duration-200"
             style={{
               width: widthUnit === '%' ? `${Math.min(parseInt(width) || 100, 100)}%` : `${Math.min(parseInt(width) || 100, 200)}px`,
-              height: `${Math.min(parseInt(height) || 100, 120)}px`
+              height: `${Math.min(parseInt(height) || 100, 120)}px`,
+              border: showBorder ? '1px solid #e2e8f0' : '1px dashed #d1d5db',
+              borderRadius: `${borderRadius}px`
             }}
           >
             {width}{widthUnit} × {height}{heightUnit}

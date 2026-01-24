@@ -37,13 +37,16 @@ export default function Login() {
     setLoading(true);
 
     try {
+      console.log('Initiating magic link login...');
       await signInWithMagicLink(email);
+      console.log('Magic link login flow completed');
       setMagicLinkSent(true);
       toast({
         title: 'Check your email',
         description: 'We sent you a magic link to sign in!'
       });
     } catch (error: any) {
+      console.error('Magic link login failed:', error);
       toast({
         title: 'Error',
         description: error.message || 'Failed to send magic link',

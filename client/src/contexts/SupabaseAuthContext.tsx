@@ -41,23 +41,31 @@ export function SupabaseAuthProvider({ children }: { children: React.ReactNode }
   }, []);
 
   const signInWithMagicLink = async (email: string) => {
+    console.log('[Auth] Attempting magic link sign in for:', email);
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {
         emailRedirectTo: `${window.location.origin}/dashboard`,
       },
     });
-    if (error) throw error;
+    if (error) {
+      console.error('[Auth] Magic link error:', error);
+      throw error;
+    }
+    console.log('[Auth] Magic link sent successfully');
   };
 
   // Alias for signInWithMagicLink with different return signature for AuthModal
   const signIn = async (email: string): Promise<{ error: AuthError | null }> => {
+    console.log('[Auth] Attempting sign in (modal) for:', email);
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {
         emailRedirectTo: `${window.location.origin}/dashboard`,
       },
     });
+    if (error) console.error('[Auth] Sign in error:', error);
+    else console.log('[Auth] Sign in email sent');
     return { error };
   };
 

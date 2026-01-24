@@ -287,6 +287,21 @@ export default function FormCustomization() {
         formTitle={form?.title}
         formId={formId}
       />
+
+      <ShareModal
+        isOpen={showShareModal}
+        onClose={() => setShowShareModal(false)}
+        shareLink={`${window.location.origin}${form?.beautified_url || `/form/${formId}`}`}
+        formTitle={form?.title || 'Form'}
+      />
+
+      <EmbedModal
+        isOpen={showEmbedModal}
+        onClose={() => setShowEmbedModal(false)}
+        formId={formId || ''}
+        baseUrl={window.location.origin}
+        onCopy={handleEmbedCodeCopy}
+      />
     </div>
   );
 }
