@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useLocation, Link } from 'wouter';
 import { useSupabaseAuth } from '@/contexts/SupabaseAuthContext';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,23 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [magicLinkSent, setMagicLinkSent] = useState(false);
+
+  useEffect(() => {
+    // Capture plan selection from URL and save to localStorage for post-login handling
+    const searchParams = new URLSearchParams(window.location.search);
+    const plan = searchParams.get('plan');
+    const billing = searchParams.get('billing');
+    const claimFormId = searchParams.get('claim_form_id');
+    if (plan) {
+      localStorage.setItem('pendingPlan', plan);
+      if (billing) {
+        localStorage.setItem('pendingBilling', billing);
+      }
+    }
+    if (claimFormId) {
+      localStorage.setItem('pendingClaim', claimFormId);
+    }
+  }, []);
 
   const handleMagicLinkLogin = async (e: React.FormEvent) => {
     e.preventDefault();

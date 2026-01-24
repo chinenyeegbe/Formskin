@@ -206,13 +206,20 @@ app.get('/api/forms/limit', requireAuth, async (c) => {
     const user = c.get('user');
     const userId = user.id;
 
-    const { data: payment } = await supabaseAdmin
-      .from('payments')
-      .select('*')
-      .eq('user_id', userId)
+    // Check user subscription status directly from users table
+    const { data: userData, error: userError } = await supabaseAdmin
+      .from('users')
+      .select('subscription_tier, subscription_status')
+      .eq('id', userId)
       .single();
 
-    const isPremium = payment?.is_premium || false;
+    if (userError) throw userError;
+
+    const tier = userData?.subscription_tier || 'free';
+    const status = userData?.subscription_status || 'active';
+    
+    // Tier 1 (Free) has limit of 3. Tier 2 (Starter) has unlimited.
+    const isPremium = tier === 'starter' && status === 'active';
     const limit = isPremium ? 999999 : 3;
 
     const { count, error } = await supabaseAdmin
@@ -230,6 +237,7 @@ app.get('/api/forms/limit', requireAuth, async (c) => {
       limit,
       isPremium,
       canCreateMore: formCount < limit,
+      tier
     });
   } catch (error: any) {
     console.error('Get form limit error:', error);
@@ -246,16 +254,24 @@ app.post('/api/forms/save', optionalAuth, async (c) => {
     const userId = user?.id;
     const isAnonymous = !userId;
 
+    let isWatermarkRemoved = false;
+
     if (userId) {
-      const { data: payment } = await supabaseAdmin
-        .from('payments')
-        .select('*')
-        .eq('user_id', userId)
+      const { data: userData } = await supabaseAdmin
+        .from('users')
+        .select('subscription_tier, subscription_status')
+        .eq('id', userId)
         .single();
 
-      const isPremium = payment?.is_premium || false;
+      const tier = userData?.subscription_tier || 'free';
+      const status = userData?.subscription_status || 'active';
+      const isPremium = tier === 'starter' && status === 'active';
 
-      if (!isPremium) {
+      // Tier 2 (Starter) allows removing watermark
+      if (isPremium) {
+        isWatermarkRemoved = true; 
+      } else {
+        // Tier 1 (Free) check limit
         const { count } = await supabaseAdmin
           .from('forms')
           .select('*', { count: 'exact', head: true })
@@ -288,6 +304,7 @@ app.post('/api/forms/save', optionalAuth, async (c) => {
       is_anonymous: isAnonymous,
       is_archived: false,
       expires_at: expiresAt,
+      is_watermark_removed: isWatermarkRemoved,
     };
 
     const { data: form, error } = await supabaseAdmin
@@ -406,6 +423,83 @@ app.post('/api/payments/initialize', requireAuth, async (c) => {
   } catch (error: any) {
     console.error('Initialize payment error:', error);
     return c.json({ error: 'Failed to initialize payment' }, 500);
+  }
+});
+
+// Claim an anonymous form
+const claimFormSchema = z.object({
+  formId: z.string().uuid(),
+});
+
+app.post('/api/forms/claim', requireAuth, async (c) => {
+  try {
+    const user = c.get('user');
+    const userId = user.id;
+    const body = await c.req.json();
+    const result = claimFormSchema.safeParse(body);
+
+    if (!result.success) {
+      return c.json({ error: 'Invalid input' }, 400);
+    }
+
+    const { formId } = result.data;
+
+    // Check if form exists and is anonymous
+    const { data: form, error: fetchError } = await supabaseAdmin
+      .from('forms')
+      .select('id, is_anonymous, user_id')
+      .eq('id', formId)
+      .single();
+
+    if (fetchError || !form) {
+      return c.json({ error: 'Form not found' }, 404);
+    }
+
+    if (!form.is_anonymous && form.user_id) {
+      return c.json({ error: 'Form is already owned' }, 403);
+    }
+
+    // Check limit
+    const { count } = await supabaseAdmin
+      .from('forms')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .eq('is_archived', false);
+
+    const { data: userData } = await supabaseAdmin
+      .from('users')
+      .select('subscription_tier, subscription_status')
+      .eq('id', userId)
+      .single();
+
+    const tier = userData?.subscription_tier || 'free';
+    const status = userData?.subscription_status || 'active';
+    const isPremium = tier === 'starter' && status === 'active';
+    const limit = isPremium ? 999999 : 3;
+
+    if (!isPremium && (count || 0) >= limit) {
+      return c.json({ error: 'Form limit reached. Upgrade to claim more forms.' }, 403);
+    }
+
+    // Claim form
+    const { error: updateError } = await supabaseAdmin
+      .from('forms')
+      .update({
+        user_id: userId,
+        is_anonymous: false,
+        is_archived: false,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', formId);
+
+    if (updateError) {
+      throw updateError;
+    }
+
+    return c.json({ success: true });
+  } catch (error: any) {
+    console.error('Claim form error:', error);
+    return c.json({ error: 'Failed to claim form' }, 500);
   }
 });
 

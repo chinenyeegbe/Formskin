@@ -19,6 +19,7 @@ export interface Form {
   is_archived: boolean;
   requires_login: boolean;
   expires_at: string | null;
+  is_watermark_removed: boolean; // Added for subscription tiers
   created_at: string;
   updated_at: string;
   introPage?: any; // camelCase alias for backward compat
@@ -116,6 +117,10 @@ export interface User {
   firstName: string | null;
   lastName: string | null;
   profileImageUrl: string | null;
+  subscriptionTier: 'free' | 'starter' | 'pro'; // Added
+  subscriptionStatus: 'active' | 'past_due' | 'canceled' | 'trialing' | null; // Added
+  paddleCustomerId: string | null; // Added
+  paddleSubscriptionId: string | null; // Added
   createdAt: Date;
   updatedAt: Date;
 }
@@ -126,6 +131,10 @@ export interface UpsertUser {
   firstName?: string | null;
   lastName?: string | null;
   profileImageUrl?: string | null;
+  subscriptionTier?: 'free' | 'starter' | 'pro';
+  subscriptionStatus?: string;
+  paddleCustomerId?: string | null;
+  paddleSubscriptionId?: string | null;
 }
 
 // Guest link types

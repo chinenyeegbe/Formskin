@@ -9,6 +9,8 @@ import { useAuth } from "@/lib/auth-context";
 import { FormPreview } from "@/components/form-preview/FormPreview";
 import { CustomizationSidebar } from "@/components/customization/CustomizationSidebar";
 import { CreatorSignupModal } from "@/components/creator-signup-modal";
+import { ShareModal } from "@/components/share-modal";
+import { EmbedModal } from "@/components/embed-modal";
 import { ArrowLeft, Settings, Clock } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import type { Form, Question } from "@shared/schema";
@@ -21,6 +23,8 @@ export default function FormCustomization() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const [showCreatorSignup, setShowCreatorSignup] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [showEmbedModal, setShowEmbedModal] = useState(false);
   const [signupContext, setSignupContext] = useState<"afterCreation" | "beforeSharing" | "beforeExpiry" | "afterSharing">("beforeSharing");
 
   const [selectedTheme, setSelectedTheme] = useState("indigo");
@@ -77,26 +81,12 @@ export default function FormCustomization() {
     }
   };
 
-  const handleShareLinkCopy = async (link: string): Promise<boolean> => {
-    try {
-      await navigator.clipboard.writeText(link);
-      toast({
-        title: "Link copied",
-        description: "Share link has been copied to your clipboard."
-      });
-      if (formId) {
-        analytics.trackFormShared(formId);
-      }
-      return true;
-    } catch (error) {
-      console.error("Failed to copy link:", error);
-      toast({
-        title: "Copy failed",
-        description: "Could not copy to clipboard. Please copy manually.",
-        variant: "destructive"
-      });
-      return false;
-    }
+  const handleShareClick = () => {
+    setShowShareModal(true);
+  };
+
+  const handleEmbedClick = () => {
+    setShowEmbedModal(true);
   };
 
   const handleEmbedCodeCopy = (code: string) => {
@@ -136,7 +126,7 @@ export default function FormCustomization() {
 
   const handleStartForm = () => {
     const startPath = form?.beautified_url || `/form/${formId}`;
-    navigate(startPath);
+    window.open(startPath, '_blank');
   };
 
   const handleGoBack = () => {
@@ -244,8 +234,8 @@ export default function FormCustomization() {
             form={form}
             selectedTheme={selectedTheme}
             onThemeChange={handleThemeChange}
-            onShareLinkCopy={handleShareLinkCopy}
-            onEmbedCodeCopy={handleEmbedCodeCopy}
+            onShareClick={handleShareClick}
+            onEmbedClick={handleEmbedClick}
             onIntroPageChange={handleIntroPageChange}
             onEndPageChange={handleEndPageChange}
             onFormDetailsChange={handleFormDetailsChange}
@@ -277,8 +267,8 @@ export default function FormCustomization() {
               form={form}
               selectedTheme={selectedTheme}
               onThemeChange={handleThemeChange}
-              onShareLinkCopy={handleShareLinkCopy}
-              onEmbedCodeCopy={handleEmbedCodeCopy}
+              onShareClick={handleShareClick}
+              onEmbedClick={handleEmbedClick}
               onIntroPageChange={handleIntroPageChange}
               onEndPageChange={handleEndPageChange}
               onFormDetailsChange={handleFormDetailsChange}

@@ -1,11 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocation } from 'wouter';
+import { useEffect } from 'react';
 import { useSupabaseAuth } from '@/contexts/SupabaseAuthContext';
+import { openCheckout } from '@/lib/paddle';
+import { apiRequest } from '@/lib/queryClient';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, ExternalLink, Archive, Clock, Link2, Users, MousePointerClick, FileText, Activity } from 'lucide-react';
+import { Plus, ExternalLink, Archive, Clock, Link2, Users, MousePointerClick, FileText, Activity, AlertCircle } from 'lucide-react';
 import { format } from 'date-fns';
 
 interface DashboardSummary {
@@ -46,12 +49,62 @@ export default function Dashboard() {
     enabled: !!user,
   });
 
-  const { data: summaryData, isLoading: summaryLoading } = useQuery<{ success: boolean; data: DashboardSummary }>({
+  const { data: summaryData, isLoading: summaryLoading, error: summaryError, refetch: refetchSummary } = useQuery<{ success: boolean; data: DashboardSummary }>({
     queryKey: ['/api/dashboard/summary'],
     enabled: !!user,
   });
 
   const summary = summaryData?.data;
+
+  useEffect(() => {
+    // Check for pending plan selection after login
+    const pendingPlan = localStorage.getItem('pendingPlan');
+    if (pendingPlan && user) {
+      // Clear the pending plan immediately to prevent repeated triggers
+      localStorage.removeItem('pendingPlan');
+      const pendingBilling = localStorage.getItem('pendingBilling');
+      localStorage.removeItem('pendingBilling');
+      
+      if (pendingPlan === 'starter') {
+        // Trigger Paddle checkout for Starter plan
+        // Monthly ($15): pri_01kfpmbtdstckzp6e6wkqssgp7
+        // Yearly ($120): pri_01kfpmbtgpt1cdr460771nrze2
+        const priceId = pendingBilling === 'yearly' 
+            ? 'pri_01kfpmbtgpt1cdr460771nrze2' 
+            : 'pri_01kfpmbtdstckzp6e6wkqssgp7';
+            
+        openCheckout(priceId, user.email, user.id);
+      } else if (pendingPlan === 'free') {
+        // Already handled by default, just show a welcome message potentially
+        toast({
+          title: 'Welcome to your Free Account',
+          description: 'You can create up to 3 forms.',
+        });
+      }
+    }
+
+    // Check for pending form claim
+    const pendingClaim = localStorage.getItem('pendingClaim');
+    if (pendingClaim && user) {
+      localStorage.removeItem('pendingClaim');
+      
+      apiRequest('POST', '/api/forms/claim', { formId: pendingClaim })
+        .then(() => {
+          toast({
+            title: 'Form Claimed',
+            description: 'You have successfully claimed the form.',
+          });
+          refetchSummary();
+        })
+        .catch((err) => {
+          toast({
+            title: 'Failed to claim form',
+            description: err.message,
+            variant: 'destructive',
+          });
+        });
+    }
+  }, [user, toast, refetchSummary]);
 
   const handleLogout = async () => {
     try {

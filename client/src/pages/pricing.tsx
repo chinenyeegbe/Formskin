@@ -1,9 +1,16 @@
+import { useState } from "react";
 import { Link } from "wouter";
 import { Navbar } from "@/components/navbar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Check, X, Zap, Clock, Shield, HelpCircle } from "lucide-react";
 
 export default function Pricing() {
+    const [isAnnual, setIsAnnual] = useState(false);
+
     return (
         <div className="min-h-screen bg-gray-50 flex flex-col">
             <Navbar />
@@ -11,70 +18,138 @@ export default function Pricing() {
             <main className="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8">
                 <div className="max-w-7xl mx-auto text-center">
                     <h1 className="text-4xl font-bold text-gray-900 mb-4">Simple, Transparent Pricing</h1>
-                    <p className="text-xl text-gray-600 mb-12 max-w-2xl mx-auto">
-                        Everything you need to create beautiful forms, for free.
+                    <p className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
+                        Choose the plan that fits your needs. Start for free, upgrade as you grow.
                     </p>
 
-                    <div className="flex justify-center">
-                        <Card className="w-full max-w-md border-primary shadow-lg relative overflow-hidden">
-                            <div className="absolute top-0 right-0 bg-primary text-white text-xs font-bold px-3 py-1 rounded-bl-lg">
-                                POPULAR
-                            </div>
-                            <CardHeader className="text-center pt-10 pb-2">
-                                <CardTitle className="text-3xl font-bold text-gray-900">Free Forever</CardTitle>
-                                <CardDescription className="text-lg text-gray-600 mt-2">
-                                    For individuals and teams
+                    <div className="flex items-center justify-center mb-12 space-x-4">
+                        <Label htmlFor="billing-mode" className={`cursor-pointer ${!isAnnual ? 'text-gray-900 font-semibold' : 'text-gray-500'}`}>Monthly</Label>
+                        <Switch
+                            id="billing-mode"
+                            checked={isAnnual}
+                            onCheckedChange={setIsAnnual}
+                        />
+                        <Label htmlFor="billing-mode" className={`cursor-pointer ${isAnnual ? 'text-gray-900 font-semibold' : 'text-gray-500'}`}>
+                            Yearly <span className="text-green-500 text-xs ml-1">(Save $60)</span>
+                        </Label>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto mb-20">
+                        {/* Free Account Tier */}
+                        <Card className="w-full border-primary/20 shadow-md relative overflow-hidden">
+                            <CardHeader className="text-center pt-8 pb-4">
+                                <CardTitle className="text-2xl font-bold text-gray-900">Free Account</CardTitle>
+                                <CardDescription className="text-gray-600 mt-2">
+                                    For individuals just starting out
                                 </CardDescription>
                             </CardHeader>
-                            <CardContent className="flex flex-col items-center pb-8">
-                                <div className="text-5xl font-bold text-gray-900 my-6">
-                                    $0<span className="text-xl text-gray-500 font-normal">/mo</span>
+                            <CardContent className="flex flex-col items-center pb-6">
+                                <div className="text-4xl font-bold text-gray-900 my-4">
+                                    $0<span className="text-lg text-gray-500 font-normal">/mo</span>
                                 </div>
+                                <p className="text-sm text-gray-500 mb-6">Free forever, upgrade anytime</p>
 
-                                <ul className="space-y-4 text-left w-full px-6">
-                                    <li className="flex items-center">
-                                        <svg className="w-5 h-5 text-green-500 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                                        </svg>
-                                        <span className="text-gray-700">Unlimited Forms</span>
+                                <ul className="space-y-4 text-left w-full px-4 text-sm">
+                                    <li className="flex items-start">
+                                        <Check className="w-5 h-5 text-green-500 mr-2 flex-shrink-0" />
+                                        <span className="text-gray-700">Forms persist forever</span>
                                     </li>
-                                    <li className="flex items-center">
-                                        <svg className="w-5 h-5 text-green-500 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                                        </svg>
-                                        <span className="text-gray-700">Unlimited Responses</span>
+                                    <li className="flex items-start">
+                                        <Check className="w-5 h-5 text-green-500 mr-2 flex-shrink-0" />
+                                        <span className="text-gray-700">3 Active Forms limit</span>
                                     </li>
-                                    <li className="flex items-center">
-                                        <svg className="w-5 h-5 text-green-500 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                                        </svg>
-                                        <span className="text-gray-700">All Theme Colors</span>
+                                    <li className="flex items-start">
+                                        <Check className="w-5 h-5 text-green-500 mr-2 flex-shrink-0" />
+                                        <span className="text-gray-700">Basic analytics (views, completion)</span>
                                     </li>
-                                    <li className="flex items-center">
-                                        <svg className="w-5 h-5 text-green-500 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                                        </svg>
-                                        <span className="text-gray-700">Google Sheets Integration</span>
-                                    </li>
-                                    <li className="flex items-center">
-                                        <svg className="w-5 h-5 text-green-500 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                                        </svg>
-                                        <span className="text-gray-700">Secure Data Handling</span>
+                                    <li className="flex items-start">
+                                        <Check className="w-5 h-5 text-green-500 mr-2 flex-shrink-0" />
+                                        <span className="text-gray-700">FYLL "Quiet Authority" theme</span>
                                     </li>
                                 </ul>
                             </CardContent>
-                            <CardFooter className="pb-8 px-8">
-                                <Link href="/signup" className="w-full">
-                                    <Button className="w-full text-lg py-6 bg-primary hover:bg-primary-hover shadow-md">
-                                        Get Started Free
+                            <CardFooter className="pb-8 px-6">
+                                <Link href="/signup?plan=free" className="w-full">
+                                    <Button className="w-full bg-primary hover:bg-primary-hover">
+                                        Sign Up Free
                                     </Button>
                                 </Link>
-                                <p className="text-xs text-center text-gray-500 mt-4 w-full">
-                                    No credit card required. Up and running in minutes.
-                                </p>
                             </CardFooter>
                         </Card>
+
+                        {/* Starter Tier */}
+                        <Card className="w-full border-primary shadow-lg transform scale-105 z-10 relative">
+                            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-purple-500"></div>
+                            <CardHeader className="text-center pt-8 pb-4">
+                                <CardTitle className="text-2xl font-bold text-gray-900">Starter</CardTitle>
+                                <CardDescription className="text-gray-600 mt-2">
+                                    Remove friction & look professional
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="flex flex-col items-center pb-6">
+                                <div className="text-4xl font-bold text-gray-900 my-4">
+                                    ${isAnnual ? '10' : '15'}<span className="text-lg text-gray-500 font-normal">/mo</span>
+                                </div>
+                                <p className="text-sm text-gray-500 mb-6">
+                                    {isAnnual ? 'Billed $120 yearly' : 'Billed monthly'}
+                                </p>
+
+                                <ul className="space-y-4 text-left w-full px-4 text-sm">
+                                    <li className="flex items-start">
+                                        <Check className="w-5 h-5 text-green-500 mr-2 flex-shrink-0" />
+                                        <span className="text-gray-700">Everything in Free</span>
+                                    </li>
+                                    <li className="flex items-start">
+                                        <Check className="w-5 h-5 text-green-500 mr-2 flex-shrink-0" />
+                                        <span className="text-gray-700 font-medium">Remove FYLL watermark</span>
+                                    </li>
+                                    <li className="flex items-start">
+                                        <Check className="w-5 h-5 text-green-500 mr-2 flex-shrink-0" />
+                                        <span className="text-gray-700">Unlimited forms & responses</span>
+                                    </li>
+                                    <li className="flex items-start">
+                                        <Check className="w-5 h-5 text-green-500 mr-2 flex-shrink-0" />
+                                        <span className="text-gray-700">Layout control</span>
+                                    </li>
+                                    <li className="flex items-start">
+                                        <Check className="w-5 h-5 text-green-500 mr-2 flex-shrink-0" />
+                                        <span className="text-gray-700">Better analytics (drop-off, time)</span>
+                                    </li>
+                                </ul>
+                            </CardContent>
+                            <CardFooter className="pb-8 px-6">
+                                <Link href={`/signup?plan=starter&billing=${isAnnual ? 'yearly' : 'monthly'}`} className="w-full">
+                                    <Button className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white">
+                                        Get Started
+                                    </Button>
+                                </Link>
+                            </CardFooter>
+                        </Card>
+                    </div>
+
+                    {/* FAQ Section */}
+                    <div className="max-w-3xl mx-auto text-left mb-16">
+                        <h2 className="text-3xl font-bold text-gray-900 mb-8 text-center">Frequently Asked Questions</h2>
+                        <Accordion type="single" collapsible className="w-full">
+                            <AccordionItem value="item-2">
+                                <AccordionTrigger>Can I remove the FYLL watermark?</AccordionTrigger>
+                                <AccordionContent>
+                                    Yes, the Starter plan ($15/month) allows you to remove the FYLL watermark and gives you more control over your form's branding and layout.
+                                </AccordionContent>
+                            </AccordionItem>
+                            <AccordionItem value="item-3">
+                                <AccordionTrigger>What is the "Quiet Authority" theme?</AccordionTrigger>
+                                <AccordionContent>
+                                    "Quiet Authority" is our default, professionally designed theme available on the Free tier. It provides a clean, polished look that enhances your form's credibility without needing complex customization.
+                                </AccordionContent>
+                            </AccordionItem>
+                            <AccordionItem value="item-4">
+                                <AccordionTrigger>Do you offer a Pro or Team plan?</AccordionTrigger>
+                                <AccordionContent>
+                                    Yes, we have Pro and Team plans in development that will include advanced features like Moldlane integration, custom fonts, and team collaboration. Join our waitlist to be notified when they launch.
+                                </AccordionContent>
+                            </AccordionItem>
+                        </Accordion>
                     </div>
                 </div>
             </main>

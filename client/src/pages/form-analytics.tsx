@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useParams, useLocation } from "wouter";
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, RefreshCw, TrendingDown, Users } from 'lucide-react';
+import { ArrowLeft, RefreshCw, TrendingDown, Users, Clock, Lock } from 'lucide-react';
 import type { Form, Question, AnalyticsEvent } from '@shared/schema';
 
 export default function FormAnalytics() {
@@ -17,6 +17,10 @@ export default function FormAnalytics() {
     const { data: analyticsEvents, isLoading: isAnalyticsLoading, error: analyticsError } = useQuery<{ success: boolean; data: AnalyticsEvent[] }>({
         queryKey: [`/api/forms/${formId}/analytics`],
         enabled: !!formId,
+    });
+
+    const { data: limitData } = useQuery<{ tier: string; isPremium: boolean }>({
+        queryKey: ['/api/forms/limit'],
     });
 
     if (isFormLoading || isAnalyticsLoading) {
@@ -37,23 +41,31 @@ export default function FormAnalytics() {
 
     const { form, questions } = formData.data;
     const events = analyticsEvents?.data || [];
+    const isFreeTier = limitData?.tier === 'free' || !limitData?.isPremium;
 
     // Process Analytics Data
-    // Group by Session ID to find max step reached
-    const sessions: Record<string, { maxStep: number; reachedSubmit: boolean }> = {};
+    // Group by Session ID
+    const sessions: Record<string, { maxStep: number; reachedSubmit: boolean; startTime: number; endTime: number }> = {};
 
     events.forEach(e => {
+        const timestamp = new Date(e.timestamp || 0).getTime();
+        
         if (!sessions[e.sessionId]) {
-            sessions[e.sessionId] = { maxStep: -1, reachedSubmit: false };
+            sessions[e.sessionId] = { 
+                maxStep: -1, 
+                reachedSubmit: false, 
+                startTime: timestamp, 
+                endTime: timestamp 
+            };
+        } else {
+            sessions[e.sessionId].startTime = Math.min(sessions[e.sessionId].startTime, timestamp);
+            sessions[e.sessionId].endTime = Math.max(sessions[e.sessionId].endTime, timestamp);
         }
 
         if (e.eventType === 'view_question' && e.stepIndex !== undefined) {
             sessions[e.sessionId].maxStep = Math.max(sessions[e.sessionId].maxStep, e.stepIndex);
         }
 
-        // Check for explicit submit event (we track 'submit' in analytics.ts? No, we mostly track view_question)
-        // Actually we track 'form_submitted' in the generic track call usually.
-        // But our new code sends 'event' string.
         if (e.eventType === 'submit') {
             sessions[e.sessionId].reachedSubmit = true;
         }
@@ -62,6 +74,21 @@ export default function FormAnalytics() {
     const totalSessions = Object.keys(sessions).length;
     const totalSubmissions = Object.values(sessions).filter(s => s.reachedSubmit).length;
     const completionRate = totalSessions > 0 ? ((totalSubmissions / totalSessions) * 100).toFixed(1) : "0";
+
+    // Calculate Average Time to Complete
+    const completedSessions = Object.values(sessions).filter(s => s.reachedSubmit);
+    let avgTimeSeconds = 0;
+    if (completedSessions.length > 0) {
+        const totalTime = completedSessions.reduce((acc, s) => acc + (s.endTime - s.startTime), 0);
+        avgTimeSeconds = Math.round((totalTime / completedSessions.length) / 1000);
+    }
+
+    const formatTime = (seconds: number) => {
+        if (seconds < 60) return `${seconds}s`;
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return `${mins}m ${secs}s`;
+    };
 
     // Calculate Drop-off by Step
     const stepCounts = new Array(questions.length).fill(0);
@@ -90,7 +117,7 @@ export default function FormAnalytics() {
                     </Button>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
                     <Card className="p-6">
                         <div className="flex items-center gap-4">
                             <div className="p-3 bg-blue-100 text-blue-600 rounded-full">
@@ -126,9 +153,35 @@ export default function FormAnalytics() {
                             </div>
                         </div>
                     </Card>
+
+                    <Card className="p-6 relative overflow-hidden">
+                        {isFreeTier && (
+                            <div className="absolute inset-0 bg-white/80 backdrop-blur-sm flex items-center justify-center z-10">
+                                <Lock className="w-6 h-6 text-gray-400" />
+                            </div>
+                        )}
+                        <div className="flex items-center gap-4">
+                            <div className="p-3 bg-orange-100 text-orange-600 rounded-full">
+                                <Clock className="w-6 h-6" />
+                            </div>
+                            <div>
+                                <p className="text-sm text-gray-500">Avg. Time</p>
+                                <h3 className="text-2xl font-bold">{formatTime(avgTimeSeconds)}</h3>
+                            </div>
+                        </div>
+                    </Card>
                 </div>
 
-                <Card className="p-8">
+                <Card className="p-8 relative overflow-hidden">
+                    {isFreeTier && (
+                        <div className="absolute inset-0 bg-white/60 backdrop-blur-sm flex flex-col items-center justify-center z-10">
+                            <Lock className="w-12 h-12 text-gray-400 mb-4" />
+                            <h3 className="text-xl font-semibold mb-2">Advanced Analytics Locked</h3>
+                            <p className="text-gray-600 mb-6">Upgrade to Starter to see detailed funnel analysis and drop-off rates.</p>
+                            <Button onClick={() => navigate('/pricing')}>Upgrade Plan</Button>
+                        </div>
+                    )}
+                    
                     <h2 className="text-xl font-semibold mb-6">Funnel Analysis</h2>
 
                     <div className="space-y-6">

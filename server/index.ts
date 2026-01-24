@@ -5,6 +5,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { type HonoVariables } from "./auth.js";
 import honoRoutes from "./hono-routes.js";
 import supabaseRoutes from "./supabaseRoutes.js";
+import { startCronJobs } from "./cronJobs.js";
 
 function log(message: string, source = "hono") {
   const formattedTime = new Date().toLocaleTimeString("en-US", {
@@ -94,6 +95,9 @@ if (typeof process !== "undefined" && process.versions?.node) {
     } else {
       serveStatic(app);
     }
+
+    // Start cron jobs
+    startCronJobs();
 
     const { serve } = await import("@hono/node-server");
     const port = parseInt(process.env.PORT || "5001", 10);

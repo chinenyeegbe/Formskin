@@ -27,6 +27,7 @@ function Router() {
       <div className="flex-grow">
         <Switch>
           <Route path="/" component={Home} />
+          <Route path="/signup" component={Login} />
           <Route path="/login" component={Login} />
           <Route path="/auth/login" component={Login} />
           <Route path="/dashboard" component={Dashboard} />

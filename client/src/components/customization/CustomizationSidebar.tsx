@@ -9,18 +9,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
-import { ChevronDown, Palette, Share2, Code, Eye, Settings, Lock, Sparkles, ChevronRight, FileText } from 'lucide-react'
+import { ChevronDown, Palette, Share2, Code, Eye, Settings, Lock, Sparkles, ChevronRight, FileText, ExternalLink } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { AuthModal } from '@/components/auth/AuthModal'
-import { EmbedCustomizer } from '@/components/embed/EmbedCustomizer'
 import type { Form } from '@shared/schema'
 
 interface CustomizationSidebarProps {
   form: Form
   selectedTheme: string
   onThemeChange: (theme: string) => void
-  onShareLinkCopy: (link: string) => Promise<boolean>
-  onEmbedCodeCopy: (code: string) => void
+  onShareClick: () => void
+  onEmbedClick: () => void
   onIntroPageChange: (enabled: boolean, data?: any) => void
   onEndPageChange: (enabled: boolean, data?: any) => void
   onFormDetailsChange: (data: { title?: string; description?: string }) => void
@@ -43,8 +42,8 @@ export function CustomizationSidebar({
   form,
   selectedTheme,
   onThemeChange,
-  onShareLinkCopy,
-  onEmbedCodeCopy,
+  onShareClick,
+  onEmbedClick,
   onIntroPageChange,
   onEndPageChange,
   onFormDetailsChange,
@@ -53,7 +52,6 @@ export function CustomizationSidebar({
 }: CustomizationSidebarProps) {
   const { user } = useAuth()
   const [showAuthModal, setShowAuthModal] = useState(false)
-  const [showEmbedOptions, setShowEmbedOptions] = useState(false)
   const [introPageOpen, setIntroPageOpen] = useState(false)
   const [endPageOpen, setEndPageOpen] = useState(false)
   
@@ -73,9 +71,6 @@ export function CustomizationSidebar({
   // Form details state
   const [formTitle, setFormTitle] = useState(form.title || '')
   const [formDescription, setFormDescription] = useState(form.description || '')
-
-  const sharePath = form.beautified_url || `/form/${form.id}`
-  const shareLink = `${window.location.origin}${sharePath}`
 
   const handleIntroPageSave = () => {
     onIntroPageChange(introEnabled, {
@@ -294,63 +289,27 @@ export function CustomizationSidebar({
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-base">
                 <Share2 className="w-4 h-4" />
-                Share Form
+                Share & Embed
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-          {/* Direct Link */}
-          <div className="space-y-2">
-            <Label className="text-xs font-medium">Share Link</Label>
-            <div className="flex gap-2">
-              <Input
-                value={shareLink}
-                readOnly
-                className="text-xs"
-                data-testid="input-share-link"
-              />
-              <Button
-                size="sm"
+            <CardContent className="space-y-3">
+              <Button 
+                onClick={onShareClick}
+                className="w-full"
                 variant="outline"
-                onClick={async () => {
-                  const success = await onShareLinkCopy(shareLink)
-                  if (success && !user && onShowSignupPrompt) {
-                    setTimeout(() => onShowSignupPrompt(), 500)
-                  }
-                }}
-                data-testid="button-copy-link"
               >
-                Copy
+                <Share2 className="w-4 h-4 mr-2" />
+                Share Form
               </Button>
-            </div>
-          </div>
-
-        </CardContent>
-      </Card>
-
-          {/* Embed Code Section */}
-          <Card>
-            <Collapsible open={showEmbedOptions} onOpenChange={setShowEmbedOptions}>
-              <CollapsibleTrigger className="w-full">
-                <CardHeader className="pb-3">
-                  <CardTitle className="flex items-center justify-between text-base">
-                    <div className="flex items-center gap-2">
-                      <Code className="w-4 h-4" />
-                      Embed Code
-                    </div>
-                    <ChevronDown className={`w-4 h-4 transition-transform ${showEmbedOptions ? 'rotate-180' : ''}`} />
-                  </CardTitle>
-                </CardHeader>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <CardContent className="pt-0">
-                  <EmbedCustomizer
-                    formId={form.id}
-                    baseUrl={window.location.origin}
-                    onCopy={onEmbedCodeCopy}
-                  />
-                </CardContent>
-              </CollapsibleContent>
-            </Collapsible>
+              <Button 
+                onClick={onEmbedClick}
+                className="w-full"
+                variant="outline"
+              >
+                <Code className="w-4 h-4 mr-2" />
+                Embed Form
+              </Button>
+            </CardContent>
           </Card>
 
           {/* Welcome Page and Thank You Page sections hidden for now */}
@@ -367,10 +326,10 @@ export function CustomizationSidebar({
               onStartForm()
             }} 
             className="w-full"
-            data-testid="button-share-form"
+            data-testid="button-preview-form"
           >
-            <Eye className="w-4 h-4 mr-2" />
-            Share Form
+            <ExternalLink className="w-4 h-4 mr-2" />
+            Open Preview
           </Button>
         </div>
       </div>
