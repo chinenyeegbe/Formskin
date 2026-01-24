@@ -8,9 +8,10 @@ interface CreatorSignupModalProps {
   onClose: () => void;
   context: "afterCreation" | "beforeSharing" | "beforeExpiry" | "afterSharing";
   formTitle?: string;
+  formId?: string;
 }
 
-export function CreatorSignupModal({ isOpen, onClose, context, formTitle }: CreatorSignupModalProps) {
+export function CreatorSignupModal({ isOpen, onClose, context, formTitle, formId }: CreatorSignupModalProps) {
   const [, navigate] = useLocation();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -18,12 +19,20 @@ export function CreatorSignupModal({ isOpen, onClose, context, formTitle }: Crea
 
   const handleSignup = () => {
     setIsLoading(true);
-    navigate("/auth/signup");
+    const params = new URLSearchParams();
+    if (formId) {
+      params.append('claim_form_id', formId);
+    }
+    navigate(`/auth/signup?${params.toString()}`);
   };
 
   const handleLogin = () => {
     setIsLoading(true);
-    navigate("/auth/login");
+    const params = new URLSearchParams();
+    if (formId) {
+      params.append('claim_form_id', formId);
+    }
+    navigate(`/auth/login?${params.toString()}`);
   };
 
   const getTitleAndMessage = () => {

@@ -7,9 +7,34 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Check, X, Zap, Clock, Shield, HelpCircle } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 
 export default function Pricing() {
     const [isAnnual, setIsAnnual] = useState(false);
+    const { toast } = useToast();
+    const [waitlistEmail, setWaitlistEmail] = useState("");
+    const [waitlistPlan, setWaitlistPlan] = useState("");
+    const [isWaitlistOpen, setIsWaitlistOpen] = useState(false);
+
+    const handleJoinWaitlist = async () => {
+        if (!waitlistEmail) return;
+        try {
+            await apiRequest('POST', '/api/waitlist', { email: waitlistEmail, plan: waitlistPlan });
+            toast({ title: "Success", description: "You've been added to the waitlist!" });
+            setIsWaitlistOpen(false);
+            setWaitlistEmail("");
+        } catch (error) {
+            toast({ title: "Error", description: "Failed to join waitlist", variant: "destructive" });
+        }
+    };
+
+    const openWaitlist = (plan: string) => {
+        setWaitlistPlan(plan);
+        setIsWaitlistOpen(true);
+    };
 
     return (
         <div className="min-h-screen bg-gray-50 flex flex-col">
@@ -34,11 +59,11 @@ export default function Pricing() {
                         </Label>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto mb-20">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-7xl mx-auto mb-20">
                         {/* Free Account Tier */}
                         <Card className="w-full border-primary/20 shadow-md relative overflow-hidden">
                             <CardHeader className="text-center pt-8 pb-4">
-                                <CardTitle className="text-2xl font-bold text-gray-900">Free Account</CardTitle>
+                                <CardTitle className="text-2xl font-bold text-gray-900">Free</CardTitle>
                                 <CardDescription className="text-gray-600 mt-2">
                                     For individuals just starting out
                                 </CardDescription>
@@ -60,15 +85,15 @@ export default function Pricing() {
                                     </li>
                                     <li className="flex items-start">
                                         <Check className="w-5 h-5 text-green-500 mr-2 flex-shrink-0" />
-                                        <span className="text-gray-700">Basic analytics (views, completion)</span>
+                                        <span className="text-gray-700">Basic analytics</span>
                                     </li>
                                     <li className="flex items-start">
                                         <Check className="w-5 h-5 text-green-500 mr-2 flex-shrink-0" />
-                                        <span className="text-gray-700">FYLL "Quiet Authority" theme</span>
+                                        <span className="text-gray-700">"Quiet Authority" theme</span>
                                     </li>
                                 </ul>
                             </CardContent>
-                            <CardFooter className="pb-8 px-6">
+                            <CardFooter className="pb-8 px-6 mt-auto">
                                 <Link href="/signup?plan=free" className="w-full">
                                     <Button className="w-full bg-primary hover:bg-primary-hover">
                                         Sign Up Free
@@ -109,15 +134,11 @@ export default function Pricing() {
                                     </li>
                                     <li className="flex items-start">
                                         <Check className="w-5 h-5 text-green-500 mr-2 flex-shrink-0" />
-                                        <span className="text-gray-700">Layout control</span>
-                                    </li>
-                                    <li className="flex items-start">
-                                        <Check className="w-5 h-5 text-green-500 mr-2 flex-shrink-0" />
-                                        <span className="text-gray-700">Better analytics (drop-off, time)</span>
+                                        <span className="text-gray-700">Advanced analytics</span>
                                     </li>
                                 </ul>
                             </CardContent>
-                            <CardFooter className="pb-8 px-6">
+                            <CardFooter className="pb-8 px-6 mt-auto">
                                 <Link href={`/signup?plan=starter&billing=${isAnnual ? 'yearly' : 'monthly'}`} className="w-full">
                                     <Button className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white">
                                         Get Started
@@ -125,7 +146,102 @@ export default function Pricing() {
                                 </Link>
                             </CardFooter>
                         </Card>
+
+                        {/* Pro Tier (Waitlist) */}
+                        <Card className="w-full border-gray-200 shadow-sm relative opacity-90">
+                            <CardHeader className="text-center pt-8 pb-4">
+                                <CardTitle className="text-2xl font-bold text-gray-900">Pro</CardTitle>
+                                <CardDescription className="text-gray-600 mt-2">
+                                    For power users
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="flex flex-col items-center pb-6">
+                                <div className="text-4xl font-bold text-gray-900 my-4">
+                                    $29<span className="text-lg text-gray-500 font-normal">/mo</span>
+                                </div>
+                                <p className="text-sm text-gray-500 mb-6">Coming Soon</p>
+
+                                <ul className="space-y-4 text-left w-full px-4 text-sm text-gray-600">
+                                    <li className="flex items-start">
+                                        <Check className="w-5 h-5 text-gray-400 mr-2 flex-shrink-0" />
+                                        <span>Custom Fonts</span>
+                                    </li>
+                                    <li className="flex items-start">
+                                        <Check className="w-5 h-5 text-gray-400 mr-2 flex-shrink-0" />
+                                        <span>Moldlane Integration</span>
+                                    </li>
+                                    <li className="flex items-start">
+                                        <Check className="w-5 h-5 text-gray-400 mr-2 flex-shrink-0" />
+                                        <span>Priority Support</span>
+                                    </li>
+                                </ul>
+                            </CardContent>
+                            <CardFooter className="pb-8 px-6 mt-auto">
+                                <Button onClick={() => openWaitlist("pro")} variant="outline" className="w-full">
+                                    Join Waitlist
+                                </Button>
+                            </CardFooter>
+                        </Card>
+
+                        {/* Teams Tier (Waitlist) */}
+                        <Card className="w-full border-gray-200 shadow-sm relative opacity-90">
+                            <CardHeader className="text-center pt-8 pb-4">
+                                <CardTitle className="text-2xl font-bold text-gray-900">Teams</CardTitle>
+                                <CardDescription className="text-gray-600 mt-2">
+                                    For collaboration
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="flex flex-col items-center pb-6">
+                                <div className="text-4xl font-bold text-gray-900 my-4">
+                                    $49<span className="text-lg text-gray-500 font-normal">/mo</span>
+                                </div>
+                                <p className="text-sm text-gray-500 mb-6">Coming Soon</p>
+
+                                <ul className="space-y-4 text-left w-full px-4 text-sm text-gray-600">
+                                    <li className="flex items-start">
+                                        <Check className="w-5 h-5 text-gray-400 mr-2 flex-shrink-0" />
+                                        <span>5 Team Members</span>
+                                    </li>
+                                    <li className="flex items-start">
+                                        <Check className="w-5 h-5 text-gray-400 mr-2 flex-shrink-0" />
+                                        <span>Shared Workspaces</span>
+                                    </li>
+                                    <li className="flex items-start">
+                                        <Check className="w-5 h-5 text-gray-400 mr-2 flex-shrink-0" />
+                                        <span>Admin Controls</span>
+                                    </li>
+                                </ul>
+                            </CardContent>
+                            <CardFooter className="pb-8 px-6 mt-auto">
+                                <Button onClick={() => openWaitlist("teams")} variant="outline" className="w-full">
+                                    Join Waitlist
+                                </Button>
+                            </CardFooter>
+                        </Card>
                     </div>
+
+                    <Dialog open={isWaitlistOpen} onOpenChange={setIsWaitlistOpen}>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>Join the {waitlistPlan === 'pro' ? 'Pro' : 'Teams'} Waitlist</DialogTitle>
+                                <DialogDescription>
+                                    Enter your email to be notified when this plan becomes available.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <div className="py-4">
+                                <Input
+                                    placeholder="name@example.com"
+                                    type="email"
+                                    value={waitlistEmail}
+                                    onChange={(e) => setWaitlistEmail(e.target.value)}
+                                />
+                            </div>
+                            <DialogFooter>
+                                <Button variant="outline" onClick={() => setIsWaitlistOpen(false)}>Cancel</Button>
+                                <Button onClick={handleJoinWaitlist}>Join Waitlist</Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
 
                     {/* FAQ Section */}
                     <div className="max-w-3xl mx-auto text-left mb-16">

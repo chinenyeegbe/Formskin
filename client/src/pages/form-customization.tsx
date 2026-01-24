@@ -284,7 +284,8 @@ export default function FormCustomization() {
         isOpen={showCreatorSignup}
         onClose={() => setShowCreatorSignup(false)}
         context={signupContext}
-        formTitle={form.title}
+        formTitle={form?.title}
+        formId={formId}
       />
     </div>
   );

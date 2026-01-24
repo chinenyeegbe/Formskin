@@ -153,6 +153,18 @@ export interface InsertGuestLink {
 }
 
 // Zod schemas for validation
+export interface WaitlistSignup {
+  id: string;
+  email: string;
+  plan: string;
+  created_at: string;
+}
+
+export const waitlistRequestSchema = z.object({
+  email: z.string().email("Please enter a valid email address"),
+  plan: z.string().min(1, "Plan is required"),
+});
+
 export const parseFormRequestSchema = z.object({
   url: z.string()
     .min(1, "URL is required")

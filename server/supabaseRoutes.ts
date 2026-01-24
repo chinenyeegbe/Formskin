@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { supabaseAdmin } from "./supabase";
 import { requireAuth, optionalAuth, type HonoVariables } from "./auth";
 import { z } from "zod";
+import { waitlistRequestSchema } from "../shared/schema";
 
 const app = new Hono<{ Variables: HonoVariables }>();
 
@@ -423,6 +424,39 @@ app.post('/api/payments/initialize', requireAuth, async (c) => {
   } catch (error: any) {
     console.error('Initialize payment error:', error);
     return c.json({ error: 'Failed to initialize payment' }, 500);
+  }
+});
+
+// Join Waitlist
+app.post('/api/waitlist', async (c) => {
+  try {
+    const body = await c.req.json();
+    const result = waitlistRequestSchema.safeParse(body);
+    
+    if (!result.success) {
+      return c.json({ error: 'Invalid input' }, 400);
+    }
+    
+    const { email, plan } = result.data;
+    
+    const { error } = await supabaseAdmin
+      .from('waitlist_signups')
+      .insert({ email, plan });
+      
+    if (error) {
+      // If table doesn't exist or other error, log it
+      console.error('Waitlist DB error:', error);
+      // Fallback to success for user experience if it's just a duplicate
+      if (error.code === '23505') {
+         return c.json({ success: true, message: 'Already on waitlist' });
+      }
+      return c.json({ error: 'Failed to join waitlist' }, 500);
+    }
+    
+    return c.json({ success: true });
+  } catch (error: any) {
+    console.error('Waitlist error:', error);
+    return c.json({ error: 'Failed to join waitlist' }, 500);
   }
 });
 

@@ -75,7 +75,12 @@ export function scheduleExpiryWarnings() {
       
       if (expiringForms && expiringForms.length > 0) {
         console.log(`[Cron] Found ${expiringForms.length} forms expiring soon`);
-        // TODO: Send expiry warning emails
+        
+        for (const form of expiringForms) {
+            // Log warning for now as we may not have emails for anonymous forms
+            const expiryTime = new Date(new Date(form.created_at).getTime() + 24 * 60 * 60 * 1000).toISOString();
+            console.log(`[Cron] Form ${form.id} ("${form.title}") expires at ${expiryTime}. No email on file for anonymous user.`);
+        }
       }
     } catch (error) {
       console.error('[Cron] Expiry warning task failed:', error);
@@ -90,9 +95,11 @@ export function scheduleFormDiscovery() {
   cron.schedule('0 2 * * *', async () => {
     try {
       console.log('[Cron] Running form discovery task...');
-      // TODO: Implement form scraper
-      // This would search for public Google Forms and add them to discover_forms table
-      console.log('[Cron] Form discovery task not yet implemented');
+      // Placeholder for future implementation:
+      // This task is intended to search for public Google Forms to populate the 'discover_forms' table.
+      // Implementation requires a specific discovery strategy (e.g., specific search queries, API integrations)
+      // which is currently not defined.
+      console.log('[Cron] Form discovery task pending implementation of discovery strategy');
     } catch (error) {
       console.error('[Cron] Form discovery task failed:', error);
     }

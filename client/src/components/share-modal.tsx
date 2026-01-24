@@ -97,14 +97,12 @@ export function ShareModal({ isOpen, onClose, shareLink, formTitle }: ShareModal
           </div>
         </div>
         
-        <DialogFooter className="sm:justify-start">
-           <Button type="button" variant="secondary" onClick={onClose}>
-            Close
-          </Button>
-          <Button type="button" variant="default" onClick={() => window.open(shareLink, '_blank')}>
+        <DialogFooter className="sm:justify-between">
+          <Button variant="ghost" onClick={() => window.open(shareLink, '_blank')}>
             <ExternalLink className="h-4 w-4 mr-2" />
-            Open Preview
+            Preview
           </Button>
+          <Button onClick={onClose}>Done</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
