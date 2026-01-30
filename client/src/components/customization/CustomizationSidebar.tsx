@@ -284,48 +284,42 @@ export function CustomizationSidebar({
             </CardContent>
           </Card>
 
-          {/* Share Options */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Share2 className="w-4 h-4" />
-                Share
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <Button 
-                onClick={onShareClick}
-                className="w-full bg-primary hover:bg-primary/90 text-white shadow-sm"
-                size="lg"
-              >
-                <Share2 className="w-4 h-4 mr-2" />
-                Share Form
-              </Button>
-              
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                <Button 
-                  onClick={onEmbedClick}
-                  variant="ghost"
-                  size="sm"
-                  className="text-xs text-gray-600 hover:text-gray-900"
-                >
-                  <Code className="w-3 h-3 mr-2" />
-                  Embed
-                </Button>
-                <Button 
-                  onClick={onStartForm}
-                  variant="ghost"
-                  size="sm"
-                  className="text-xs text-gray-600 hover:text-gray-900"
-                >
-                  <ExternalLink className="w-3 h-3 mr-2" />
-                  Preview
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-
           <Separator />
+        </div>
+      </div>
+
+      {/* Sticky Share Footer */}
+      <div className="p-4 border-t border-gray-200 bg-white z-10">
+        <div className="space-y-3">
+          <Button 
+            onClick={onShareClick}
+            className="w-full bg-primary hover:bg-primary/90 text-white shadow-sm"
+            size="lg"
+          >
+            <Share2 className="w-4 h-4 mr-2" />
+            Share Form
+          </Button>
+          
+          <div className="grid grid-cols-2 gap-2">
+            <Button 
+              onClick={onEmbedClick}
+              variant="ghost"
+              size="sm"
+              className="text-xs text-gray-600 hover:text-gray-900"
+            >
+              <Code className="w-3 h-3 mr-2" />
+              Embed
+            </Button>
+            <Button 
+              onClick={onStartForm}
+              variant="ghost"
+              size="sm"
+              className="text-xs text-gray-600 hover:text-gray-900"
+            >
+              <ExternalLink className="w-3 h-3 mr-2" />
+              Preview
+            </Button>
+          </div>
         </div>
       </div>
 

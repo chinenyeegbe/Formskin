@@ -13,6 +13,46 @@ import { type HonoVariables } from './auth.js';
 
 const app = new Hono<{ Variables: HonoVariables }>();
 
+const buildFetchFailure = (status: number, statusText: string, bodyText: string | undefined) => {
+    const normalizedBody = bodyText?.toLowerCase() || '';
+    if (normalizedBody.includes('error code: 1016') || normalizedBody.includes('error 1016')) {
+        return { status: 502, body: { success: false, error: 'Upstream service error (Cloudflare 1016). Use a direct Google Forms URL and try again.', code: 'UPSTREAM_DNS_ERROR' } };
+    }
+    if (normalizedBody.includes('accounts.google.com') || normalizedBody.includes('servicelogin')) {
+        return { status: 403, body: { success: false, error: 'Google requires sign-in to access this form. Make the form public and try again.', code: 'LOGIN_REQUIRED' } };
+    }
+    if (status === 403) {
+        return { status: 403, body: { success: false, error: 'Google Form is not publicly accessible. Turn off sign-in requirements and try again.', code: 'FORM_ACCESS_DENIED' } };
+    }
+    if (status === 404) {
+        return { status: 404, body: { success: false, error: 'Google Form not found. Check the link and try again.', code: 'FORM_NOT_FOUND' } };
+    }
+    if (status === 429) {
+        return { status: 429, body: { success: false, error: 'Google rate-limited this request. Please retry shortly.', code: 'RATE_LIMITED' } };
+    }
+    return { status: 502, body: { success: false, error: `Failed to fetch form: ${status} ${statusText}`.trim(), code: 'FETCH_FAILED' } };
+};
+
+const buildParseFailure = (error: unknown) => {
+    if (error instanceof z.ZodError) {
+        return { status: 400, body: { success: false, error: 'Invalid request format', details: error.errors } };
+    }
+    if (error instanceof FormSchemaMismatchError) {
+        return { status: 422, body: { success: false, error: 'Google Form schema mismatch', code: 'SCHEMA_MISMATCH' } };
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    if (message.includes('Invalid URL format') || message.includes('Could not extract form ID')) {
+        return { status: 400, body: { success: false, error: 'Invalid Google Form URL. Use a public Google Forms link.', code: 'INVALID_URL' } };
+    }
+    if (message.includes('FB_PUBLIC_LOAD_DATA')) {
+        return { status: 422, body: { success: false, error: 'Google Form schema mismatch', code: 'SCHEMA_MISMATCH' } };
+    }
+    if (message.includes('error code: 1016') || message.includes('Error 1016')) {
+        return { status: 502, body: { success: false, error: 'Upstream service error (Cloudflare 1016). Use a direct Google Forms URL and try again.', code: 'UPSTREAM_DNS_ERROR' } };
+    }
+    return { status: 500, body: { success: false, error: message || 'Failed to parse form' } };
+};
+
 /**
  * Debug endpoint to check Supabase connection
  */
@@ -48,8 +88,13 @@ app.post('/api/parse', async (c) => {
     try {
         const body = await c.req.json();
         const parseRequest = parseFormRequestSchema.parse(body);
-        const { url } = parseRequest;
+        let { url } = parseRequest;
         const clearCache = (body as any).clearCache;
+
+        // Ensure URL has protocol
+        if (!url.startsWith('http://') && !url.startsWith('https://')) {
+            url = `https://${url}`;
+        }
 
         log(`Parsing form URL: ${url}`, 'hono-routes');
 
@@ -65,7 +110,7 @@ app.post('/api/parse', async (c) => {
             log('Returning cached form data', 'hono-routes');
             const formId = extractFormId(url);
             if (formId) {
-                const existingForm = await storage.getForm(formId);
+                const existingForm = await storage.getFormByGoogleId(formId);
                 if (!existingForm) {
                     await storage.createForm({
                         title: cachedForm.title,
@@ -77,7 +122,7 @@ app.post('/api/parse', async (c) => {
                         requiresLogin: cachedForm.requiresLogin || false,
                         introPage: null,
                         originalUrl: url
-                    }, formId);
+                    });
                 }
             }
             return c.json({ success: true, data: cachedForm });
@@ -95,12 +140,24 @@ app.post('/api/parse', async (c) => {
         });
 
         if (!response.ok) {
+            const responseText = await response.text();
             console.error(`Fetch failed for ${url}: ${response.status} ${response.statusText}`);
-            throw new Error(`Failed to fetch form: ${response.status}`);
+            const failure = buildFetchFailure(response.status, response.statusText, responseText);
+            return c.json(failure.body, failure.status as any);
         }
 
         const html = await response.text();
-        const formId = extractFormId(url);
+        const resolvedUrl = response.url || url;
+        let formId: string;
+        try {
+            formId = extractFormId(resolvedUrl);
+        } catch {
+            try {
+                formId = extractFormId(url);
+            } catch {
+                return c.json({ success: false, error: 'Invalid Google Form URL. Use a public Google Forms link.', code: 'INVALID_URL' }, 400);
+            }
+        }
         const parser = new GoogleFormParser(html, formId);
         const parsedForm = parser.parse();
 
@@ -121,16 +178,19 @@ app.post('/api/parse', async (c) => {
             formCache.set(formId, formWithIds);
         }
 
-        const savedForm = await storage.createForm({
-            title: formWithIds.title,
-            description: formWithIds.description || undefined,
-            actionUrl: formWithIds.actionUrl,
-            totalQuestions: formWithIds.questions.length,
-            theme: "indigo",
-            sections: formWithIds.sections || null,
-            requiresLogin: false,
-            originalUrl: url
-        }, formId);
+        let savedForm = await storage.getFormByGoogleId(formId);
+        if (!savedForm) {
+            savedForm = await storage.createForm({
+                title: formWithIds.title,
+                description: formWithIds.description || undefined,
+                actionUrl: formWithIds.actionUrl,
+                totalQuestions: formWithIds.questions.length,
+                theme: "indigo",
+                sections: formWithIds.sections || null,
+                requiresLogin: false,
+                originalUrl: url
+            });
+        }
 
         if (clearCache) {
             try {
@@ -160,11 +220,8 @@ app.post('/api/parse', async (c) => {
         return c.json({ success: true, data: formWithIds });
     } catch (error) {
         console.error('Error parsing form:', error);
-        if (error instanceof z.ZodError) {
-            return c.json({ success: false, error: 'Invalid request format', details: error.errors }, 400);
-        }
-        const message = error instanceof Error ? error.message : 'Failed to parse form';
-        return c.json({ success: false, error: message }, 500);
+        const failure = buildParseFailure(error);
+        return c.json(failure.body, failure.status as any);
     }
 });
 
@@ -189,6 +246,85 @@ app.post('/api/submit', async (c) => {
             try {
                 return (s || '').toLowerCase().replace(/\s+/g, ' ').trim().replace(/["'`’“”\(\)\[\]\{\}:;,.!?]/g, '').replace(/\s+/g, ' ');
             } catch { return s; }
+        };
+
+        const expandGridAnswers = (
+            inputAnswers: Record<string, string | string[]>,
+            questionsForExpansion: Array<{ fieldName?: string; type?: string; options?: Array<{ value: string; text: string; entryId?: string }> }>
+        ): Record<string, string | string[]> => {
+            const expanded: Record<string, string | string[]> = { ...inputAnswers };
+            for (const q of questionsForExpansion) {
+                if (!q?.fieldName || !q?.type) continue;
+                if (q.type !== 'multiple_choice_grid' && q.type !== 'checkbox_grid') continue;
+                if (!q.options || q.options.length === 0) continue;
+                const raw = expanded[q.fieldName];
+                if (!raw) continue;
+                const selections = Array.isArray(raw) ? raw : [raw];
+                const rowSelections = new Map<string, string[]>();
+                for (const sel of selections) {
+                    if (typeof sel !== 'string') continue;
+                    const [rowVal, colVal] = sel.split(':::');
+                    if (!rowVal || !colVal) continue;
+                    const normalizedRow = normalizeLabelKey(rowVal);
+                    const rowKey = normalizedRow || String(rowVal);
+                    const list = rowSelections.get(rowKey) || [];
+                    list.push(colVal);
+                    rowSelections.set(rowKey, list);
+                }
+                if (rowSelections.size === 0) continue;
+                let didExpand = false;
+                for (const rowOpt of q.options) {
+                    const entryId = rowOpt.entryId;
+                    const rowKey = rowOpt.value ?? rowOpt.text;
+                    if (!entryId || !rowKey) continue;
+                    const normalizedRowKey = normalizeLabelKey(String(rowKey));
+                    const lookupKey = normalizedRowKey || String(rowKey);
+                    const cols = rowSelections.get(lookupKey);
+                    if (!cols || cols.length === 0) continue;
+                    const entryName = normalizeEntryFieldName(entryId.startsWith('entry.') ? entryId : `entry.${entryId}`);
+                    expanded[entryName] = q.type === 'checkbox_grid' ? cols : cols[0];
+                    didExpand = true;
+                }
+                if (didExpand) {
+                    delete expanded[q.fieldName];
+                }
+            }
+            return expanded;
+        };
+
+        const expandSubmitQuestions = (
+            sourceQuestions: Array<{ fieldName?: string; type?: string; required?: boolean; sectionId?: string | null; options?: Array<{ entryId?: string }> }>
+        ) => {
+            const expanded: Array<{ fieldName: string; type: any; required: boolean; sectionId?: string | null }> = [];
+            for (const q of sourceQuestions) {
+                if (!q?.fieldName || !q?.type) continue;
+                if (q.type === 'multiple_choice_grid' || q.type === 'checkbox_grid') {
+                    const rows = (q.options || [])
+                        .map(opt => {
+                            const entryId = opt.entryId;
+                            if (!entryId) return null;
+                            const entryName = normalizeEntryFieldName(entryId.startsWith('entry.') ? entryId : `entry.${entryId}`);
+                            return {
+                                fieldName: entryName,
+                                type: q.type === 'checkbox_grid' ? 'checkboxes' : 'multiple_choice',
+                                required: !!q.required,
+                                sectionId: q.sectionId || null
+                            };
+                        })
+                        .filter(Boolean) as Array<{ fieldName: string; type: any; required: boolean; sectionId?: string | null }>;
+                    if (rows.length > 0) {
+                        expanded.push(...rows);
+                        continue;
+                    }
+                }
+                expanded.push({
+                    fieldName: q.fieldName,
+                    type: q.type,
+                    required: !!q.required,
+                    sectionId: q.sectionId || null
+                });
+            }
+            return expanded;
         };
 
         const mapAnswersToEntryIds = (inputAnswers: Record<string, string | string[]>, questionsForMapping: Array<{ text: string; fieldName: string }>) => {
@@ -216,42 +352,62 @@ app.post('/api/submit', async (c) => {
         let result;
         let responseFormId = formId;
         if (cachedForm) {
+            const submitQuestions = expandSubmitQuestions(cachedForm.questions.filter(q => q.fieldName));
             const submitter = new GoogleFormSubmitter(
                 cachedForm.actionUrl,
                 cachedForm.hiddenTokens,
-                cachedForm.questions.filter(q => q.fieldName).map(q => ({
-                    fieldName: q.fieldName!,
-                    type: q.type as any,
-                    required: q.required,
-                    sectionId: q.sectionId || null
-                })),
+                submitQuestions,
                 skippedSectionIds,
-                skippedFieldNames
+                skippedFieldNames,
+                cachedForm.sections || []
             );
             const mappedAnswers = mapAnswersToEntryIds(answers, cachedForm.questions.filter(q => q.text && q.fieldName).map(q => ({ text: q.text!, fieldName: q.fieldName! })));
-            result = await submitter.submit(mappedAnswers);
-        } else if (formId) {
-            let resolvedFormId = formId;
-            let form = await storage.getForm(formId);
-            if (!form) {
-                form = await storage.getFormByBeautifiedUrl(`/f/${formId}`) || await storage.getFormByBeautifiedUrl(`/form/${formId}`);
-                if (form) {
-                    resolvedFormId = form.id;
+            const expandedAnswers = expandGridAnswers(mappedAnswers, cachedForm.questions);
+            result = await submitter.submit(expandedAnswers);
+
+            // Try to resolve UUID for storage if we have a Google ID
+            const gId = extractFormId(formUrl || '') || formId;
+            if (gId) {
+                const dbForm = await storage.getFormByGoogleId(gId);
+                if (dbForm) {
+                    responseFormId = dbForm.id;
                 }
             }
-            if (!form) return c.json({ success: false, error: 'Form not found' }, 400);
+        } else if (formId) {
+            let resolvedFormId = formId;
+            // Try by ID first (UUID)
+            let form = await storage.getForm(formId);
+            
+            // If not found, try by Google ID
+            if (!form) {
+                form = await storage.getFormByGoogleId(formId);
+            }
+
+            // If still not found, try by beautified URL
+            if (!form) {
+                form = await storage.getFormByBeautifiedUrl(`/f/${formId}`) || await storage.getFormByBeautifiedUrl(`/form/${formId}`);
+            }
+
+            if (form) {
+                resolvedFormId = form.id;
+            } else {
+                return c.json({ success: false, error: 'Form not found' }, 400);
+            }
             responseFormId = resolvedFormId;
 
             const questions = await storage.getQuestionsByFormId(resolvedFormId);
-            let submitQuestions = questions.filter(q => q.fieldName).map(q => ({
+            let submitQuestions = expandSubmitQuestions(questions.filter(q => q.fieldName).map(q => ({
                 fieldName: q.fieldName!,
                 type: q.type as any,
                 required: q.required,
-                sectionId: q.sectionId || q.section_id || null
-            }));
+                sectionId: q.sectionId || q.section_id || null,
+                options: (q as any).options
+            })));
             let hiddenTokens: Record<string, string> = {};
             let actionUrl = form.actionUrl;
             let mappingQuestions = questions.filter(q => q.text && q.fieldName).map(q => ({ text: q.text!, fieldName: q.fieldName! }));
+            let expansionQuestions: Array<any> = questions.filter(q => q.fieldName);
+            let submitSections = form.sections || [];
 
             try {
                 let viewUrl = form.actionUrl ? form.actionUrl.replace(/\/formResponse(?:\?.*)?$/, '/viewform') : '';
@@ -267,35 +423,24 @@ app.post('/api/submit', async (c) => {
                     const parsedForm = parser.parse();
                     hiddenTokens = parsedForm.hiddenTokens || {};
                     actionUrl = parsedForm.actionUrl || form.actionUrl;
-                    submitQuestions = parsedForm.questions.filter(q => q.fieldName).map(q => ({
-                        fieldName: q.fieldName!,
-                        type: q.type as any,
-                        required: q.required,
-                        sectionId: q.sectionId || null
-                    }));
+                    submitQuestions = expandSubmitQuestions(parsedForm.questions.filter(q => q.fieldName));
                     mappingQuestions = parsedForm.questions.filter(q => q.text && q.fieldName).map(q => ({ text: q.text!, fieldName: q.fieldName! }));
+                    expansionQuestions = parsedForm.questions.filter(q => q.fieldName);
+                    submitSections = parsedForm.sections || [];
                 }
             } catch (tokenErr) {
                 console.warn('Error retrieving hidden tokens:', tokenErr);
             }
 
-            const submitter = new GoogleFormSubmitter(actionUrl || '', hiddenTokens, submitQuestions, skippedSectionIds, skippedFieldNames);
+            const submitter = new GoogleFormSubmitter(actionUrl || '', hiddenTokens, submitQuestions, skippedSectionIds, skippedFieldNames, submitSections);
             const mappedAnswers = mapAnswersToEntryIds(answers, mappingQuestions);
-            result = await submitter.submit(mappedAnswers);
+            const expandedAnswers = expandGridAnswers(mappedAnswers, expansionQuestions as any);
+            result = await submitter.submit(expandedAnswers);
         } else {
             return c.json({ success: false, error: 'Form not found in cache' }, 400);
         }
 
         if (result.success) {
-            try {
-                const finalFormId = responseFormId || (formUrl ? extractFormId(formUrl) ?? 'unknown_form' : 'unknown_form');
-                await storage.createResponse({
-                    formId: finalFormId,
-                    questionId: 'form_response',
-                    value: JSON.stringify(answers)
-                });
-            } catch (dbError) { console.warn('Failed to store response:', dbError); }
-
             return c.json({
                 success: true,
                 message: 'Form submitted successfully',

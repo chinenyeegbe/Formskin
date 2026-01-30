@@ -1,5 +1,6 @@
 import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse, type User, type UpsertUser, type GuestLink, type InsertGuestLink, type Payment, type DiscoverForm, type AnalyticsEvent, type InsertAnalyticsEvent } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { SupabaseStorage } from "./supabase-storage";
 
 function log(message: string, source = "storage") {
   console.log(`[${source}] ${message}`);
@@ -36,6 +37,7 @@ export interface IStorage {
   // Form operations
   createForm(form: InsertForm, customId?: string): Promise<Form>;
   getForm(id: string): Promise<Form | undefined>;
+  getFormByGoogleId(googleId: string): Promise<Form | undefined>;
   getFormByBeautifiedUrl(beautifiedUrl: string): Promise<Form | undefined>;
   updateForm(id: string, form: Form): Promise<Form | undefined>;
   updateFormTheme(id: string, theme: string): Promise<Form | undefined>;
@@ -91,12 +93,23 @@ export class MemStorage implements IStorage {
 
   async upsertUser(userData: UpsertUser): Promise<User> {
     const existingUser = this.users.get(userData.id!);
+    const normalizedStatus = (() => {
+      const value = userData.subscriptionStatus ?? existingUser?.subscriptionStatus ?? null;
+      if (value === 'active' || value === 'past_due' || value === 'canceled' || value === 'trialing') {
+        return value;
+      }
+      return null;
+    })();
     const user: User = {
       id: userData.id!,
       email: userData.email ?? null,
       firstName: userData.firstName ?? null,
       lastName: userData.lastName ?? null,
       profileImageUrl: userData.profileImageUrl ?? null,
+      subscriptionTier: userData.subscriptionTier ?? existingUser?.subscriptionTier ?? 'free',
+      subscriptionStatus: normalizedStatus,
+      paddleCustomerId: userData.paddleCustomerId ?? existingUser?.paddleCustomerId ?? null,
+      paddleSubscriptionId: userData.paddleSubscriptionId ?? existingUser?.paddleSubscriptionId ?? null,
       createdAt: existingUser?.createdAt ?? new Date(),
       updatedAt: new Date(),
     };
@@ -132,6 +145,14 @@ export class MemStorage implements IStorage {
 
   async getForm(id: string): Promise<Form | undefined> {
     return this.forms.get(id);
+  }
+
+  async getFormByGoogleId(googleId: string): Promise<Form | undefined> {
+    // Search for form where original_url or action_url contains the googleId
+    return Array.from(this.forms.values()).find(form => 
+      (form.original_url && form.original_url.includes(googleId)) ||
+      (form.action_url && form.action_url.includes(googleId))
+    );
   }
 
   async getFormByBeautifiedUrl(beautifiedUrl: string): Promise<Form | undefined> {
@@ -274,16 +295,13 @@ let _storageImpl: IStorage | null = null;
 
 function getStorage(): IStorage {
   if (!_storageImpl) {
-    if (isProd && process.env.VITE_SUPABASE_URL) {
-      // Use module-alias or direct import for Supabase storage
+    if (process.env.VITE_SUPABASE_URL) {
+      // Use direct import for Supabase storage
       try {
-        const { SupabaseStorage } = require("./supabase-storage");
         _storageImpl = new SupabaseStorage();
       } catch (e) {
         // Fallback or re-throw
         console.error("Failed to load SupabaseStorage", e);
-        // If require fails (e.g. bundling issue), fallback to MemStorage?
-        // But in prod we want it to fail relevantly.
         throw e;
       }
     } else {

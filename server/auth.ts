@@ -1,5 +1,6 @@
 import { Context, Next } from "hono";
 import { supabaseAdmin, getSupabaseClient } from "./supabase";
+import { getCookie } from "hono/cookie";
 
 export type HonoVariables = {
   user: any;
@@ -10,12 +11,16 @@ export type HonoVariables = {
  */
 export async function requireAuth(c: Context, next: Next) {
   const authHeader = c.req.header('Authorization');
-
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return c.json({ error: 'Missing or invalid authorization header' }, 401);
+  let token: string | undefined;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    token = authHeader.substring(7);
+  } else {
+    token = getCookie(c, 'sb_access_token');
   }
 
-  const token = authHeader.substring(7);
+  if (!token) {
+    return c.json({ error: 'Missing or invalid authorization' }, 401);
+  }
 
   try {
     const supabase = getSupabaseClient(token);
@@ -39,9 +44,14 @@ export async function requireAuth(c: Context, next: Next) {
 export async function optionalAuth(c: Context, next: Next) {
   const authHeader = c.req.header('Authorization');
 
+  let token: string | undefined;
   if (authHeader && authHeader.startsWith('Bearer ')) {
-    const token = authHeader.substring(7);
+    token = authHeader.substring(7);
+  } else {
+    token = getCookie(c, 'sb_access_token');
+  }
 
+  if (token) {
     try {
       const supabase = getSupabaseClient(token);
       const { data: { user } } = await supabase.auth.getUser();

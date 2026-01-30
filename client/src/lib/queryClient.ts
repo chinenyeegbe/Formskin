@@ -4,7 +4,12 @@ import { supabase } from "@/lib/supabase";
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
     const text = (await res.text()) || res.statusText;
-    throw new Error(`${res.status}: ${text}`);
+    let message = text;
+    try {
+      const parsed = JSON.parse(text);
+      message = parsed?.error || parsed?.message || text;
+    } catch {}
+    throw new Error(`${res.status}: ${message}`);
   }
 }
 
@@ -50,8 +55,17 @@ export const getQueryFn: <T>(options: {
       throw new Error('Query key produced an empty URL');
     }
     
+    // Ensure we have a session before making the request
     const { data: { session } } = await supabase.auth.getSession();
+    
+    // If we're authenticated, ensure the token is refreshed if needed
+    // The supabase-js client handles auto-refresh, but we want the current valid token
     const token = session?.access_token;
+
+    if (!token) {
+      console.warn(`[getQueryFn] No auth token available for ${url}`);
+    }
+    
     const res = await fetch(url, {
       credentials: "include",
       headers: {

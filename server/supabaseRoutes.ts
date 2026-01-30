@@ -6,28 +6,9 @@ import { waitlistRequestSchema } from "../shared/schema";
 
 const app = new Hono<{ Variables: HonoVariables }>();
 
-const BASE62_CHARS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
-const BASE62 = BigInt(62);
-const ZERO = BigInt(0);
+import { customAlphabet } from 'nanoid';
 
-const encodeBase62 = (value: bigint): string => {
-  if (value === ZERO) return "0";
-  let result = "";
-  let remaining = value;
-  while (remaining > ZERO) {
-    const mod = remaining % BASE62;
-    result = BASE62_CHARS[Number(mod)] + result;
-    remaining = remaining / BASE62;
-  }
-  return result;
-};
-
-const uuidToBase62 = (uuid: string): string | null => {
-  const hex = uuid.replace(/-/g, "");
-  if (!/^[0-9a-fA-F]+$/.test(hex)) return null;
-  const numeric = BigInt(`0x${hex}`);
-  return encodeBase62(numeric);
-};
+const nanoid = customAlphabet('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', 7);
 
 // Form creation/update schemas
 const createFormSchema = z.object({
@@ -82,6 +63,8 @@ app.get('/api/forms/my-forms', requireAuth, async (c) => {
   }
 });
 
+import { subDays, format, startOfDay, eachDayOfInterval } from 'date-fns';
+
 app.get('/api/dashboard/summary', requireAuth, async (c) => {
   try {
     const user = c.get('user');
@@ -114,11 +97,15 @@ app.get('/api/dashboard/summary', requireAuth, async (c) => {
             completionRate: 0,
             clickThroughRate: 0
           },
-          recentActivity: []
+          recentActivity: [],
+          chartData: [],
+          formStats: {}
         }
       });
     }
 
+    // 1. Fetch Analytics Events (Views)
+    // We increase limit to get better stats, but still capped
     let events: Array<{ formId: string; eventType: string; sessionId?: string; timestamp: string }> = [];
 
     const { data: analyticsEvents, error: analyticsError } = await supabaseAdmin
@@ -126,7 +113,7 @@ app.get('/api/dashboard/summary', requireAuth, async (c) => {
       .select('form_id, event_type, session_id, timestamp, created_at')
       .in('form_id', formIds)
       .order('timestamp', { ascending: false })
-      .limit(5000);
+      .limit(10000);
 
     if (!analyticsError) {
       events = (analyticsEvents || []).map((evt: any) => ({
@@ -136,12 +123,13 @@ app.get('/api/dashboard/summary', requireAuth, async (c) => {
         timestamp: evt.timestamp || evt.created_at
       }));
     } else {
+      // Fallback to legacy table
       const { data: legacyEvents, error: legacyError } = await supabaseAdmin
         .from('analytics')
         .select('form_id, event, anonymous_id, created_at')
         .in('form_id', formIds)
         .order('created_at', { ascending: false })
-        .limit(5000);
+        .limit(10000);
 
       if (!legacyError) {
         events = (legacyEvents || []).map((evt: any) => ({
@@ -153,27 +141,74 @@ app.get('/api/dashboard/summary', requireAuth, async (c) => {
       }
     }
 
+    // 2. Derive Submissions from Analytics Events ('submit')
+    const totalSubmissions = events.filter(e => e.eventType === 'submit').length;
+
+    // 3. Process Data for Aggregates
     const sessionSet = new Set<string>();
     let totalViews = 0;
+    
+    // Per-form stats
+    const formStats: Record<string, { views: number; submissions: number }> = {};
+    formIds.forEach(id => {
+        formStats[id] = { views: 0, submissions: 0 };
+    });
+
+    // Count Submissions per form
+    events.forEach((evt) => {
+      if (evt.eventType === 'submit' && evt.formId && formStats[evt.formId]) {
+        formStats[evt.formId].submissions++;
+      }
+    });
+
+    // Count Views per form & Global Totals
     events.forEach((evt) => {
       if (evt.sessionId) {
         sessionSet.add(evt.sessionId);
       }
       if (evt.eventType === 'page_view') {
         totalViews += 1;
+        if (formStats[evt.formId]) {
+            formStats[evt.formId].views++;
+        }
       }
     });
 
-    const { count: submissionCount, error: submissionsError } = await supabaseAdmin
-      .from('responses')
-      .select('*', { count: 'exact', head: true })
-      .in('form_id', formIds);
-
-    const totalSubmissions = submissionsError ? 0 : (submissionCount || 0);
     const totalSessions = sessionSet.size;
     const completionRate = totalSessions > 0 ? Number(((totalSubmissions / totalSessions) * 100).toFixed(1)) : 0;
     const clickThroughRate = totalViews > 0 ? Number(((totalSubmissions / totalViews) * 100).toFixed(1)) : 0;
 
+    // 4. Generate Chart Data (Last 30 Days)
+    const now = new Date();
+    const thirtyDaysAgo = subDays(now, 30);
+    const days = eachDayOfInterval({ start: thirtyDaysAgo, end: now });
+    
+    const chartData = days.map(day => {
+        const dateStr = format(day, 'MMM dd');
+        const dayStart = startOfDay(day);
+        const dayEnd = new Date(dayStart);
+        dayEnd.setHours(23, 59, 59, 999);
+        
+        // Count views for this day
+        const dayViews = events.filter(e => {
+            const t = new Date(e.timestamp);
+            return e.eventType === 'page_view' && t >= dayStart && t <= dayEnd;
+        }).length;
+        
+        // Count submissions for this day
+        const daySubmissions = events.filter(e => {
+            const t = new Date(e.timestamp);
+            return e.eventType === 'submit' && t >= dayStart && t <= dayEnd;
+        }).length;
+        
+        return {
+            date: dateStr,
+            views: dayViews,
+            submissions: daySubmissions
+        };
+    });
+
+    // 5. Recent Activity
     const recentActivity = events.slice(0, 12).map((evt) => ({
       formId: evt.formId,
       formTitle: formTitleById.get(evt.formId) || 'Untitled Form',
@@ -192,7 +227,9 @@ app.get('/api/dashboard/summary', requireAuth, async (c) => {
           completionRate,
           clickThroughRate
         },
-        recentActivity
+        recentActivity,
+        chartData,
+        formStats
       }
     });
   } catch (error: any) {
@@ -316,18 +353,29 @@ app.post('/api/forms/save', optionalAuth, async (c) => {
 
     if (error) throw error;
 
-    const shortCode = uuidToBase62(form.id);
-    if (!shortCode) throw new Error('Failed to generate short code');
-    const beautifiedUrl = `/f/${shortCode}`;
+    let updatedForm;
+    let updateError;
+    let attempts = 0;
 
-    const { data: updatedForm, error: updateError } = await supabaseAdmin
-      .from('forms')
-      .update({ beautified_url: beautifiedUrl })
-      .eq('id', form.id)
-      .select()
-      .single();
+    while (attempts < 3) {
+      const shortCode = nanoid();
+      const beautifiedUrl = `/f/${shortCode}`;
 
-    if (updateError || !updatedForm) throw updateError || new Error('Failed to update short link');
+      const result = await supabaseAdmin
+        .from('forms')
+        .update({ beautified_url: beautifiedUrl })
+        .eq('id', form.id)
+        .select()
+        .single();
+
+      updatedForm = result.data;
+      updateError = result.error;
+
+      if (!updateError && updatedForm) break;
+      attempts++;
+    }
+
+    if (updateError || !updatedForm) throw updateError || new Error('Failed to update short link after multiple attempts');
 
     return c.json({
       ...updatedForm,

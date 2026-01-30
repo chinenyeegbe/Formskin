@@ -9,11 +9,11 @@ let _supabaseAdmin: SupabaseClientAny | null = null;
 export const supabaseAdmin = new Proxy({} as SupabaseClientAny, {
   get(_target, prop) {
     if (!_supabaseAdmin) {
-      const supabaseUrl = process.env.VITE_SUPABASE_URL;
-      const supabaseServiceKey = process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+      const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+      const supabaseServiceKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
 
       if (!supabaseUrl || !supabaseServiceKey) {
-        throw new Error("Missing Supabase credentials. Ensure VITE_SUPABASE_URL and SUPABASE_SERVICE_KEY/VITE_SUPABASE_ANON_KEY are set.");
+        throw new Error("Missing Supabase credentials. Ensure SUPABASE_URL and SUPABASE_SECRET_KEY are set.");
       }
 
       _supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
@@ -29,8 +29,12 @@ export const supabaseAdmin = new Proxy({} as SupabaseClientAny, {
 
 // Client for user-scoped operations (pass user token)
 export function getSupabaseClient(token?: string): SupabaseClientAny {
-  const supabaseUrl = process.env.VITE_SUPABASE_URL;
-  const anonKey = process.env.VITE_SUPABASE_ANON_KEY;
+  const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const anonKey =
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY ||
+    process.env.VITE_SUPABASE_ANON_KEY;
 
   if (!supabaseUrl || !anonKey) {
     throw new Error("Missing Supabase credentials for client.");

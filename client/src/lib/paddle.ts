@@ -11,23 +11,39 @@ export const initializePaddle = async () => {
     return;
   }
 
-  // @ts-ignore
-  if (window.Paddle) {
-    console.log("Initializing Paddle...");
+  // Check if Paddle is available or wait for it
+  let attempts = 0;
+  const maxAttempts = 10;
+  
+  const checkPaddle = setInterval(() => {
     // @ts-ignore
-    window.Paddle.Environment.set(import.meta.env.PROD ? 'production' : 'sandbox');
-    // @ts-ignore
-    window.Paddle.Initialize({ 
-      token: clientToken,
-      eventCallback: function(data: any) {
-        console.log('Paddle Event:', data);
+    if (window.Paddle) {
+      clearInterval(checkPaddle);
+      console.log("Initializing Paddle...");
+      
+      try {
+        // @ts-ignore
+        window.Paddle.Environment.set(import.meta.env.PROD ? 'production' : 'sandbox');
+        // @ts-ignore
+        window.Paddle.Initialize({ 
+          token: clientToken,
+          eventCallback: function(data: any) {
+            console.log('Paddle Event:', data);
+          }
+        });
+        paddleInitialized = true;
+        console.log("Paddle initialized successfully");
+      } catch (error) {
+        console.error("Error initializing Paddle:", error);
       }
-    });
-    paddleInitialized = true;
-    console.log("Paddle initialized successfully");
-  } else {
-    console.error("Paddle script not loaded. Check if the CDN link in index.html is correct and not blocked.");
-  }
+    } else {
+      attempts++;
+      if (attempts >= maxAttempts) {
+        clearInterval(checkPaddle);
+        console.error("Paddle script not loaded after waiting. Check connection and CSP settings.");
+      }
+    }
+  }, 500); // Check every 500ms
 };
 
 export const openCheckout = (priceId: string, email?: string, userId?: string) => {

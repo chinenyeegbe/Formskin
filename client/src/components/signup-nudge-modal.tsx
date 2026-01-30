@@ -18,7 +18,8 @@ export function SignupNudgeModal({ isOpen, onClose, context, expiresAt }: Signup
 
   const handleSignup = () => {
     setIsLoading(true);
-    navigate("/auth/signup");
+    console.log('[SignupNudgeModal] Navigating to signup');
+    navigate("/signup");
   };
 
   const handleLogin = () => {

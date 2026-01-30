@@ -22,7 +22,7 @@ export function EmbedModal({ isOpen, onClose, formId, baseUrl, onCopy }: EmbedMo
         <DialogHeader>
           <DialogTitle>Embed Form</DialogTitle>
           <DialogDescription>
-            Customize and copy the embed code for your website.
+            Add this form to your website. Customize the dimensions and style to match your site.
           </DialogDescription>
         </DialogHeader>
         <div className="py-4">

@@ -11,10 +11,12 @@ export default function ThankYou() {
   const [showCreatorSignup, setShowCreatorSignup] = useState(!user);
 
   const handleCreateNewForm = () => {
+    console.log('[ThankYou] Navigating to create new form');
     navigate("/");
   };
 
   const handleShareExperience = async () => {
+    console.log('[ThankYou] Share button clicked');
     const shareUrl = window.location.origin;
     const shareText = "Check out Fyll - transform any Google Form into a beautiful Typeform-style experience!";
     

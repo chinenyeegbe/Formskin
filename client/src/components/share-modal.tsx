@@ -50,13 +50,13 @@ export function ShareModal({ isOpen, onClose, shareLink, formTitle }: ShareModal
         <DialogHeader>
           <DialogTitle>Share Form</DialogTitle>
           <DialogDescription>
-            Share your form with the world.
+            Share your form with a direct link or on social media.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6 py-4">
           <div className="space-y-2">
-            <Label>Direct Link</Label>
+            <Label>Link</Label>
             <div className="flex gap-2">
               <Input value={shareLink} readOnly />
               <Button size="icon" variant="outline" onClick={handleCopy}>
@@ -66,7 +66,7 @@ export function ShareModal({ isOpen, onClose, shareLink, formTitle }: ShareModal
           </div>
 
           <div className="space-y-2">
-            <Label>Social Share</Label>
+            <Label>Share on Social Media</Label>
             <div className="flex gap-2">
               <Button variant="outline" className="flex-1 gap-2" onClick={() => handleSocialShare('twitter')}>
                 <Twitter className="h-4 w-4 text-blue-400" />
@@ -87,10 +87,10 @@ export function ShareModal({ isOpen, onClose, shareLink, formTitle }: ShareModal
              <div className="flex items-start gap-2">
                <AlertTriangle className="h-4 w-4 mt-0.5 flex-shrink-0" />
                <div>
-                 <p className="font-medium">Important Notices:</p>
+                 <p className="font-medium">Note</p>
                  <ul className="list-disc pl-4 mt-1 space-y-0.5">
-                   <li>Unsigned forms will expire after 24 hours.</li>
-                   <li>FYLL branding will appear on the shared form.</li>
+                   <li>Forms created without an account expire in 24 hours.</li>
+                   <li>Sign in to save your forms permanently.</li>
                  </ul>
                </div>
              </div>

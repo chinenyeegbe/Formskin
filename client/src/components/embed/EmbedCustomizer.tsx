@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { Slider } from '@/components/ui/slider'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Copy, Monitor } from 'lucide-react'
@@ -155,17 +156,23 @@ export function EmbedCustomizer({ formId, baseUrl, onCopy }: EmbedCustomizerProp
           <Monitor className="w-3 h-3" />
           Preview
         </Label>
-        <div className="border rounded-lg p-3 bg-gray-50">
-          <div
-            className="bg-white flex items-center justify-center text-gray-400 text-xs transition-all duration-200"
-            style={{
-              width: widthUnit === '%' ? `${Math.min(parseInt(width) || 100, 100)}%` : `${Math.min(parseInt(width) || 100, 200)}px`,
-              height: `${Math.min(parseInt(height) || 100, 120)}px`,
-              border: showBorder ? '1px solid #e2e8f0' : '1px dashed #d1d5db',
-              borderRadius: `${borderRadius}px`
-            }}
-          >
-            {width}{widthUnit} × {height}{heightUnit}
+        <div className="border rounded-lg p-3 bg-gray-50 overflow-hidden flex justify-center items-start h-[350px]">
+          <div className="relative w-full h-full flex justify-center">
+             <iframe
+                src={getEmbedUrl()}
+                style={{
+                  width: widthUnit === '%' ? '100%' : `${Math.min(parseInt(width) || 100, 600)}px`,
+                  height: '600px',
+                  border: showBorder ? '1px solid #e2e8f0' : 'none',
+                  borderRadius: `${borderRadius}px`,
+                  backgroundColor: 'white',
+                  transform: 'scale(0.5)',
+                  transformOrigin: 'top center'
+                }}
+                title="Form Preview"
+              />
+              {/* Overlay to prevent interaction during preview */}
+              <div className="absolute inset-0 z-10" />
           </div>
         </div>
       </div>

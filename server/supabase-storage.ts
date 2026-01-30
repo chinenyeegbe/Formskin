@@ -26,6 +26,10 @@ const uuidToBase62 = (uuid: string): string | null => {
     return encodeBase62(numeric);
 };
 
+const isUUID = (str: string): boolean => {
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str);
+};
+
 export class SupabaseStorage implements IStorage {
     // User operations
     async getUser(id: string): Promise<User | undefined> {
@@ -67,8 +71,10 @@ export class SupabaseStorage implements IStorage {
     // Form operations
     async createForm(insertForm: InsertForm, customId?: string): Promise<Form> {
         const id = customId || randomUUID();
-        const shortCode = uuidToBase62(id);
-        const beautifiedUrl = shortCode ? `/f/${shortCode}` : null;
+        // Generate a random short code (8 chars) for the beautified URL
+        // instead of relying on the ID which might be incompatible
+        const shortCode = Math.random().toString(36).substring(2, 10);
+        const beautifiedUrl = `/f/${shortCode}`;
         const { data, error } = await supabaseAdmin
             .from('forms')
             .insert({
@@ -102,11 +108,33 @@ export class SupabaseStorage implements IStorage {
     }
 
     async getForm(id: string): Promise<Form | undefined> {
+        if (!isUUID(id)) return undefined;
+
         const { data, error } = await supabaseAdmin
             .from('forms')
             .select('*')
             .eq('id', id)
             .single();
+
+        if (error || !data) return undefined;
+
+        const form = data as any;
+        return {
+            ...form,
+            actionUrl: form.action_url,
+            introPage: form.intro_page,
+            requiresLogin: form.requires_login,
+            totalQuestions: form.total_questions,
+        } as Form;
+    }
+
+    async getFormByGoogleId(googleId: string): Promise<Form | undefined> {
+        // Search by action_url containing the ID
+        const { data, error } = await supabaseAdmin
+            .from('forms')
+            .select('*')
+            .ilike('action_url', `%${googleId}%`)
+            .maybeSingle(); // Use maybeSingle() to avoid error if not found, or single() catches error
 
         if (error || !data) return undefined;
 
@@ -262,6 +290,7 @@ export class SupabaseStorage implements IStorage {
             .insert({
                 id,
                 form_id: insertResponse.formId,
+                question_id: insertResponse.questionId,
                 value,
                 submitted_at: new Date()
             })

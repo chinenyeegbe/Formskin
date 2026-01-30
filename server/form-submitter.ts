@@ -1,4 +1,5 @@
-import { QuestionType } from '../shared/schema.js';
+import { QuestionType, FormSection } from '../shared/schema.js';
+import { load } from 'cheerio';
 import { normalizeEntryFieldName, isValidEntryFieldName } from './utils/entries.js';
 import { debugLog } from './utils/log.js';
 
@@ -24,6 +25,7 @@ export class GoogleFormSubmitter {
   private actionUrl: string;
   private hiddenTokens: Record<string, string>;
   private questions: Array<{ fieldName: string; type: QuestionType; required: boolean; sectionId?: string | null }>;
+  private sections: FormSection[];
   private skippedSectionIds: Set<string>;
   private skippedFieldNames: Set<string>;
   private cookieHeader?: string;
@@ -33,19 +35,22 @@ export class GoogleFormSubmitter {
     hiddenTokens: Record<string, string> = {},
     questions: Array<{ fieldName: string; type: QuestionType; required: boolean; sectionId?: string | null }> = [],
     skippedSectionIds: string[] = [],
-    skippedFieldNames: string[] = []
+    skippedFieldNames: string[] = [],
+    sections: FormSection[] = []
   ) {
     this.actionUrl = actionUrl;
     this.hiddenTokens = hiddenTokens;
     this.questions = questions;
     this.skippedSectionIds = new Set((skippedSectionIds || []).map(String).filter(Boolean));
     this.skippedFieldNames = new Set((skippedFieldNames || []).map(String).filter(Boolean));
+    this.sections = sections;
   }
 
   /**
    * Submit form data to Google Forms
    */
   async submit(answers: Record<string, string | string[]>): Promise<SubmissionResult> {
+    console.log('[GoogleFormSubmitter] submit() called with answers:', JSON.stringify(answers));
     try {
       // Attempt to ensure required tokens (like ifkv) are present
       await this.ensureIfkv();
@@ -89,6 +94,8 @@ export class GoogleFormSubmitter {
           referer = urlObj.toString();
         }
       } catch {}
+
+      console.log('[GoogleFormSubmitter] Submitting payload string:', formData.toString());
 
       const response = await fetch(this.actionUrl, {
         method: 'POST',
@@ -217,9 +224,10 @@ export class GoogleFormSubmitter {
   private buildFormData(answers: Record<string, string | string[]>): URLSearchParams {
     const formData = new URLSearchParams();
 
-    // Add hidden tokens first, excluding volatile ones that commonly cause 400s when stale
     for (const [key, value] of Object.entries(this.hiddenTokens)) {
-      // Append all hidden tokens as-is (including partialResponse/draftResponse if present)
+      if (key === 'draftResponse') continue;
+
+      // Append all hidden tokens as-is
       if (value === undefined || value === null) continue;
       try {
         const trimmed = typeof value === 'string' ? value.trim() : String(value);
@@ -238,9 +246,11 @@ export class GoogleFormSubmitter {
       if (!formData.has('fvv')) {
         formData.append('fvv', '1');
       }
-      // pageHistory indicates page progression; single-page forms typically use "0"
+      // pageHistory indicates page progression
       if (!formData.has('pageHistory')) {
-        formData.append('pageHistory', '0');
+        const history = this.calculatePageHistory();
+        formData.append('pageHistory', history);
+        debugLog(`[DEBUG] Calculated pageHistory: ${history}`, 'submitter');
       }
       // Do not append a draftResponse placeholder; Google may reject stale placeholders
     } catch {}
@@ -263,6 +273,35 @@ export class GoogleFormSubmitter {
     }
 
     return formData;
+  }
+
+  /**
+   * Calculate pageHistory based on visited sections
+   */
+  private calculatePageHistory(): string {
+    // Start with page 0 (default)
+    const history: string[] = ['0'];
+    
+    console.log(`[DEBUG] Calculating pageHistory. Sections: ${this.sections?.length || 0}`);
+
+    if (!this.sections || this.sections.length === 0) return '0';
+
+    for (const section of this.sections) {
+      // Skip default/first section as it corresponds to '0'
+      if (section.id === 'default' || section.id === 'section_default') continue;
+
+      const isSkipped = this.skippedSectionIds.has(section.id);
+      console.log(`[DEBUG] Section ${section.id} (GoogleID: ${section.googleId}): Skipped=${isSkipped}`);
+
+      // If section has a googleId and is NOT skipped, add to history
+      if (section.googleId && !isSkipped) {
+        history.push(section.googleId);
+      }
+    }
+    
+    const result = history.join(',');
+    console.log(`[DEBUG] Final pageHistory: ${result}`);
+    return result;
   }
 
   /**
@@ -305,12 +344,41 @@ export class GoogleFormSubmitter {
         }
       } catch {}
       const html = await res.text();
-      // Try common patterns
+      const $ = load(html);
+      $('input[type="hidden"]').each((_: unknown, element: any) => {
+        const name = $(element).attr('name');
+        const value = $(element).attr('value');
+        if (name && value) {
+          this.hiddenTokens[name] = value;
+        }
+      });
+      $('[name*="entry."][name$="_sentinel"]').each((_: unknown, element: any) => {
+        const name = $(element).attr('name');
+        const value = $(element).attr('value') ?? '';
+        if (name) {
+          this.hiddenTokens[name] = value;
+        }
+      });
+      const action = $('form').first().attr('action');
+      if (action) {
+        let resolvedAction = action.startsWith('http') ? action : `https://docs.google.com${action}`;
+        if (resolvedAction.includes('/viewform')) {
+          resolvedAction = resolvedAction.replace(/\/viewform.*/, '/formResponse');
+        }
+        this.actionUrl = resolvedAction;
+        try {
+          const urlObj = new URL(resolvedAction);
+          const ifkv = urlObj.searchParams.get('ifkv');
+          if (ifkv) {
+            this.hiddenTokens['ifkv'] = ifkv;
+          }
+        } catch {}
+      }
       const matchQuery = html.match(/[?&]ifkv=([^&"'\s]+)/);
       const matchJson = html.match(/"ifkv"\s*:\s*"([^"]+)"/);
       const matchAttr = html.match(/action="[^"]*ifkv=([^&"'\s]+)[^"]*"/);
       const token = (matchQuery?.[1] || matchJson?.[1] || matchAttr?.[1])?.trim();
-      if (token && !this.hiddenTokens['ifkv']) {
+      if (token) {
         this.hiddenTokens['ifkv'] = token;
       }
     } catch {}
@@ -587,6 +655,10 @@ export class GoogleFormSubmitter {
       if (responseText) {
         // Extract meaningful error from response
         if (responseText.includes('required')) {
+          try {
+            const fs = await import('fs');
+            await fs.promises.writeFile('error_response.html', responseText);
+          } catch {}
           errorMessage = 'Some required fields are missing';
         } else if (responseText.includes('invalid')) {
           errorMessage = 'Some field values are invalid';

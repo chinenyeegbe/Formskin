@@ -23,7 +23,8 @@ export function CreatorSignupModal({ isOpen, onClose, context, formTitle, formId
     if (formId) {
       params.append('claim_form_id', formId);
     }
-    navigate(`/auth/signup?${params.toString()}`);
+    console.log('[CreatorSignupModal] Navigating to signup with params:', params.toString());
+    navigate(`/signup?${params.toString()}`);
   };
 
   const handleLogin = () => {

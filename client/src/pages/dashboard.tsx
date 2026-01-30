@@ -8,8 +8,9 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, ExternalLink, Archive, Clock, Link2, Users, MousePointerClick, FileText, Activity, AlertCircle } from 'lucide-react';
+import { Plus, ExternalLink, Archive, Clock, Link2, Users, MousePointerClick, FileText, Activity, AlertCircle, TrendingUp } from 'lucide-react';
 import { format } from 'date-fns';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 interface DashboardSummary {
   totals: {
@@ -25,6 +26,15 @@ interface DashboardSummary {
     formTitle: string;
     eventType: string;
     timestamp: string;
+  }>;
+  chartData: Array<{
+    date: string;
+    views: number;
+    submissions: number;
+  }>;
+  formStats: Record<string, {
+    views: number;
+    submissions: number;
   }>;
 }
 
@@ -47,11 +57,13 @@ export default function Dashboard() {
   const { data: forms, isLoading: formsLoading, error: formsError } = useQuery<DashboardForm[]>({
     queryKey: ['/api/forms/my-forms'],
     enabled: !!user,
+    retry: 1, // Only retry once to avoid spamming if auth is invalid
   });
 
   const { data: summaryData, isLoading: summaryLoading, error: summaryError, refetch: refetchSummary } = useQuery<{ success: boolean; data: DashboardSummary }>({
     queryKey: ['/api/dashboard/summary'],
     enabled: !!user,
+    retry: 1, // Only retry once
   });
 
   const summary = summaryData?.data;
@@ -251,6 +263,68 @@ export default function Dashboard() {
           </div>
         )}
 
+        {/* Analytics Chart */}
+        {summary && summary.chartData && summary.chartData.length > 0 && (
+          <div className="mb-8">
+            <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+              <TrendingUp className="w-5 h-5 mr-2" />
+              Performance Overview (Last 30 Days)
+            </h2>
+            <Card className="p-6">
+              <div className="h-[300px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={summary.chartData}>
+                    <defs>
+                      <linearGradient id="colorViews" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#6366f1" stopOpacity={0.1}/>
+                        <stop offset="95%" stopColor="#6366f1" stopOpacity={0}/>
+                      </linearGradient>
+                      <linearGradient id="colorSubs" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.1}/>
+                        <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
+                    <XAxis 
+                      dataKey="date" 
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: '#6b7280', fontSize: 12 }}
+                      dy={10}
+                    />
+                    <YAxis 
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: '#6b7280', fontSize: 12 }}
+                    />
+                    <Tooltip 
+                      contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                    />
+                    <Area 
+                      type="monotone" 
+                      dataKey="views" 
+                      stroke="#6366f1" 
+                      strokeWidth={2}
+                      fillOpacity={1} 
+                      fill="url(#colorViews)" 
+                      name="Views" 
+                    />
+                    <Area 
+                      type="monotone" 
+                      dataKey="submissions" 
+                      stroke="#10b981" 
+                      strokeWidth={2}
+                      fillOpacity={1} 
+                      fill="url(#colorSubs)" 
+                      name="Submissions" 
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </Card>
+          </div>
+        )}
+
         {/* Recent Activity */}
         {summary && summary.recentActivity.length > 0 && (
           <div className="mb-8">
@@ -360,6 +434,19 @@ export default function Dashboard() {
                       >
                         Beautified Link
                       </a>
+                    </div>
+                  )}
+
+                  {summary?.formStats?.[form.id] && (
+                    <div className="grid grid-cols-2 gap-2 py-2 my-2 border-t border-gray-100">
+                      <div className="bg-indigo-50 p-2 rounded text-center">
+                        <p className="text-xs text-indigo-600 font-medium">Views</p>
+                        <p className="text-lg font-bold text-indigo-700">{summary.formStats[form.id].views}</p>
+                      </div>
+                      <div className="bg-green-50 p-2 rounded text-center">
+                        <p className="text-xs text-green-600 font-medium">Submissions</p>
+                        <p className="text-lg font-bold text-green-700">{summary.formStats[form.id].submissions}</p>
+                      </div>
                     </div>
                   )}
 

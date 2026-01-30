@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { Hono } from "hono";
 import { logger } from "hono/logger";
 import { cors } from "hono/cors";
@@ -23,12 +24,13 @@ const app = new Hono<{ Variables: HonoVariables }>();
 app.use("*", secureHeaders({
   contentSecurityPolicy: {
     defaultSrc: ["'self'"],
-    scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
+    scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://cdn.paddle.com", "https://sandbox-cdn.paddle.com"],
+    scriptSrcElem: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://cdn.paddle.com", "https://sandbox-cdn.paddle.com"],
     styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
     imgSrc: ["'self'", "data:", "https:"],
-    connectSrc: ["'self'", "ws:", "wss:", "https:"],
+    connectSrc: ["'self'", "ws:", "wss:", "https:", "https://*.paddle.com", "https://sandbox-cdn.paddle.com"],
     fontSrc: ["'self'", "data:", "https://fonts.gstatic.com"],
-    frameSrc: ["'self'"],
+    frameSrc: ["'self'", "https://*.paddle.com", "https://sandbox-cdn.paddle.com"],
   },
   xFrameOptions: "SAMEORIGIN",
 }));
@@ -85,8 +87,11 @@ app.onError((err, c) => {
 // Environment detection
 const isProd = process.env.NODE_ENV === "production";
 
+export { app };
+
 // Standard Node.js entry point logic
-if (typeof process !== "undefined" && process.versions?.node) {
+import { fileURLToPath } from 'url';
+if (typeof process !== "undefined" && process.versions?.node && process.argv[1] === fileURLToPath(import.meta.url)) {
   (async () => {
     const { setupVite, serveStatic } = await import("./vite.js");
 

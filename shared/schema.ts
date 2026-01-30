@@ -70,7 +70,7 @@ export interface ParsedQuestion {
   description?: string;
   type: QuestionType;
   required: boolean;
-  options?: { value: string; text: string; goToSectionId?: string }[];
+  options?: { value: string; text: string; goToSectionId?: string; entryId?: string }[];
   fieldName?: string;
   order?: number;
   sectionId?: string;

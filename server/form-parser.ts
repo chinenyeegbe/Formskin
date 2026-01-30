@@ -430,9 +430,12 @@ export class GoogleFormParser {
 
           // Add to sections if not already present
           if (!this.sections.find(s => s.id === currentSectionId)) {
+            const googleId = String(item[0]);
+            console.log(`[DEBUG] JS parsing: Found section "${sectionTitle}" with internal id ${currentSectionId} and Google ID ${googleId}`);
+            console.log(`[DEBUG] Section item raw: ${JSON.stringify(item)}`);
             this.sections.push({
               id: currentSectionId,
-              googleId: String(item[0]), // Capture Google's internal Section ID
+              googleId: googleId, // Capture Google's internal Section ID
               title: sectionTitle,
               description: sectionDescription,
               order: sectionIndex - 1,
@@ -450,6 +453,9 @@ export class GoogleFormParser {
 
         if (typeof questionText !== 'string' || !questionText.trim()) {
           continue;
+        }
+        if (questionText.trim() === 'rggrgrrr') {
+          console.log('[DEBUG] Grid raw item:', JSON.stringify(item));
         }
 
         // Skip duplicates
@@ -472,7 +478,8 @@ export class GoogleFormParser {
           case 3: type = 'dropdown'; break;
           case 4: type = 'checkboxes'; break;
           case 5: type = 'linear_scale'; break;
-          case 7: type = 'grid'; break;
+          case 7: type = 'multiple_choice_grid'; break;
+          case 8: type = 'checkbox_grid'; break;
           case 9: type = 'date'; break;
           case 10: type = 'time'; break;
           default: type = 'short_answer';
@@ -482,42 +489,32 @@ export class GoogleFormParser {
         let options: any[] | undefined; // Allow flexible structure for Grids
         let gridColumns: { value: string; text: string }[] | undefined;
 
-        if (gfType === 7) { // Grid
-          // Grid Structure: 
-          // item[4][0][1] -> Rows
-          // item[4][0][2] -> Columns (Unconfirmed standard, but common pattern)
-          // Let's inspect deeply. Based on standard reverse engineering:
-          // item[4][0][1] = Rows array
-          // item[4][0][1][something] = Columns?
-          // Actually, for multiple choice grid:
-          // rows = item[4][0][1]
-          // columns = item[4][0][2]
-          // Let's try to extract both.
+        if (gfType === 7 || gfType === 8) {
+          const rowsConfig = Array.isArray(item[4]) ? item[4] : [];
+          const rows = [];
+          let columns: { value: string; text: string }[] = [];
 
-          if (item[4] && item[4][0]) {
-            const rowsArray = item[4][0][1];
-            const colsArray = item[4][0][2]; // Verify this assumption
-
-            const rows = [];
-            if (Array.isArray(rowsArray)) {
-              for (const r of rowsArray) {
-                if (Array.isArray(r) && r[0]) rows.push({ value: String(r[0]), text: String(r[0]) });
-              }
+          if (rowsConfig.length > 0) {
+            const columnsArray = rowsConfig[0]?.[1];
+            if (Array.isArray(columnsArray)) {
+              columns = columnsArray
+                .filter((c: any) => Array.isArray(c) && c[0])
+                .map((c: any) => ({ value: String(c[0]), text: String(c[0]) }));
             }
+          }
 
-            const columns = [];
-            if (Array.isArray(colsArray)) {
-              for (const c of colsArray) {
-                if (Array.isArray(c) && c[0]) columns.push({ value: String(c[0]), text: String(c[0]) });
-              }
+          for (const row of rowsConfig) {
+            const rowEntryId = row?.[0];
+            const rowLabelRaw = Array.isArray(row?.[3]) ? row?.[3]?.[0] : row?.[3];
+            const rowLabel = rowLabelRaw !== undefined && rowLabelRaw !== null ? String(rowLabelRaw) : undefined;
+            if (rowEntryId !== undefined && rowEntryId !== null && rowLabel) {
+              rows.push({ value: rowLabel, text: rowLabel, entryId: String(rowEntryId) });
             }
+          }
 
-            // Store special structure for grids
-            if (rows.length > 0) {
-              options = rows; // Use options for rows
-              // We need a place for columns. We'll attach it to the question object later.
-              gridColumns = columns;
-            }
+          if (rows.length > 0) {
+            options = rows;
+            gridColumns = columns;
           }
         } else if (item[4] && Array.isArray(item[4]) && item[4][0] && Array.isArray(item[4][0]) && item[4][0][1]) {
           const optionsArray = item[4][0][1];
@@ -536,7 +533,7 @@ export class GoogleFormParser {
                 // 0 or null = continue
                 // -2 (or similar negative) = submit form? 
                 // string/number = section ID
-                const goToSectionId = opt[2] !== null ? String(opt[2]) : undefined;
+                const goToSectionId = (opt[2] !== null && opt[2] !== undefined) ? String(opt[2]) : undefined;
 
                 options.push({ value: optText, text: optText, goToSectionId });
               }
@@ -682,12 +679,28 @@ export class GoogleFormParser {
    */
   private extractActionUrl(): string {
     // Try to find the form action URL
-    const formElement = this.$('form').first();
-    if (formElement.length) {
-      const action = formElement.attr('action');
-      if (action) {
-        return action.startsWith('http') ? action : `https://docs.google.com${action}`;
+    // Look for a form that has an action attribute
+    const forms = this.$('form');
+    let bestAction = '';
+
+    for (let i = 0; i < forms.length; i++) {
+      const action = this.$(forms[i]).attr('action');
+      if (action && action.includes('formResponse')) {
+        bestAction = action;
+        break;
       }
+      // If we find one with viewform, keep it as a backup but prefer formResponse
+      if (action && action.includes('viewform') && !bestAction) {
+        bestAction = action;
+      }
+    }
+
+    if (bestAction) {
+      // Fix viewform -> formResponse if that's what we found
+      if (bestAction.includes('/viewform')) {
+        bestAction = bestAction.replace(/\/viewform.*/, '/formResponse');
+      }
+      return bestAction.startsWith('http') ? bestAction : `https://docs.google.com${bestAction}`;
     }
 
     // Fallback: construct from form ID

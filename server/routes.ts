@@ -231,6 +231,85 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       };
 
+      const expandGridAnswers = (
+        inputAnswers: Record<string, string | string[]>,
+        questionsForExpansion: Array<{ fieldName?: string; type?: string; options?: Array<{ value: string; text: string; entryId?: string }> }>
+      ): Record<string, string | string[]> => {
+        const expanded: Record<string, string | string[]> = { ...inputAnswers };
+        for (const q of questionsForExpansion) {
+          if (!q?.fieldName || !q?.type) continue;
+          if (q.type !== 'multiple_choice_grid' && q.type !== 'checkbox_grid') continue;
+          if (!q.options || q.options.length === 0) continue;
+          const raw = expanded[q.fieldName];
+          if (!raw) continue;
+          const selections = Array.isArray(raw) ? raw : [raw];
+          const rowSelections = new Map<string, string[]>();
+          for (const sel of selections) {
+            if (typeof sel !== 'string') continue;
+            const [rowVal, colVal] = sel.split(':::');
+            if (!rowVal || !colVal) continue;
+            const normalizedRow = normalizeLabelKey(rowVal);
+            const rowKey = normalizedRow || String(rowVal);
+            const list = rowSelections.get(rowKey) || [];
+            list.push(colVal);
+            rowSelections.set(rowKey, list);
+          }
+          if (rowSelections.size === 0) continue;
+          let didExpand = false;
+          for (const rowOpt of q.options) {
+            const entryId = rowOpt.entryId;
+            const rowKey = rowOpt.value ?? rowOpt.text;
+            if (!entryId || !rowKey) continue;
+            const normalizedRowKey = normalizeLabelKey(String(rowKey));
+            const lookupKey = normalizedRowKey || String(rowKey);
+            const cols = rowSelections.get(lookupKey);
+            if (!cols || cols.length === 0) continue;
+            const entryName = normalizeEntryFieldName(entryId.startsWith('entry.') ? entryId : `entry.${entryId}`);
+            expanded[entryName] = q.type === 'checkbox_grid' ? cols : cols[0];
+            didExpand = true;
+          }
+          if (didExpand) {
+            delete expanded[q.fieldName];
+          }
+        }
+        return expanded;
+      };
+
+      const expandSubmitQuestions = (
+        sourceQuestions: Array<{ fieldName?: string; type?: string; required?: boolean; sectionId?: string | null; options?: Array<{ entryId?: string }> }>
+      ) => {
+        const expanded: Array<{ fieldName: string; type: any; required: boolean; sectionId?: string | null }> = [];
+        for (const q of sourceQuestions) {
+          if (!q?.fieldName || !q?.type) continue;
+          if (q.type === 'multiple_choice_grid' || q.type === 'checkbox_grid') {
+            const rows = (q.options || [])
+              .map(opt => {
+                const entryId = opt.entryId;
+                if (!entryId) return null;
+                const entryName = normalizeEntryFieldName(entryId.startsWith('entry.') ? entryId : `entry.${entryId}`);
+                return {
+                  fieldName: entryName,
+                  type: q.type === 'checkbox_grid' ? 'checkboxes' : 'multiple_choice',
+                  required: !!q.required,
+                  sectionId: q.sectionId || null
+                };
+              })
+              .filter(Boolean) as Array<{ fieldName: string; type: any; required: boolean; sectionId?: string | null }>;
+            if (rows.length > 0) {
+              expanded.push(...rows);
+              continue;
+            }
+          }
+          expanded.push({
+            fieldName: q.fieldName,
+            type: q.type,
+            required: !!q.required,
+            sectionId: q.sectionId || null
+          });
+        }
+        return expanded;
+      };
+
       // Helper: map answers using available questions with text and fieldName
       const mapAnswersToEntryIds = (
         inputAnswers: Record<string, string | string[]>,
@@ -274,21 +353,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let result;
       if (cachedForm) {
         // Submit using cached parsed data (preferred: includes hidden tokens)
+        const submitQuestions = expandSubmitQuestions(cachedForm.questions.filter(q => q.fieldName));
         const submitter = new GoogleFormSubmitter(
           cachedForm.actionUrl,
           cachedForm.hiddenTokens,
-          cachedForm.questions.filter(q => q.fieldName).map(q => ({
-            fieldName: q.fieldName!,
-            type: q.type as any,
-            required: q.required,
-            sectionId: q.sectionId || null
-          })),
+          submitQuestions,
           skippedSectionIds,
           skippedFieldNames
         );
         // Map answers using cached questions (have text + fieldName)
         const mappedAnswers = mapAnswersToEntryIds(answers, cachedForm.questions.filter(q => q.text && q.fieldName).map(q => ({ text: q.text!, fieldName: q.fieldName! })));
-        result = await submitter.submit(mappedAnswers);
+        const expandedAnswers = expandGridAnswers(mappedAnswers, cachedForm.questions);
+        result = await submitter.submit(expandedAnswers);
       } else if (formId) {
         // Fallback: build from storage when cache is missing
         let resolvedFormId = formId;
@@ -307,18 +383,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
         let questions = await storage.getQuestionsByFormId(resolvedFormId);
         // Lightweight questions used for submission only
-        let submitQuestions = questions.filter(q => q.fieldName).map(q => ({
+        let submitQuestions = expandSubmitQuestions(questions.filter(q => q.fieldName).map(q => ({
           fieldName: q.fieldName!,
           type: q.type as any,
           required: q.required,
-          sectionId: q.sectionId || q.section_id || null
-        }));
+          sectionId: q.sectionId || q.section_id || null,
+          options: (q as any).options
+        })));
         // Attempt to fetch live form to extract hidden tokens, confirm actionUrl, and refresh questions
         let hiddenTokens: Record<string, string> = {};
         let actionUrl = form.actionUrl;
 
         // Prefer these for mapping (include text)
         let mappingQuestions: Array<{ text: string; fieldName: string }> = questions.filter(q => q.text && q.fieldName).map(q => ({ text: q.text!, fieldName: q.fieldName! }));
+        let expansionQuestions: Array<any> = questions.filter(q => q.fieldName);
 
         try {
           // Derive a view URL from the stored actionUrl or formId
@@ -354,14 +432,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
             hiddenTokens = parsedForm.hiddenTokens || {};
             actionUrl = parsedForm.actionUrl || form.actionUrl;
             // Replace submission questions with live parsed versions to ensure accurate field names and required flags
-            submitQuestions = parsedForm.questions.filter(q => q.fieldName).map(q => ({
-              fieldName: q.fieldName!,
-              type: q.type as any,
-              required: q.required,
-              sectionId: q.sectionId || null
-            }));
+            submitQuestions = expandSubmitQuestions(parsedForm.questions.filter(q => q.fieldName));
             // Use parsed questions for mapping by text
             mappingQuestions = parsedForm.questions.filter(q => q.text && q.fieldName).map(q => ({ text: q.text!, fieldName: q.fieldName! }));
+            expansionQuestions = parsedForm.questions.filter(q => q.fieldName);
           } else {
             console.warn('Failed to fetch live form for hidden tokens:', response.status, response.statusText);
             notifyTeam('Failed to fetch live form for hidden tokens', {
@@ -400,7 +474,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         );
         // Map answers using available questions (parsed preferred, else storage)
         const mappedAnswers = mapAnswersToEntryIds(answers, mappingQuestions);
-        result = await submitter.submit(mappedAnswers);
+        const expandedAnswers = expandGridAnswers(mappedAnswers, expansionQuestions as any);
+        result = await submitter.submit(expandedAnswers);
       } else {
         return res.status(400).json({
           success: false,
@@ -410,19 +485,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       if (result.success) {
         log('Form submitted successfully', 'routes');
-
-        // Store response in database if needed
-        try {
-          const responseFormId = formId || (formUrl ? extractFormId(formUrl) ?? 'unknown_form' : 'unknown_form');
-          await storage.createResponse({
-            formId: responseFormId,
-            questionId: 'form_response',
-            value: JSON.stringify(answers)
-          });
-        } catch (dbError) {
-          console.warn('Failed to store response in database:', dbError);
-          // Don't fail the request if database storage fails
-        }
 
         res.json({
           success: true,
