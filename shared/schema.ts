@@ -5,25 +5,32 @@ import { z } from "zod";
 
 export interface Form {
   id: string;
-  user_id: string | null;
-  original_url: string | null;
-  beautified_url: string | null;
-  title: string;
-  description: string | null;
-  action_url: string | null;
-  total_questions: number | null;
-  theme: string;
-  sections: any | null;
-  intro_page: any | null;
-  is_anonymous: boolean;
+  // user_id: string | null; // Removed from DB schema, but might be needed for app logic compatibility
+  original_url: string | null; // Mapped from original_form_url or structure
+  beautified_url: string | null; // In structure
+  title: string; // In structure
+  description: string | null; // In structure
+  action_url: string | null; // In structure
+  total_questions: number | null; // In structure
+  theme: string; // In structure
+  sections: any | null; // In structure
+  intro_page: any | null; // In structure
+  is_anonymous: boolean; // App logic
   is_archived: boolean;
-  requires_login: boolean;
-  expires_at: string | null;
-  is_watermark_removed: boolean; // Added for subscription tiers
+  requires_login: boolean; // In structure
+  expires_at: string | null; // App logic
+  is_watermark_removed: boolean; // App logic
   created_at: string;
-  updated_at: string;
+  updated_at: string; // Mapped from last_seen_at
   introPage?: any; // camelCase alias for backward compat
   actionUrl?: string; // camelCase alias for backward compat
+  
+  // New fields from actual DB schema
+  external_provider?: string;
+  external_form_id?: string;
+  discovered_via?: string;
+  structure?: any;
+  last_seen_at?: string;
 }
 
 export interface Question {
@@ -215,6 +222,7 @@ export const insertQuestionSchema = z.object({
   sectionId: z.string().nullable().optional(),
   fieldName: z.string().optional(),
   description: z.string().nullable().optional(),
+  gridColumns: z.any().optional(),
 });
 
 export const insertResponseSchema = z.object({

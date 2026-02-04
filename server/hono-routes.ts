@@ -210,7 +210,8 @@ app.post('/api/parse', async (c) => {
                 required: question.required,
                 options: question.options || null,
                 order: question.order,
-                sectionId: question.sectionId || null
+                sectionId: question.sectionId || null,
+                gridColumns: question.gridColumns || null
             });
         }
 
@@ -410,23 +411,56 @@ app.post('/api/submit', async (c) => {
             let submitSections = form.sections || [];
 
             try {
+                let googleFormId = form.external_form_id;
+                
+                // Try to extract Google ID from original URL if not present
+                if ((!googleFormId || googleFormId === 'unknown') && form.original_url) {
+                    try {
+                        googleFormId = extractFormId(form.original_url);
+                    } catch {}
+                }
+
+                // Try to extract Google ID from action URL if not present
+                if ((!googleFormId || googleFormId === 'unknown') && form.actionUrl) {
+                    try {
+                        googleFormId = extractFormId(form.actionUrl);
+                    } catch {}
+                }
+
                 let viewUrl = form.actionUrl ? form.actionUrl.replace(/\/formResponse(?:\?.*)?$/, '/viewform') : '';
-                if (viewUrl === form.actionUrl) viewUrl = `https://docs.google.com/forms/d/e/${resolvedFormId}/viewform`;
+                
+                // If viewUrl is effectively just the actionUrl (replacement didn't change anything or wasn't needed)
+                // or if it is empty, try to construct it from the Google ID
+                if ((!viewUrl || viewUrl === form.actionUrl) && googleFormId && googleFormId !== 'unknown') {
+                    viewUrl = `https://docs.google.com/forms/d/e/${googleFormId}/viewform`;
+                }
+                
+                // Fallback: if we still don't have a viewUrl but have original_url
+                if (!viewUrl && form.original_url && form.original_url.includes('docs.google.com')) {
+                    viewUrl = form.original_url;
+                }
 
-                const response = await fetch(viewUrl, {
-                    headers: { 'User-Agent': 'Mozilla/5.0' }
-                });
+                // Ensure actionUrl is set if missing
+                if (!actionUrl && googleFormId && googleFormId !== 'unknown') {
+                    actionUrl = `https://docs.google.com/forms/d/e/${googleFormId}/formResponse`;
+                }
 
-                if (response.ok) {
-                    const html = await response.text();
-                    const parser = new GoogleFormParser(html, resolvedFormId);
-                    const parsedForm = parser.parse();
-                    hiddenTokens = parsedForm.hiddenTokens || {};
-                    actionUrl = parsedForm.actionUrl || form.actionUrl;
-                    submitQuestions = expandSubmitQuestions(parsedForm.questions.filter(q => q.fieldName));
-                    mappingQuestions = parsedForm.questions.filter(q => q.text && q.fieldName).map(q => ({ text: q.text!, fieldName: q.fieldName! }));
-                    expansionQuestions = parsedForm.questions.filter(q => q.fieldName);
-                    submitSections = parsedForm.sections || [];
+                if (viewUrl) {
+                    const response = await fetch(viewUrl, {
+                        headers: { 'User-Agent': 'Mozilla/5.0' }
+                    });
+
+                    if (response.ok) {
+                        const html = await response.text();
+                        const parser = new GoogleFormParser(html, resolvedFormId);
+                        const parsedForm = parser.parse();
+                        hiddenTokens = parsedForm.hiddenTokens || {};
+                        actionUrl = parsedForm.actionUrl || form.actionUrl;
+                        submitQuestions = expandSubmitQuestions(parsedForm.questions.filter(q => q.fieldName));
+                        mappingQuestions = parsedForm.questions.filter(q => q.text && q.fieldName).map(q => ({ text: q.text!, fieldName: q.fieldName! }));
+                        expansionQuestions = parsedForm.questions.filter(q => q.fieldName);
+                        submitSections = parsedForm.sections || [];
+                    }
                 }
             } catch (tokenErr) {
                 console.warn('Error retrieving hidden tokens:', tokenErr);

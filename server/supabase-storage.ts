@@ -2,6 +2,7 @@ import { supabaseAdmin } from "./supabase";
 import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse, type User, type UpsertUser, type GuestLink, type InsertGuestLink, type AnalyticsEvent, type InsertAnalyticsEvent } from "@shared/schema";
 import { randomUUID } from "crypto";
 import type { IStorage } from "./storage";
+import { extractFormId } from "./form-parser";
 
 const BASE62_CHARS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const BASE62 = BigInt(62);
@@ -68,43 +69,98 @@ export class SupabaseStorage implements IStorage {
         return data as unknown as User;
     }
 
+    // Helper to map DB form to App Form
+    private mapDatabaseFormToAppForm(dbForm: any): Form {
+        const structure = dbForm.structure || {};
+        return {
+            id: dbForm.id,
+            // user_id: dbForm.user_id || null, // Removed from DB schema
+            original_url: dbForm.original_form_url || structure.originalUrl,
+            beautified_url: dbForm.beautified_url || structure.beautified_url || structure.beautifiedUrl || null,
+            title: dbForm.title || structure.title || "Untitled Form",
+            description: dbForm.description || structure.description || null,
+            action_url: dbForm.action_url || structure.action_url || structure.actionUrl || null,
+            total_questions: structure.total_questions || structure.totalQuestions || 0,
+            theme: structure.theme || "indigo",
+            sections: structure.sections || null,
+            intro_page: structure.intro_page || structure.introPage || null,
+            is_anonymous: false, // Default
+            is_archived: dbForm.is_archived || false,
+            requires_login: structure.requires_login || structure.requiresLogin || false,
+            expires_at: null,
+            is_watermark_removed: false,
+            created_at: dbForm.created_at,
+            updated_at: dbForm.last_seen_at || new Date().toISOString(),
+            // Compatibility aliases
+            introPage: structure.intro_page || structure.introPage || null,
+            actionUrl: structure.action_url || structure.actionUrl || null,
+            
+            // New fields from actual DB schema
+            external_provider: dbForm.external_provider,
+            external_form_id: dbForm.external_form_id,
+            discovered_via: dbForm.discovered_via,
+            structure: structure,
+            last_seen_at: dbForm.last_seen_at
+        } as Form;
+    }
+
     // Form operations
     async createForm(insertForm: InsertForm, customId?: string): Promise<Form> {
         const id = customId || randomUUID();
         // Generate a random short code (8 chars) for the beautified URL
-        // instead of relying on the ID which might be incompatible
         const shortCode = Math.random().toString(36).substring(2, 10);
         const beautifiedUrl = `/f/${shortCode}`;
+        
+        // Extract Google Form ID
+        let externalFormId = "unknown";
+        try {
+            externalFormId = extractFormId(insertForm.originalUrl) || "unknown";
+        } catch (e) {
+            console.warn("Could not extract form ID:", e);
+        }
+
+        // Store application-specific data in the 'structure' JSONB column
+        // to match the user's schema which lacks specific columns.
+        const structure = {
+            title: insertForm.title,
+            description: insertForm.description,
+            total_questions: insertForm.totalQuestions,
+            theme: insertForm.theme || "indigo",
+            sections: insertForm.sections,
+            requires_login: insertForm.requiresLogin,
+            intro_page: insertForm.introPage,
+            action_url: insertForm.actionUrl,
+            beautified_url: beautifiedUrl,
+            original_url: insertForm.originalUrl // Redundant but safe
+        };
+
+        const payload = {
+            id,
+            external_provider: 'google_forms',
+            external_form_id: externalFormId,
+            original_form_url: insertForm.originalUrl,
+            structure: structure,
+            created_at: new Date(),
+            last_seen_at: new Date(),
+            is_archived: false,
+            // Populate columns from user schema
+            title: insertForm.title,
+            description: insertForm.description,
+            action_url: insertForm.actionUrl,
+            beautified_url: beautifiedUrl
+        };
+
         const { data, error } = await supabaseAdmin
             .from('forms')
-            .insert({
-                id,
-                title: insertForm.title,
-                description: insertForm.description,
-                action_url: insertForm.actionUrl, // Map camelCase to snake_case
-                total_questions: insertForm.totalQuestions,
-                theme: insertForm.theme || "indigo",
-                sections: insertForm.sections,
-                requires_login: insertForm.requiresLogin,
-                intro_page: insertForm.introPage,
-                beautified_url: beautifiedUrl,
-                created_at: new Date(),
-                updated_at: new Date()
-            })
+            .insert(payload)
             .select()
             .single();
 
-        if (error) throw new Error(`Failed to create form: ${error.message}`);
+        if (error) {
+            throw new Error(`Failed to create form: ${error.message}`);
+        }
 
-        // Map back to camelCase for the app to consume safely
-        const form = data as any;
-        return {
-            ...form,
-            actionUrl: form.action_url,
-            introPage: form.intro_page,
-            requiresLogin: form.requires_login,
-            totalQuestions: form.total_questions,
-        } as Form;
+        return this.mapDatabaseFormToAppForm(data);
     }
 
     async getForm(id: string): Promise<Form | undefined> {
@@ -118,107 +174,114 @@ export class SupabaseStorage implements IStorage {
 
         if (error || !data) return undefined;
 
-        const form = data as any;
-        return {
-            ...form,
-            actionUrl: form.action_url,
-            introPage: form.intro_page,
-            requiresLogin: form.requires_login,
-            totalQuestions: form.total_questions,
-        } as Form;
+        return this.mapDatabaseFormToAppForm(data);
     }
 
     async getFormByGoogleId(googleId: string): Promise<Form | undefined> {
-        // Search by action_url containing the ID
+        // Search by external_form_id
         const { data, error } = await supabaseAdmin
             .from('forms')
             .select('*')
-            .ilike('action_url', `%${googleId}%`)
-            .maybeSingle(); // Use maybeSingle() to avoid error if not found, or single() catches error
+            .eq('external_form_id', googleId)
+            .maybeSingle();
 
-        if (error || !data) return undefined;
+        if (data) {
+            return this.mapDatabaseFormToAppForm(data);
+        }
 
-        const form = data as any;
-        return {
-            ...form,
-            actionUrl: form.action_url,
-            introPage: form.intro_page,
-            requiresLogin: form.requires_login,
-            totalQuestions: form.total_questions,
-        } as Form;
+        // Fallback: search in original_form_url
+        const { data: data2, error: error2 } = await supabaseAdmin
+            .from('forms')
+            .select('*')
+            .ilike('original_form_url', `%${googleId}%`)
+            .maybeSingle();
+
+        if (data2) {
+            return this.mapDatabaseFormToAppForm(data2);
+        }
+
+        return undefined;
     }
 
     async getFormByBeautifiedUrl(beautifiedUrl: string): Promise<Form | undefined> {
+        // Search inside the structure JSONB column
+        // Note: beautified_url in structure might be stored as 'beautified_url' or 'beautifiedUrl' depending on how it was saved.
+        // We search for both just in case, or standardize. We standardized on 'beautified_url' in createForm.
+        
         const { data, error } = await supabaseAdmin
             .from('forms')
             .select('*')
-            .eq('beautified_url', beautifiedUrl)
-            .single();
+            .eq('structure->>beautified_url', beautifiedUrl)
+            .maybeSingle();
 
-        if (error || !data) return undefined;
+        if (data) {
+            return this.mapDatabaseFormToAppForm(data);
+        }
 
-        const form = data as any;
-        return {
-            ...form,
-            actionUrl: form.action_url,
-            introPage: form.intro_page,
-            requiresLogin: form.requires_login,
-            totalQuestions: form.total_questions,
-        } as Form;
+        return undefined;
     }
 
     async updateForm(id: string, updatedForm: Form): Promise<Form | undefined> {
+        // First get existing form to merge structure
+        const existing = await this.getForm(id);
+        if (!existing) return undefined;
+
+        // We need to fetch the raw row to get the existing structure JSON
+        const { data: rawData } = await supabaseAdmin.from('forms').select('structure').eq('id', id).single();
+        const existingStructure = rawData?.structure || {};
+
         const actionUrl = (updatedForm as any).actionUrl ?? updatedForm.action_url;
         const introPage = (updatedForm as any).introPage ?? updatedForm.intro_page;
         const totalQuestions = (updatedForm as any).totalQuestions ?? updatedForm.total_questions;
         const requiresLogin = (updatedForm as any).requiresLogin ?? updatedForm.requires_login;
+
+        const newStructure = {
+            ...existingStructure,
+            title: updatedForm.title,
+            description: updatedForm.description,
+            theme: updatedForm.theme,
+            action_url: actionUrl,
+            total_questions: totalQuestions,
+            sections: updatedForm.sections,
+            intro_page: introPage,
+            requires_login: requiresLogin
+        };
+
         const { data, error } = await supabaseAdmin
             .from('forms')
             .update({
-                title: updatedForm.title,
-                description: updatedForm.description,
-                theme: updatedForm.theme,
-                action_url: actionUrl,
-                total_questions: totalQuestions,
-                sections: updatedForm.sections,
-                intro_page: introPage,
-                requires_login: requiresLogin,
-                updated_at: new Date()
+                structure: newStructure,
+                last_seen_at: new Date()
             })
             .eq('id', id)
             .select()
             .single();
 
-        if (error) return undefined;
+        if (error || !data) return undefined;
 
-        const form = data as any;
-        return {
-            ...form,
-            actionUrl: form.action_url,
-            introPage: form.intro_page,
-            requiresLogin: form.requires_login,
-            totalQuestions: form.total_questions,
-        } as Form;
+        return this.mapDatabaseFormToAppForm(data);
     }
 
     async updateFormTheme(id: string, theme: string): Promise<Form | undefined> {
+        // Fetch raw structure first
+        const { data: rawData } = await supabaseAdmin.from('forms').select('structure').eq('id', id).single();
+        if (!rawData) return undefined;
+
+        const newStructure = {
+            ...rawData.structure,
+            theme: theme
+        };
+
         const { data, error } = await supabaseAdmin
             .from('forms')
-            .update({ theme, updated_at: new Date() })
+            .update({ structure: newStructure, last_seen_at: new Date() })
             .eq('id', id)
             .select()
             .single();
 
-        if (error) return undefined;
+        if (error || !data) return undefined;
 
-        const form = data as any;
-        return {
-            ...form,
-            actionUrl: form.action_url,
-            introPage: form.intro_page,
-            requiresLogin: form.requires_login,
-            totalQuestions: form.total_questions,
-        } as Form;
+        return this.mapDatabaseFormToAppForm(data);
     }
 
     // Question operations
@@ -229,7 +292,7 @@ export class SupabaseStorage implements IStorage {
             .insert({
                 id,
                 form_id: insertQuestion.formId,
-                text: insertQuestion.text,
+                title: insertQuestion.text,
                 description: insertQuestion.description,
                 type: insertQuestion.type,
                 required: insertQuestion.required,
@@ -237,6 +300,7 @@ export class SupabaseStorage implements IStorage {
                 field_name: insertQuestion.fieldName,
                 order_index: insertQuestion.order,
                 section_id: insertQuestion.sectionId,
+                grid_columns: insertQuestion.gridColumns,
                 created_at: new Date(),
                 updated_at: new Date()
             })
@@ -250,7 +314,8 @@ export class SupabaseStorage implements IStorage {
             ...q,
             fieldName: q.field_name,
             sectionId: q.section_id,
-            order: q.order_index
+            order: q.order_index,
+            text: q.title // Alias title to text
         } as Question;
     }
 
@@ -267,7 +332,8 @@ export class SupabaseStorage implements IStorage {
             ...q,
             fieldName: q.field_name,
             sectionId: q.section_id,
-            order: q.order_index
+            order: q.order_index,
+            text: q.title // Alias title to text
         })) as Question[];
     }
 
@@ -285,6 +351,11 @@ export class SupabaseStorage implements IStorage {
                 ? insertResponse.value
                 : JSON.stringify(insertResponse.value);
 
+        // Check if responses table exists and structure.
+        // If responses table does not exist or has different schema, this will fail.
+        // Assuming 'responses' table from reference schema:
+        // id, form_id, question_id, value (text), submitted_at
+        
         const { data, error } = await supabaseAdmin
             .from('responses')
             .insert({
@@ -297,7 +368,11 @@ export class SupabaseStorage implements IStorage {
             .select()
             .single();
 
-        if (error) throw new Error(`Failed to create response: ${error.message}`);
+        if (error) {
+            // Fallback: Check if response should be stored in JSONB or other format?
+            // For now, throw error to see what happens.
+            throw new Error(`Failed to create response: ${error.message}`);
+        }
 
         return data as Response;
     }
@@ -307,7 +382,7 @@ export class SupabaseStorage implements IStorage {
             .from('responses')
             .select('*')
             .eq('form_id', formId)
-            .order('submitted_at', { ascending: true });
+            .order('submitted_at', { ascending: false });
 
         if (error) return [];
         return data as Response[];
