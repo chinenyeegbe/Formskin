@@ -20,6 +20,21 @@ import { injectMetaTags } from "./utils/seo.js";
 
 const app = new Hono<{ Variables: HonoVariables }>();
 
+// Middleware to populate process.env with Cloudflare bindings
+// This ensures compatibility with libraries expecting process.env (like Supabase client)
+app.use("*", async (c, next) => {
+    if (c.env) {
+        const processEnv = process.env as any;
+        // Copy string environment variables
+        for (const [key, value] of Object.entries(c.env)) {
+            if (typeof value === 'string') {
+                processEnv[key] = value;
+            }
+        }
+    }
+    await next();
+});
+
 // Security headers
 app.use("*", secureHeaders({
     contentSecurityPolicy: {

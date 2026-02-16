@@ -164,7 +164,8 @@ app.post('/api/parse', async (c) => {
         const questionsWithIds = parsedForm.questions.map((question, index) => ({
             ...question,
             id: `question_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
-            formId
+            formId,
+            title: question.text // Alias text to title for frontend compatibility
         }));
 
         const formWithIds = {
