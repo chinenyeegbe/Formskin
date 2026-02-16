@@ -1,15 +1,18 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
+import { useSupabaseAuth } from "@/contexts/SupabaseAuthContext";
+import { Settings, LogOut, LayoutDashboard, ChevronDown, User } from "lucide-react";
 
 export function Navbar() {
     const [location, navigate] = useLocation();
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+    const { user, loading, signOut } = useSupabaseAuth();
 
     const scrollToSection = (sectionId: string) => {
         if (location !== "/") {
             navigate("/");
-            // Short timeout to allow navigation to complete before scrolling
             setTimeout(() => {
                 const element = document.getElementById(sectionId);
                 if (element) {
@@ -34,6 +37,20 @@ export function Navbar() {
         }
     };
 
+    const handleSignOut = async () => {
+        try {
+            await signOut();
+            setIsUserMenuOpen(false);
+            navigate("/");
+        } catch (error) {
+            console.error("Failed to sign out:", error);
+        }
+    };
+
+    const isLoggedIn = !loading && !!user;
+    const userEmail = user?.email || "";
+    const userInitial = userEmail ? userEmail[0].toUpperCase() : "U";
+
     return (
         <nav className="fixed top-0 w-full bg-white/80 backdrop-blur-sm border-b border-gray-200 z-50">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -51,30 +68,94 @@ export function Navbar() {
 
                     {/* Desktop Navigation */}
                     <div className="hidden md:flex items-center space-x-8">
-                        <button
-                            onClick={() => handleNavClick("/", "features")}
-                            className="text-gray-600 hover:text-primary transition-colors font-medium bg-transparent border-none cursor-pointer"
-                        >
-                            Features
-                        </button>
-                        <button
-                            onClick={() => handleNavClick("/", "how-it-works")}
-                            className="text-gray-600 hover:text-primary transition-colors font-medium bg-transparent border-none cursor-pointer"
-                        >
-                            How It Works
-                        </button>
-                        <button
-                            onClick={() => handleNavClick("/pricing")}
-                            className="text-gray-600 hover:text-primary transition-colors font-medium bg-transparent border-none cursor-pointer"
-                        >
-                            Pricing
-                        </button>
-                        <Button onClick={() => handleNavClick("/login")} variant="ghost" className="text-gray-600">
-                            Sign In
-                        </Button>
-                        <Button onClick={() => handleNavClick("/signup")} className="bg-primary hover:bg-primary-hover">
-                            Get Started
-                        </Button>
+                        {isLoggedIn ? (
+                            <>
+                                <button
+                                    onClick={() => handleNavClick("/dashboard")}
+                                    className={`flex items-center gap-1.5 transition-colors font-medium bg-transparent border-none cursor-pointer ${location === "/dashboard" ? "text-primary" : "text-gray-600 hover:text-primary"
+                                        }`}
+                                >
+                                    <LayoutDashboard className="w-4 h-4" />
+                                    Dashboard
+                                </button>
+                                <button
+                                    onClick={() => handleNavClick("/settings")}
+                                    className={`flex items-center gap-1.5 transition-colors font-medium bg-transparent border-none cursor-pointer ${location === "/settings" ? "text-primary" : "text-gray-600 hover:text-primary"
+                                        }`}
+                                >
+                                    <Settings className="w-4 h-4" />
+                                    Settings
+                                </button>
+
+                                {/* User dropdown */}
+                                <div className="relative">
+                                    <button
+                                        onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+                                        className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors cursor-pointer border-none"
+                                    >
+                                        <div className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center text-sm font-semibold">
+                                            {userInitial}
+                                        </div>
+                                        <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${isUserMenuOpen ? "rotate-180" : ""}`} />
+                                    </button>
+
+                                    {isUserMenuOpen && (
+                                        <>
+                                            <div className="fixed inset-0 z-40" onClick={() => setIsUserMenuOpen(false)} />
+                                            <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl shadow-lg border border-gray-200 py-2 z-50">
+                                                <div className="px-4 py-3 border-b border-gray-100">
+                                                    <p className="text-sm font-medium text-gray-900 truncate">{userEmail}</p>
+                                                    <p className="text-xs text-gray-500 mt-0.5">Signed in</p>
+                                                </div>
+                                                <button
+                                                    onClick={() => { handleNavClick("/settings"); setIsUserMenuOpen(false); }}
+                                                    className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer border-none bg-transparent text-left"
+                                                >
+                                                    <User className="w-4 h-4 text-gray-400" />
+                                                    Account Settings
+                                                </button>
+                                                <div className="border-t border-gray-100 mt-1 pt-1">
+                                                    <button
+                                                        onClick={handleSignOut}
+                                                        className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors cursor-pointer border-none bg-transparent text-left"
+                                                    >
+                                                        <LogOut className="w-4 h-4" />
+                                                        Sign Out
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
+                            </>
+                        ) : (
+                            <>
+                                <button
+                                    onClick={() => handleNavClick("/", "features")}
+                                    className="text-gray-600 hover:text-primary transition-colors font-medium bg-transparent border-none cursor-pointer"
+                                >
+                                    Features
+                                </button>
+                                <button
+                                    onClick={() => handleNavClick("/", "how-it-works")}
+                                    className="text-gray-600 hover:text-primary transition-colors font-medium bg-transparent border-none cursor-pointer"
+                                >
+                                    How It Works
+                                </button>
+                                <button
+                                    onClick={() => handleNavClick("/pricing")}
+                                    className="text-gray-600 hover:text-primary transition-colors font-medium bg-transparent border-none cursor-pointer"
+                                >
+                                    Pricing
+                                </button>
+                                <Button onClick={() => handleNavClick("/login")} variant="ghost" className="text-gray-600">
+                                    Sign In
+                                </Button>
+                                <Button onClick={() => handleNavClick("/signup")} className="bg-primary hover:bg-primary-hover">
+                                    Get Started
+                                </Button>
+                            </>
+                        )}
                     </div>
 
                     {/* Mobile Menu Button */}
@@ -100,32 +181,65 @@ export function Navbar() {
             {/* Mobile Menu */}
             {isMobileMenuOpen && (
                 <div className="md:hidden bg-white border-t border-gray-200 py-4 px-4 space-y-4 shadow-lg">
-                    <button
-                        onClick={() => handleNavClick("/", "features")}
-                        className="block w-full text-left py-2 text-gray-600 hover:text-primary font-medium"
-                    >
-                        Features
-                    </button>
-                    <button
-                        onClick={() => handleNavClick("/", "how-it-works")}
-                        className="block w-full text-left py-2 text-gray-600 hover:text-primary font-medium"
-                    >
-                        How It Works
-                    </button>
-                    <button
-                        onClick={() => handleNavClick("/pricing")}
-                        className="block w-full text-left py-2 text-gray-600 hover:text-primary font-medium"
-                    >
-                        Pricing
-                    </button>
-                    <div className="pt-4 flex flex-col space-y-3">
-                        <Button onClick={() => handleNavClick("/login")} variant="outline" className="w-full justify-center">
-                            Sign In
-                        </Button>
-                        <Button onClick={() => handleNavClick("/signup")} className="w-full justify-center">
-                            Get Started
-                        </Button>
-                    </div>
+                    {isLoggedIn ? (
+                        <>
+                            <div className="flex items-center gap-3 pb-3 border-b border-gray-100">
+                                <div className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-sm font-semibold">
+                                    {userInitial}
+                                </div>
+                                <p className="text-sm font-medium text-gray-900 truncate">{userEmail}</p>
+                            </div>
+                            <button
+                                onClick={() => handleNavClick("/dashboard")}
+                                className="flex items-center gap-2 w-full text-left py-2 text-gray-600 hover:text-primary font-medium"
+                            >
+                                <LayoutDashboard className="w-4 h-4" />
+                                Dashboard
+                            </button>
+                            <button
+                                onClick={() => handleNavClick("/settings")}
+                                className="flex items-center gap-2 w-full text-left py-2 text-gray-600 hover:text-primary font-medium"
+                            >
+                                <Settings className="w-4 h-4" />
+                                Settings
+                            </button>
+                            <div className="pt-3 border-t border-gray-100">
+                                <Button onClick={handleSignOut} variant="outline" className="w-full justify-center text-red-600 border-red-200 hover:bg-red-50">
+                                    <LogOut className="w-4 h-4 mr-2" />
+                                    Sign Out
+                                </Button>
+                            </div>
+                        </>
+                    ) : (
+                        <>
+                            <button
+                                onClick={() => handleNavClick("/", "features")}
+                                className="block w-full text-left py-2 text-gray-600 hover:text-primary font-medium"
+                            >
+                                Features
+                            </button>
+                            <button
+                                onClick={() => handleNavClick("/", "how-it-works")}
+                                className="block w-full text-left py-2 text-gray-600 hover:text-primary font-medium"
+                            >
+                                How It Works
+                            </button>
+                            <button
+                                onClick={() => handleNavClick("/pricing")}
+                                className="block w-full text-left py-2 text-gray-600 hover:text-primary font-medium"
+                            >
+                                Pricing
+                            </button>
+                            <div className="pt-4 flex flex-col space-y-3">
+                                <Button onClick={() => handleNavClick("/login")} variant="outline" className="w-full justify-center">
+                                    Sign In
+                                </Button>
+                                <Button onClick={() => handleNavClick("/signup")} className="w-full justify-center">
+                                    Get Started
+                                </Button>
+                            </div>
+                        </>
+                    )}
                 </div>
             )}
         </nav>

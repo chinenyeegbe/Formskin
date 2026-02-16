@@ -1,7 +1,22 @@
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
+  const [location, navigate] = useLocation();
+
+  const scrollToHowItWorks = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (location !== "/") {
+      navigate("/");
+      setTimeout(() => {
+        const element = document.getElementById("how-it-works");
+        if (element) element.scrollIntoView({ behavior: "smooth" });
+      }, 150);
+    } else {
+      const element = document.getElementById("how-it-works");
+      if (element) element.scrollIntoView({ behavior: "smooth" });
+    }
+  };
 
   return (
     <footer className="bg-white border-t border-gray-200 mt-auto">
@@ -17,9 +32,13 @@ export function Footer() {
             <Link href="/terms" className="text-gray-500 hover:text-gray-700 text-sm transition-colors">
               Terms
             </Link>
-            <Link href="/how-it-works" className="text-gray-500 hover:text-gray-700 text-sm transition-colors">
+            <a
+              href="#how-it-works"
+              onClick={scrollToHowItWorks}
+              className="text-gray-500 hover:text-gray-700 text-sm transition-colors cursor-pointer"
+            >
               How It Works
-            </Link>
+            </a>
           </div>
         </div>
       </div>

@@ -5,6 +5,7 @@ import { createServer as createViteServer, createLogger } from "vite";
 import viteConfig from "../vite.config";
 import { nanoid } from "nanoid";
 import { serveStatic as nodeServeStatic } from "@hono/node-server/serve-static";
+import { injectMetaTags } from "./utils/seo.js";
 
 const viteLogger = createLogger();
 
@@ -51,7 +52,8 @@ export async function setupVite(app: Hono<any>) {
               `src="/src/main.tsx?v=${nanoid()}"`,
             );
             const page = await vite.transformIndexHtml(url, template);
-            resolve(c.html(page));
+            const enrichedPage = await injectMetaTags(page, url);
+            resolve(c.html(enrichedPage));
           } catch (e) {
             vite.ssrFixStacktrace(e as Error);
             resolve(next());
@@ -65,7 +67,8 @@ export async function setupVite(app: Hono<any>) {
       const clientTemplate = path.resolve(import.meta.dirname, "..", "client", "index.html");
       let template = await fs.promises.readFile(clientTemplate, "utf-8");
       const page = await vite.transformIndexHtml(url, template);
-      return c.html(page);
+      const enrichedPage = await injectMetaTags(page, url);
+      return c.html(enrichedPage);
     } catch (e) {
       return await next();
     }
@@ -82,9 +85,15 @@ export function serveStatic(app: Hono<any>) {
   }
 
   app.use("/assets/*", nodeServeStatic({ root: distPath }));
+  app.use("/robots.txt", nodeServeStatic({ root: distPath }));
+  app.use("/sitemap.xml", nodeServeStatic({ root: distPath }));
+  app.use("/manifest.json", nodeServeStatic({ root: distPath }));
+  app.use("/favicon.svg", nodeServeStatic({ root: distPath }));
+  app.use("/llms.txt", nodeServeStatic({ root: distPath }));
 
   app.get("*", async (c) => {
     const html = await fs.promises.readFile(path.resolve(distPath, "index.html"), "utf-8");
-    return c.html(html);
+    const enrichedHtml = await injectMetaTags(html, c.req.path);
+    return c.html(enrichedHtml);
   });
 }

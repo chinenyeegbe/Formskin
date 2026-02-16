@@ -3,12 +3,11 @@
 
 User-agent: *
 Allow: /
-Allow: /features
-Allow: /how-it-works
 Allow: /pricing
 
 # Disallow private/dynamic pages
 Disallow: /dashboard
+Disallow: /settings
 Disallow: /customize/*
 Disallow: /f/*
 Disallow: /guest/*

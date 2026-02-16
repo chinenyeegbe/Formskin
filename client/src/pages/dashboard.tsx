@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, ExternalLink, Archive, Clock, Link2, Users, MousePointerClick, FileText, Activity, AlertCircle, TrendingUp } from 'lucide-react';
+import { Plus, ExternalLink, Archive, Clock, Link2, Users, MousePointerClick, FileText, Activity, AlertCircle, TrendingUp, Settings } from 'lucide-react';
+import { Navbar } from '@/components/navbar';
 import { format } from 'date-fns';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
@@ -76,15 +77,15 @@ export default function Dashboard() {
       localStorage.removeItem('pendingPlan');
       const pendingBilling = localStorage.getItem('pendingBilling');
       localStorage.removeItem('pendingBilling');
-      
+
       if (pendingPlan === 'starter') {
         // Trigger Paddle checkout for Starter plan
         // Monthly ($15): pri_01kfpmbtdstckzp6e6wkqssgp7
         // Yearly ($120): pri_01kfpmbtgpt1cdr460771nrze2
-        const priceId = pendingBilling === 'yearly' 
-            ? 'pri_01kfpmbtgpt1cdr460771nrze2' 
-            : 'pri_01kfpmbtdstckzp6e6wkqssgp7';
-            
+        const priceId = pendingBilling === 'yearly'
+          ? 'pri_01kfpmbtgpt1cdr460771nrze2'
+          : 'pri_01kfpmbtdstckzp6e6wkqssgp7';
+
         openCheckout(priceId, user.email, user.id);
       } else if (pendingPlan === 'free') {
         // Already handled by default, just show a welcome message potentially
@@ -99,7 +100,7 @@ export default function Dashboard() {
     const pendingClaim = localStorage.getItem('pendingClaim');
     if (pendingClaim && user) {
       localStorage.removeItem('pendingClaim');
-      
+
       apiRequest('POST', '/api/forms/claim', { formId: pendingClaim })
         .then(() => {
           toast({
@@ -151,7 +152,8 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50">
-      <div className="max-w-7xl mx-auto px-4 py-8">
+      <Navbar />
+      <div className="max-w-7xl mx-auto px-4 pt-24 pb-8">
         {/* Header */}
         <div className="flex justify-between items-center mb-8">
           <div>
@@ -162,7 +164,7 @@ export default function Dashboard() {
               Manage your beautified Google Forms
             </p>
           </div>
-          <div className="flex gap-4">
+          <div className="flex gap-3">
             <Button
               onClick={() => navigate('/')}
               variant="outline"
@@ -172,11 +174,13 @@ export default function Dashboard() {
               Create New Form
             </Button>
             <Button
-              onClick={handleLogout}
-              variant="outline"
-              data-testid="button-logout"
+              onClick={() => navigate('/settings')}
+              variant="ghost"
+              size="icon"
+              data-testid="button-settings"
+              className="text-gray-500 hover:text-gray-700"
             >
-              Log Out
+              <Settings className="w-5 h-5" />
             </Button>
           </div>
         </div>
@@ -190,9 +194,9 @@ export default function Dashboard() {
                   <AlertCircle className="w-5 h-5" />
                   <p className="font-medium">Failed to load dashboard summary</p>
                 </div>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => refetchSummary()}
                   className="bg-white border-red-200 hover:bg-red-50 text-red-700"
                 >
@@ -276,47 +280,47 @@ export default function Dashboard() {
                   <AreaChart data={summary.chartData}>
                     <defs>
                       <linearGradient id="colorViews" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#6366f1" stopOpacity={0.1}/>
-                        <stop offset="95%" stopColor="#6366f1" stopOpacity={0}/>
+                        <stop offset="5%" stopColor="#6366f1" stopOpacity={0.1} />
+                        <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
                       </linearGradient>
                       <linearGradient id="colorSubs" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.1}/>
-                        <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.1} />
+                        <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
-                    <XAxis 
-                      dataKey="date" 
+                    <XAxis
+                      dataKey="date"
                       axisLine={false}
                       tickLine={false}
                       tick={{ fill: '#6b7280', fontSize: 12 }}
                       dy={10}
                     />
-                    <YAxis 
+                    <YAxis
                       axisLine={false}
                       tickLine={false}
                       tick={{ fill: '#6b7280', fontSize: 12 }}
                     />
-                    <Tooltip 
+                    <Tooltip
                       contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                     />
-                    <Area 
-                      type="monotone" 
-                      dataKey="views" 
-                      stroke="#6366f1" 
+                    <Area
+                      type="monotone"
+                      dataKey="views"
+                      stroke="#6366f1"
                       strokeWidth={2}
-                      fillOpacity={1} 
-                      fill="url(#colorViews)" 
-                      name="Views" 
+                      fillOpacity={1}
+                      fill="url(#colorViews)"
+                      name="Views"
                     />
-                    <Area 
-                      type="monotone" 
-                      dataKey="submissions" 
-                      stroke="#10b981" 
+                    <Area
+                      type="monotone"
+                      dataKey="submissions"
+                      stroke="#10b981"
                       strokeWidth={2}
-                      fillOpacity={1} 
-                      fill="url(#colorSubs)" 
-                      name="Submissions" 
+                      fillOpacity={1}
+                      fill="url(#colorSubs)"
+                      name="Submissions"
                     />
                   </AreaChart>
                 </ResponsiveContainer>
@@ -337,14 +341,13 @@ export default function Dashboard() {
                 {summary.recentActivity.map((activity, index) => (
                   <div key={index} className="p-4 flex items-center justify-between hover:bg-gray-50 transition-colors">
                     <div className="flex items-center gap-4">
-                      <div className={`p-2 rounded-full ${
-                        activity.eventType === 'form_submitted' ? 'bg-green-100 text-green-600' :
-                        activity.eventType === 'page_view' ? 'bg-blue-100 text-blue-600' :
-                        'bg-gray-100 text-gray-600'
-                      }`}>
+                      <div className={`p-2 rounded-full ${activity.eventType === 'form_submitted' ? 'bg-green-100 text-green-600' :
+                          activity.eventType === 'page_view' ? 'bg-blue-100 text-blue-600' :
+                            'bg-gray-100 text-gray-600'
+                        }`}>
                         {activity.eventType === 'form_submitted' ? <FileText className="w-4 h-4" /> :
-                         activity.eventType === 'page_view' ? <Users className="w-4 h-4" /> :
-                         <Activity className="w-4 h-4" />}
+                          activity.eventType === 'page_view' ? <Users className="w-4 h-4" /> :
+                            <Activity className="w-4 h-4" />}
                       </div>
                       <div>
                         <p className="font-medium text-gray-900">{activity.formTitle}</p>

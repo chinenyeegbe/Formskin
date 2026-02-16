@@ -21,6 +21,7 @@ import Terms from "@/pages/terms";
 import Cookies from "@/pages/cookies";
 import Pricing from "@/pages/pricing";
 import FormAnalytics from "@/pages/form-analytics";
+import Settings from "@/pages/settings";
 
 function Router() {
   return (
@@ -43,6 +44,7 @@ function Router() {
           <Route path="/terms" component={Terms} />
           <Route path="/cookies" component={Cookies} />
           <Route path="/pricing" component={Pricing} />
+          <Route path="/settings" component={Settings} />
           <Route component={NotFound} />
         </Switch>
       </div>

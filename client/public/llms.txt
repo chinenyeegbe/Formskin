@@ -1,0 +1,61 @@
+# Fyll
+
+> Turn Google Forms into forms people actually complete.
+
+Fyll is a web application that transforms standard Google Forms into beautiful, one-question-per-screen experiences that get 86% more responses. Users paste a Google Form URL, choose a theme, and get a shareable fyll.cc link — no coding or account required.
+
+## Core Value Proposition
+
+- Converts any public Google Form into a modern, mobile-first experience in under 60 seconds
+- One-question-per-screen flow with smooth animations and progress tracking
+- Shareable short links (fyll.cc/abc123) that look professional
+- Responses are submitted directly to the original Google Form — no data leaves Google
+- Free to use, no credit card required
+
+## How It Works
+
+1. Paste a Google Forms URL (docs.google.com/forms or forms.gle)
+2. Fyll parses the form structure and creates a beautified version
+3. Choose from professional themes and customize branding
+4. Share the fyll.cc link — respondents complete the form in a modern UI
+5. All responses flow directly into Google Forms as usual
+
+## Features
+
+- **One-Question-Per-Screen**: Each question appears individually for a focused, distraction-free experience
+- **Professional Themes**: Multiple built-in themes with customizable colors and branding
+- **Mobile-First Design**: Responsive layouts that look great on any device
+- **Progress Tracking**: Visual progress bar shows respondents how far along they are
+- **Smart Validation**: Real-time form validation before submission
+- **Analytics**: Track views, submissions, and completion rates
+- **Custom Branding**: Add your own logo and colors (premium)
+- **Section Support**: Multi-section forms with conditional logic are fully supported
+- **Grid Questions**: Full support for grid/matrix question types
+
+## Pricing
+
+- **Free**: Up to 3 forms, basic themes, fyll.cc links
+- **Starter** ($15/month or $120/year): Unlimited forms, all themes, analytics, custom branding
+- **Pro**: Coming soon — team collaboration, API access, priority support
+
+## Technical Details
+
+- Built with React, TypeScript, and Hono
+- Powered by Supabase for authentication and data storage
+- Payments processed via Paddle
+- Passwordless authentication via magic links
+- Forms are parsed client-side from Google's public form data
+- Submissions are proxied to Google Forms to avoid CORS issues
+
+## Contact
+
+- Website: https://fyll.cc
+- Support: support@fyll.cc
+- Twitter: https://twitter.com/fyllcc
+
+## Links
+
+- Homepage: https://fyll.cc
+- Pricing: https://fyll.cc/pricing
+- Privacy Policy: https://fyll.cc/privacy
+- Terms of Service: https://fyll.cc/terms

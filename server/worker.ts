@@ -16,6 +16,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { type HonoVariables } from "./auth.js";
 import honoRoutes from "./hono-routes.js";
 import supabaseRoutes from "./supabaseRoutes.js";
+import { injectMetaTags } from "./utils/seo.js";
 
 const app = new Hono<{ Variables: HonoVariables }>();
 
@@ -84,6 +85,53 @@ app.onError((err, c) => {
 app.use("*", async (c, next) => {
     await next();
     c.res.headers.delete("Permissions-Policy");
+});
+
+// Catch-all: serve static assets from ASSETS binding with SEO injection for form pages
+app.get("*", async (c) => {
+    const env = c.env as any;
+    const url = new URL(c.req.url);
+    const path = url.pathname;
+
+    // Skip API routes (already handled by earlier route mounts)
+    if (path.startsWith('/api/')) {
+        return c.notFound();
+    }
+
+    // Try to serve static assets directly (CSS, JS, images, etc.)
+    if (env?.ASSETS) {
+        // For known static file extensions, serve directly
+        const staticExtensions = /\.(js|css|svg|png|jpg|jpeg|gif|ico|woff|woff2|ttf|eot|json|xml|txt|webmanifest|map)$/i;
+        if (staticExtensions.test(path)) {
+            try {
+                const assetResponse = await env.ASSETS.fetch(c.req.raw);
+                if (assetResponse.status === 200) {
+                    return assetResponse;
+                }
+            } catch { }
+        }
+
+        // For HTML pages (SPA routes), serve index.html with SEO injection
+        try {
+            const indexUrl = new URL('/', url.origin);
+            const indexResponse = await env.ASSETS.fetch(new Request(indexUrl.toString()));
+            if (indexResponse.status === 200) {
+                const html = await indexResponse.text();
+                const enrichedHtml = await injectMetaTags(html, path);
+                return new Response(enrichedHtml, {
+                    status: 200,
+                    headers: {
+                        'Content-Type': 'text/html; charset=utf-8',
+                        'Cache-Control': 'no-cache',
+                    },
+                });
+            }
+        } catch (e) {
+            console.error('Error serving SPA page:', e);
+        }
+    }
+
+    return c.notFound();
 });
 
 // Export for Cloudflare Workers with Environment Bridge

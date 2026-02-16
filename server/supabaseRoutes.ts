@@ -102,23 +102,23 @@ app.get('/api/dashboard/summary', requireAuth, async (c) => {
     const formIds = claims.map((c: any) => c.form_id);
 
     if (formIds.length === 0) {
-        // Return empty summary if no forms
-        return c.json({
-            success: true,
-            data: {
-                totals: {
-                    totalLinks: 0,
-                    totalSessions: 0,
-                    totalViews: 0,
-                    totalSubmissions: 0,
-                    completionRate: 0,
-                    clickThroughRate: 0
-                },
-                recentActivity: [],
-                chartData: [],
-                formStats: {}
-            }
-        });
+      // Return empty summary if no forms
+      return c.json({
+        success: true,
+        data: {
+          totals: {
+            totalLinks: 0,
+            totalSessions: 0,
+            totalViews: 0,
+            totalSubmissions: 0,
+            completionRate: 0,
+            clickThroughRate: 0
+          },
+          recentActivity: [],
+          chartData: [],
+          formStats: {}
+        }
+      });
     }
 
     // Fetch forms to get titles and structure
@@ -138,7 +138,7 @@ app.get('/api/dashboard/summary', requireAuth, async (c) => {
     });
 
     if (false) { // Skip old empty check block since we handled it above
-       // Placeholder to match indentation of removed block
+      // Placeholder to match indentation of removed block
     }
 
     // 1. Fetch Analytics Events (Views)
@@ -184,11 +184,11 @@ app.get('/api/dashboard/summary', requireAuth, async (c) => {
     // 3. Process Data for Aggregates
     const sessionSet = new Set<string>();
     let totalViews = 0;
-    
+
     // Per-form stats
     const formStats: Record<string, { views: number; submissions: number }> = {};
     formIds.forEach(id => {
-        formStats[id] = { views: 0, submissions: 0 };
+      formStats[id] = { views: 0, submissions: 0 };
     });
 
     // Count Submissions per form
@@ -206,7 +206,7 @@ app.get('/api/dashboard/summary', requireAuth, async (c) => {
       if (evt.eventType === 'page_view') {
         totalViews += 1;
         if (formStats[evt.formId]) {
-            formStats[evt.formId].views++;
+          formStats[evt.formId].views++;
         }
       }
     });
@@ -219,30 +219,30 @@ app.get('/api/dashboard/summary', requireAuth, async (c) => {
     const now = new Date();
     const thirtyDaysAgo = subDays(now, 30);
     const days = eachDayOfInterval({ start: thirtyDaysAgo, end: now });
-    
+
     const chartData = days.map(day => {
-        const dateStr = format(day, 'MMM dd');
-        const dayStart = startOfDay(day);
-        const dayEnd = new Date(dayStart);
-        dayEnd.setHours(23, 59, 59, 999);
-        
-        // Count views for this day
-        const dayViews = events.filter(e => {
-            const t = new Date(e.timestamp);
-            return e.eventType === 'page_view' && t >= dayStart && t <= dayEnd;
-        }).length;
-        
-        // Count submissions for this day
-        const daySubmissions = events.filter(e => {
-            const t = new Date(e.timestamp);
-            return e.eventType === 'submit' && t >= dayStart && t <= dayEnd;
-        }).length;
-        
-        return {
-            date: dateStr,
-            views: dayViews,
-            submissions: daySubmissions
-        };
+      const dateStr = format(day, 'MMM dd');
+      const dayStart = startOfDay(day);
+      const dayEnd = new Date(dayStart);
+      dayEnd.setHours(23, 59, 59, 999);
+
+      // Count views for this day
+      const dayViews = events.filter(e => {
+        const t = new Date(e.timestamp);
+        return e.eventType === 'page_view' && t >= dayStart && t <= dayEnd;
+      }).length;
+
+      // Count submissions for this day
+      const daySubmissions = events.filter(e => {
+        const t = new Date(e.timestamp);
+        return e.eventType === 'submit' && t >= dayStart && t <= dayEnd;
+      }).length;
+
+      return {
+        date: dateStr,
+        views: dayViews,
+        submissions: daySubmissions
+      };
     });
 
     // 5. Recent Activity
@@ -289,19 +289,19 @@ app.get('/api/forms/limit', requireAuth, async (c) => {
     // The previous code assumed 'users' table had subscription_tier.
     // In Supabase, auth.users is separate. 'public.profiles' usually extends it.
     // If the user's schema uses 'profiles', we should check that.
-    
+
     // For now, let's assume the previous code was partially correct about 'users' existing OR
     // we should check 'profiles'.
     // Let's stick to 'users' if that's what was working, BUT the user said schema is different.
     // Reference schema has 'profiles' linked to 'auth.users'.
     // It does NOT have a 'users' table in public schema (unless I missed it).
     // I only saw: automation_hooks, form_claims, form_enhancements, form_events, forms, profiles, themes, workspace_members, workspaces.
-    
+
     // So 'users' table usage is likely WRONG. It should be 'profiles' or we need to find where subscription is.
     // Wait, I saw 'Payment' interface in shared/schema.ts but no 'payments' table in reference schema?
     // Maybe subscription is on Workspace?
     // Let's check 'workspaces' table columns in reference schema.
-    
+
     // Using 'profiles' for now to be safe with existence check.
     const { data: userData, error: userError } = await supabaseAdmin
       .from('profiles')
@@ -310,14 +310,14 @@ app.get('/api/forms/limit', requireAuth, async (c) => {
       .single();
 
     if (userError) {
-        // If profile not found, maybe just proceed as free user?
-        console.warn("Profile not found for user", userId);
+      // If profile not found, maybe just proceed as free user?
+      console.warn("Profile not found for user", userId);
     }
 
     // Placeholder for subscription logic until we find where it lives
-    const tier = 'free' as string; 
+    const tier = 'free' as string;
     const status = 'active';
-    
+
     // Tier 1 (Free) has limit of 3. Tier 2 (Starter) has unlimited.
     const isPremium = tier === 'starter' && status === 'active';
     const limit = isPremium ? 999999 : 3;
@@ -326,7 +326,7 @@ app.get('/api/forms/limit', requireAuth, async (c) => {
     // We need to count forms claimed by this user in their default workspace?
     // Or just all forms claimed by user?
     // Let's count all forms in 'form_claims' where claimed_by_user_id = userId
-    
+
     const { count, error } = await supabaseAdmin
       .from('form_claims')
       .select('*', { count: 'exact', head: true })
@@ -375,7 +375,7 @@ app.post('/api/forms/save', optionalAuth, async (c) => {
 
       // Tier 2 (Starter) allows removing watermark
       if (isPremium) {
-        isWatermarkRemoved = true; 
+        isWatermarkRemoved = true;
       } else {
         // Tier 1 (Free) check limit
         const { count } = await supabaseAdmin
@@ -424,7 +424,7 @@ app.post('/api/forms/save', optionalAuth, async (c) => {
     // Since we are in supabaseRoutes.ts, let's look at imports.
     // It imports from './form-parser.js' but extractFormId is not imported in line 3.
     // We should import it.
-    
+
     // For now, use 'unknown' if extraction not readily available in this scope, but better to fix imports.
     const externalFormId = extractFormId(body.originalUrl) || 'unknown';
 
@@ -435,15 +435,15 @@ app.post('/api/forms/save', optionalAuth, async (c) => {
       // It DOES NOT have user_id! 
       // It has 'form_claims' table for ownership.
       // And 'form_enhancements' table.
-      
+
       // Oh, this is a major architectural difference.
       // The code expects 'forms' to have 'user_id'.
       // The schema separates ownership into 'form_claims'.
-      
+
       // I need to adjust the insertion logic significantly.
       // 1. Insert into 'forms'.
       // 2. Insert into 'form_claims' to link user to form.
-      
+
       external_provider: 'google_forms',
       external_form_id: externalFormId,
       original_form_url: body.originalUrl,
@@ -464,24 +464,24 @@ app.post('/api/forms/save', optionalAuth, async (c) => {
 
     // Link user if authenticated
     if (userId) {
-       // We need workspace_id. The user likely has a default workspace.
-       // Fetch user's profile to get default_workspace_id
-       const { data: profile } = await supabaseAdmin
-         .from('profiles')
-         .select('default_workspace_id')
-         .eq('id', userId)
-         .single();
-       
-       if (profile?.default_workspace_id) {
-         await supabaseAdmin
-           .from('form_claims')
-           .insert({
-             form_id: form.id,
-             workspace_id: profile.default_workspace_id,
-             claimed_by_user_id: userId,
-             claim_status: 'approved'
-           });
-       }
+      // We need workspace_id. The user likely has a default workspace.
+      // Fetch user's profile to get default_workspace_id
+      const { data: profile } = await supabaseAdmin
+        .from('profiles')
+        .select('default_workspace_id')
+        .eq('id', userId)
+        .single();
+
+      if (profile?.default_workspace_id) {
+        await supabaseAdmin
+          .from('form_claims')
+          .insert({
+            form_id: form.id,
+            workspace_id: profile.default_workspace_id,
+            claimed_by_user_id: userId,
+            claim_status: 'approved'
+          });
+      }
     }
 
     return c.json({
@@ -512,118 +512,118 @@ app.post('/api/forms/save', optionalAuth, async (c) => {
   }
 });
 
-    // Archive a form
-    // Must check ownership via form_claims
-    app.post('/api/forms/:id/archive', requireAuth, async (c) => {
-      try {
-        const id = c.req.param('id');
-        const user = c.get('user');
-        const userId = user.id;
+// Archive a form
+// Must check ownership via form_claims
+app.post('/api/forms/:id/archive', requireAuth, async (c) => {
+  try {
+    const id = c.req.param('id');
+    const user = c.get('user');
+    const userId = user.id;
 
-        // Check ownership
-        const { data: claim } = await supabaseAdmin
-          .from('form_claims')
-          .select('id')
-          .eq('form_id', id)
-          .eq('claimed_by_user_id', userId)
-          .eq('claim_status', 'approved')
-          .single();
+    // Check ownership
+    const { data: claim } = await supabaseAdmin
+      .from('form_claims')
+      .select('id')
+      .eq('form_id', id)
+      .eq('claimed_by_user_id', userId)
+      .eq('claim_status', 'approved')
+      .single();
 
-        if (!claim) {
-           return c.json({ error: 'Form not found or unauthorized' }, 404);
-        }
+    if (!claim) {
+      return c.json({ error: 'Form not found or unauthorized' }, 404);
+    }
 
-        const { data, error } = await supabaseAdmin
-          .from('forms')
-          .update({ is_archived: true, last_seen_at: new Date() }) // Updated_at column might not exist, using last_seen_at
-          .eq('id', id)
-          .select()
-          .single();
+    const { data, error } = await supabaseAdmin
+      .from('forms')
+      .update({ is_archived: true, last_seen_at: new Date() }) // Updated_at column might not exist, using last_seen_at
+      .eq('id', id)
+      .select()
+      .single();
 
-        if (error) throw error;
-        
-        // Return mapped form? Or just success. 
-        // Existing code returns data.
-        return c.json(data);
-      } catch (error: any) {
-        console.error('Archive form error:', error);
-        return c.json({ error: 'Failed to archive form' }, 500);
+    if (error) throw error;
+
+    // Return mapped form? Or just success. 
+    // Existing code returns data.
+    return c.json(data);
+  } catch (error: any) {
+    console.error('Archive form error:', error);
+    return c.json({ error: 'Failed to archive form' }, 500);
+  }
+});
+
+// Get form by ID
+app.get('/api/forms/by-id/:id', optionalAuth, async (c) => {
+  try {
+    const id = c.req.param('id');
+    const user = c.get('user');
+
+    const { data: form, error } = await supabaseAdmin
+      .from('forms')
+      .select('*')
+      .eq('id', id)
+      .single();
+
+    if (error) throw error;
+    if (!form) return c.json({ error: 'Form not found' }, 404);
+    if (form.is_archived) return c.json({ error: 'FORM_ARCHIVED', message: 'This form has been archived' }, 410);
+
+    // Check expiration (anonymous forms only, or structure.expires_at?)
+    // User schema forms table doesn't have expires_at column.
+    // It's in structure if anywhere.
+    const structure = form.structure || {};
+
+    // If structure has expires_at, check it.
+    // Or if it was stored as 'anonymous' concept in app logic.
+    // The original logic used created_at + 24h for anonymous.
+    // How do we know if it's anonymous? 
+    // In DB, if no claim? Or `discovered_via`?
+
+    // Check claims to determine ownership
+    const { data: claims } = await supabaseAdmin
+      .from('form_claims')
+      .select('claimed_by_user_id')
+      .eq('form_id', id)
+      .eq('claim_status', 'approved');
+
+    const ownerId = claims && claims.length > 0 ? claims[0].claimed_by_user_id : null;
+    const isAnonymous = !ownerId;
+
+    if (isAnonymous) {
+      if (new Date() > new Date(new Date(form.created_at).getTime() + 24 * 60 * 60 * 1000)) {
+        await supabaseAdmin.from('forms').update({ is_archived: true }).eq('id', id);
+        return c.json({ error: 'FORM_EXPIRED', message: 'This anonymous form has expired' }, 410);
       }
+    }
+
+    if (ownerId && (!user || ownerId !== user.id)) {
+      return c.json({ error: 'Unauthorized to view this form' }, 403);
+    }
+
+    // Map response
+    return c.json({
+      id: form.id,
+      userId: ownerId,
+      title: structure.title || "Untitled Form",
+      description: structure.description,
+      originalUrl: form.original_form_url || structure.originalUrl,
+      beautifiedUrl: structure.beautified_url || structure.beautifiedUrl,
+      actionUrl: structure.action_url || structure.actionUrl,
+      totalQuestions: structure.total_questions || structure.totalQuestions,
+      theme: structure.theme || "indigo",
+      sections: structure.sections,
+      introPage: structure.intro_page || structure.introPage,
+      isAnonymous: isAnonymous,
+      isArchived: form.is_archived || false,
+      requiresLogin: structure.requires_login || structure.requiresLogin || false,
+      expiresAt: null,
+      createdAt: form.created_at,
+      updatedAt: form.last_seen_at,
     });
-
-    // Get form by ID
-    app.get('/api/forms/by-id/:id', optionalAuth, async (c) => {
-      try {
-        const id = c.req.param('id');
-        const user = c.get('user');
-
-        const { data: form, error } = await supabaseAdmin
-          .from('forms')
-          .select('*')
-          .eq('id', id)
-          .single();
-
-        if (error) throw error;
-        if (!form) return c.json({ error: 'Form not found' }, 404);
-        if (form.is_archived) return c.json({ error: 'FORM_ARCHIVED', message: 'This form has been archived' }, 410);
-
-        // Check expiration (anonymous forms only, or structure.expires_at?)
-        // User schema forms table doesn't have expires_at column.
-        // It's in structure if anywhere.
-        const structure = form.structure || {};
-        
-        // If structure has expires_at, check it.
-        // Or if it was stored as 'anonymous' concept in app logic.
-        // The original logic used created_at + 24h for anonymous.
-        // How do we know if it's anonymous? 
-        // In DB, if no claim? Or `discovered_via`?
-        
-        // Check claims to determine ownership
-        const { data: claims } = await supabaseAdmin
-          .from('form_claims')
-          .select('claimed_by_user_id')
-          .eq('form_id', id)
-          .eq('claim_status', 'approved');
-          
-        const ownerId = claims && claims.length > 0 ? claims[0].claimed_by_user_id : null;
-        const isAnonymous = !ownerId;
-
-        if (isAnonymous) {
-          if (new Date() > new Date(new Date(form.created_at).getTime() + 24 * 60 * 60 * 1000)) {
-            await supabaseAdmin.from('forms').update({ is_archived: true }).eq('id', id);
-            return c.json({ error: 'FORM_EXPIRED', message: 'This anonymous form has expired' }, 410);
-          }
-        }
-
-        if (ownerId && (!user || ownerId !== user.id)) {
-          return c.json({ error: 'Unauthorized to view this form' }, 403);
-        }
-
-        // Map response
-        return c.json({
-            id: form.id,
-            userId: ownerId,
-            title: structure.title || "Untitled Form",
-            description: structure.description,
-            originalUrl: form.original_form_url || structure.originalUrl,
-            beautifiedUrl: structure.beautified_url || structure.beautifiedUrl,
-            actionUrl: structure.action_url || structure.actionUrl,
-            totalQuestions: structure.total_questions || structure.totalQuestions,
-            theme: structure.theme || "indigo",
-            sections: structure.sections,
-            introPage: structure.intro_page || structure.introPage,
-            isAnonymous: isAnonymous,
-            isArchived: form.is_archived || false,
-            requiresLogin: structure.requires_login || structure.requiresLogin || false,
-            expiresAt: null,
-            createdAt: form.created_at,
-            updatedAt: form.last_seen_at,
-        });
-      } catch (error: any) {
-        console.error('Get form by ID error:', error);
-        return c.json({ error: 'Failed to fetch form' }, 500);
-      }
-    });
+  } catch (error: any) {
+    console.error('Get form by ID error:', error);
+    return c.json({ error: 'Failed to fetch form' }, 500);
+  }
+});
 
 // Initialize payment
 app.post('/api/create-payment-intent', requireAuth, async (c) => {
@@ -640,7 +640,7 @@ app.post('/api/create-payment-intent', requireAuth, async (c) => {
     // Reference schema doesn't have payments table.
     // Maybe store in 'form_enhancements' if it's per form?
     // Or if it's user subscription, it's external.
-    
+
     // For now, return mock success
     return c.json({ clientSecret: 'mock_secret' });
   } catch (error: any) {
@@ -655,19 +655,167 @@ app.get('/api/subscription/status', requireAuth, async (c) => {
     const user = c.get('user');
     const userId = user.id;
 
-    // Fetch subscription info from where?
-    // Profiles? Or external?
-    // Let's check profiles for any metadata or if there's a different table.
-    // Assuming free tier for now as default.
-    
+    // Get user's default workspace to check plan
+    const { data: profile } = await supabaseAdmin
+      .from('profiles')
+      .select('default_workspace_id')
+      .eq('id', userId)
+      .single();
+
+    let tier = 'free';
+    let status = 'active';
+    let currentPeriodEnd: string | null = null;
+    let paddleCustomerId: string | null = null;
+
+    if (profile?.default_workspace_id) {
+      const { data: workspace } = await supabaseAdmin
+        .from('workspaces')
+        .select('plan_tier, billing_status, billing_cycle_end, paddle_customer_id')
+        .eq('id', profile.default_workspace_id)
+        .single();
+
+      if (workspace) {
+        tier = workspace.plan_tier || 'free';
+        status = workspace.billing_status || 'active';
+        currentPeriodEnd = workspace.billing_cycle_end || null;
+        paddleCustomerId = workspace.paddle_customer_id || null;
+      }
+    }
+
     return c.json({
-      status: 'active',
-      tier: 'free',
-      currentPeriodEnd: null
+      tier,
+      status,
+      currentPeriodEnd,
+      paddleCustomerId,
     });
   } catch (error: any) {
     console.error('Subscription status error:', error);
     return c.json({ error: 'Failed to check subscription' }, 500);
+  }
+});
+
+// Get user profile
+app.get('/api/account/profile', requireAuth, async (c) => {
+  try {
+    const user = c.get('user');
+    const userId = user.id;
+
+    const { data: profile, error } = await supabaseAdmin
+      .from('profiles')
+      .select('id, full_name, avatar_url, created_at')
+      .eq('id', userId)
+      .single();
+
+    if (error && error.code === 'PGRST116') {
+      // Profile doesn't exist yet — create one
+      const { data: newProfile, error: insertError } = await supabaseAdmin
+        .from('profiles')
+        .insert({ id: userId, full_name: null, avatar_url: null })
+        .select('id, full_name, avatar_url, created_at')
+        .single();
+
+      if (insertError) throw insertError;
+      return c.json({
+        profile: {
+          email: user.email,
+          fullName: newProfile?.full_name || null,
+          avatarUrl: newProfile?.avatar_url || null,
+          createdAt: newProfile?.created_at || new Date().toISOString(),
+        }
+      });
+    }
+
+    if (error) throw error;
+
+    return c.json({
+      profile: {
+        email: user.email,
+        fullName: profile?.full_name || null,
+        avatarUrl: profile?.avatar_url || null,
+        createdAt: profile?.created_at || new Date().toISOString(),
+      }
+    });
+  } catch (error: any) {
+    console.error('Get profile error:', error);
+    return c.json({ error: 'Failed to fetch profile' }, 500);
+  }
+});
+
+// Update user profile
+app.patch('/api/account/profile', requireAuth, async (c) => {
+  try {
+    const user = c.get('user');
+    const userId = user.id;
+    const body = await c.req.json();
+    const { fullName } = body;
+
+    const { data, error } = await supabaseAdmin
+      .from('profiles')
+      .update({ full_name: fullName })
+      .eq('id', userId)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return c.json({ success: true, profile: data });
+  } catch (error: any) {
+    console.error('Update profile error:', error);
+    return c.json({ error: 'Failed to update profile' }, 500);
+  }
+});
+
+// Delete user account
+app.delete('/api/account', requireAuth, async (c) => {
+  try {
+    const user = c.get('user');
+    const userId = user.id;
+
+    // Delete the user from Supabase Auth (cascades to profiles via FK)
+    const { error } = await supabaseAdmin.auth.admin.deleteUser(userId);
+    if (error) throw error;
+
+    return c.json({ success: true });
+  } catch (error: any) {
+    console.error('Delete account error:', error);
+    return c.json({ error: 'Failed to delete account' }, 500);
+  }
+});
+
+// Billing portal
+app.post('/api/billing/portal', requireAuth, async (c) => {
+  try {
+    const user = c.get('user');
+    const userId = user.id;
+
+    // Get Paddle customer ID from workspace
+    const { data: profile } = await supabaseAdmin
+      .from('profiles')
+      .select('default_workspace_id')
+      .eq('id', userId)
+      .single();
+
+    if (!profile?.default_workspace_id) {
+      return c.json({ error: 'No workspace found' }, 404);
+    }
+
+    const { data: workspace } = await supabaseAdmin
+      .from('workspaces')
+      .select('paddle_customer_id')
+      .eq('id', profile.default_workspace_id)
+      .single();
+
+    if (!workspace?.paddle_customer_id) {
+      return c.json({ error: 'No billing account found' }, 404);
+    }
+
+    // Paddle customer portal URL pattern
+    const paddleEnv = process.env.PADDLE_ENVIRONMENT === 'production' ? '' : 'sandbox-';
+    const portalUrl = `https://${paddleEnv}customer-portal.paddle.com/cpl_${workspace.paddle_customer_id}`;
+
+    return c.json({ url: portalUrl });
+  } catch (error: any) {
+    console.error('Billing portal error:', error);
+    return c.json({ error: 'Failed to get billing portal' }, 500);
   }
 });
 
@@ -676,27 +824,27 @@ app.post('/api/waitlist', async (c) => {
   try {
     const body = await c.req.json();
     const result = waitlistRequestSchema.safeParse(body);
-    
+
     if (!result.success) {
       return c.json({ error: 'Invalid input' }, 400);
     }
-    
+
     const { email, plan } = result.data;
-    
+
     const { error } = await supabaseAdmin
       .from('waitlist_signups')
       .insert({ email, plan });
-      
+
     if (error) {
       // If table doesn't exist or other error, log it
       console.error('Waitlist DB error:', error);
       // Fallback to success for user experience if it's just a duplicate
       if (error.code === '23505') {
-         return c.json({ success: true, message: 'Already on waitlist' });
+        return c.json({ success: true, message: 'Already on waitlist' });
       }
       return c.json({ error: 'Failed to join waitlist' }, 500);
     }
-    
+
     return c.json({ success: true });
   } catch (error: any) {
     console.error('Waitlist error:', error);
