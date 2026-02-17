@@ -1,5 +1,6 @@
 import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse, type User, type UpsertUser, type GuestLink, type InsertGuestLink, type Payment, type DiscoverForm } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { log } from "./vite";
 
 export interface IStorage {
   // User operations (IMPORTANT: mandatory for Replit Auth)
@@ -116,9 +117,12 @@ export class MemStorage implements IStorage {
       type: insertQuestion.type,
       options: insertQuestion.options,
       required: insertQuestion.required || false,
-      order_index: insertQuestion.orderIndex,
+      order: (insertQuestion as any).orderIndex ?? (insertQuestion as any).order ?? 0,
       created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
+      updated_at: new Date().toISOString(),
+      field_name: (insertQuestion as any).fieldName,
+      section_id: (insertQuestion as any).sectionId,
+      description: (insertQuestion as any).description
     };
     this.questions.set(id, question);
     return question;
@@ -127,7 +131,7 @@ export class MemStorage implements IStorage {
   async getQuestionsByFormId(formId: string): Promise<Question[]> {
     return Array.from(this.questions.values())
       .filter(question => question.form_id === formId)
-      .sort((a, b) => a.order_index - b.order_index);
+      .sort((a, b) => a.order - b.order);
   }
 
   async deleteQuestionsByFormId(formId: string): Promise<void> {
@@ -194,18 +198,21 @@ export class MemStorage implements IStorage {
   }
 }
 
-// Use database storage only in production, memory storage in development
-// Avoid importing db-storage (and thus db.ts) in development to prevent env errors
-const isProd = process.env.NODE_ENV === 'production';
-let storageImpl: IStorage;
+// Initialize storage
+let storage: IStorage;
+const isProd = process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'staging';
 
+// In Replit/local dev, we might not have DATABASE_URL set
+// If so, fall back to MemStorage
 if (isProd && process.env.DATABASE_URL) {
-  const { DbStorage } = require("./db-storage") as { DbStorage: new () => IStorage };
-  storageImpl = new DbStorage();
+  // Use dynamic import to avoid loading db-storage (and db.ts) if not needed
+  // This prevents crash on startup if DATABASE_URL is missing
+  console.log(`[storage] Using Database storage`);
+  const { DbStorage } = await import("./db-storage");
+  storage = new DbStorage();
 } else {
-  storageImpl = new MemStorage();
+  console.log(`[storage] Using Memory storage`);
+  storage = new MemStorage();
 }
 
-export const storage: IStorage = storageImpl;
-
-log(`Using ${isProd && process.env.DATABASE_URL ? 'Database' : 'Memory'} storage`, 'storage');
+export { storage };

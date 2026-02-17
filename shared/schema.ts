@@ -1,7 +1,70 @@
 import { z } from "zod";
+import { pgTable, text, timestamp, boolean, integer, jsonb, uuid } from "drizzle-orm/pg-core";
 
 // Supabase-based Formskin schema
 // Types for database tables (snake_case to match Supabase)
+
+export const users = pgTable("users", {
+  id: text("id").primaryKey(),
+  email: text("email"),
+  firstName: text("first_name"),
+  lastName: text("last_name"),
+  profileImageUrl: text("profile_image_url"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const forms = pgTable("forms", {
+  id: text("id").primaryKey(),
+  userId: text("user_id"),
+  originalUrl: text("original_url"),
+  beautifiedUrl: text("beautified_url"),
+  title: text("title"),
+  description: text("description"),
+  actionUrl: text("action_url"),
+  totalQuestions: integer("total_questions"),
+  theme: text("theme"),
+  sections: jsonb("sections"),
+  introPage: jsonb("intro_page"),
+  isAnonymous: boolean("is_anonymous").default(false),
+  isArchived: boolean("is_archived").default(false),
+  requiresLogin: boolean("requires_login").default(false),
+  expiresAt: timestamp("expires_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const questions = pgTable("questions", {
+  id: text("id").primaryKey(),
+  formId: text("form_id").notNull(),
+  title: text("title").notNull(),
+  type: text("type").notNull(),
+  options: jsonb("options"),
+  required: boolean("required").default(false),
+  order: integer("order_index").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  fieldName: text("field_name"),
+  sectionId: text("section_id"),
+  description: text("description"),
+});
+
+export const responses = pgTable("responses", {
+  id: text("id").primaryKey(),
+  formId: text("form_id").notNull(),
+  questionId: text("question_id").notNull(),
+  value: text("value"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const guestLinks = pgTable("guest_links", {
+  id: text("id").primaryKey(),
+  formId: text("form_id").notNull(),
+  token: text("token").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+});
+
 
 export interface Form {
   id: string;
@@ -32,15 +95,19 @@ export interface Question {
   type: string;
   options: any | null;
   required: boolean;
-  order_index: number;
+  order: number;
   created_at: string;
   updated_at: string;
-  field_name?: string; // For Google Forms field mapping
-  section_id?: string; // For grouping questions into sections
-  description?: string; // Optional question description
-  text?: string; // Alias for title for backward compatibility
-  fieldName?: string; // camelCase alias for backward compat
-  sectionId?: string; // camelCase alias for backward compat
+  field_name?: string | null;
+  section_id?: string | null;
+  description?: string | null;
+  
+  // CamelCase aliases
+  formId?: string;
+  orderIndex?: number;
+  fieldName?: string | null;
+  sectionId?: string | null;
+  text?: string;
 }
 
 export interface Response {
@@ -125,6 +192,7 @@ export const parseFormRequestSchema = z.object({
       },
       "Invalid URL format"
     ),
+  clearCache: z.boolean().optional(),
 });
 
 export const submitFormRequestSchema = z.object({

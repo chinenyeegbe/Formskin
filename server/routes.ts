@@ -9,6 +9,7 @@ import { debugLog } from './utils/log.js';
 import { formCache } from './cache.js';
 import { storage } from './storage.js';
 import { parseFormRequestSchema } from '../shared/schema.js';
+import { supabaseAuthMiddleware } from './supabaseAuth.js';
 
 const router = express.Router();
 
@@ -435,10 +436,11 @@ router.get('/api/forms/:id', async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Error getting form:', error);
+    console.error('Error parsing form:', error);
     res.status(500).json({
       success: false,
-      error: 'Failed to get form'
+      error: error instanceof Error ? error.message : 'Failed to parse form',
+      details: error instanceof Error ? error.stack : undefined
     });
   }
 });
@@ -748,7 +750,7 @@ router.post('/api/dev/load-test-form', async (_req, res) => loadLocalTestForm(re
 router.get('/api/dev/load-test-form', async (_req, res) => loadLocalTestForm(res));
 
   // Auth routes  
-  app.get('/api/auth/user', supabaseAuthMiddleware, async (req: any, res) => {
+  router.get('/api/auth/user', supabaseAuthMiddleware, async (req: any, res) => {
     try {
       const userId = req.user?.id;
       const user = await storage.getUser(userId);
@@ -760,7 +762,7 @@ router.get('/api/dev/load-test-form', async (_req, res) => loadLocalTestForm(res
   });
   
   // Parse Google Form endpoint
-  app.post('/api/parse', async (req, res) => {
+  router.post('/api/parse', async (req, res) => {
     try {
       const parseResult = parseFormRequestSchema.safeParse(req.body);
       
@@ -839,7 +841,7 @@ router.get('/api/dev/load-test-form', async (_req, res) => loadLocalTestForm(res
   });
   
   // Get form and questions endpoint
-  app.get('/api/forms/:id', async (req, res) => {
+  router.get('/api/forms/:id', async (req, res) => {
     try {
       const { id } = req.params;
       
@@ -861,7 +863,7 @@ router.get('/api/dev/load-test-form', async (_req, res) => loadLocalTestForm(res
   });
   
   // Update form theme endpoint
-  app.patch('/api/forms/:id/theme', async (req, res) => {
+  router.patch('/api/forms/:id/theme', async (req, res) => {
     try {
       const { id } = req.params;
       const { theme } = updateFormThemeRequestSchema.parse({ formId: id, ...req.body });
@@ -882,7 +884,7 @@ router.get('/api/dev/load-test-form', async (_req, res) => loadLocalTestForm(res
   });
 
   // Update form customization (theme + intro page + form details)
-  app.patch('/api/forms/:id/customize', async (req, res) => {
+  router.patch('/api/forms/:id/customize', async (req, res) => {
     try {
       const { id } = req.params;
       const { theme, introPage, title, description } = req.body;
@@ -937,7 +939,7 @@ router.get('/api/dev/load-test-form', async (_req, res) => loadLocalTestForm(res
   });
 
   // Create guest link for form sharing (24-hour expiry)
-  app.post('/api/forms/:id/guest-link', async (req, res) => {
+  router.post('/api/forms/:id/guest-link', async (req, res) => {
     try {
       const { id } = req.params;
       
@@ -969,7 +971,7 @@ router.get('/api/dev/load-test-form', async (_req, res) => loadLocalTestForm(res
   });
 
   // Access form via guest link
-  app.get('/api/guest/:token', async (req, res) => {
+  router.get('/api/guest/:token', async (req, res) => {
     try {
       const { token } = req.params;
       
@@ -1002,7 +1004,7 @@ router.get('/api/dev/load-test-form', async (_req, res) => loadLocalTestForm(res
   });
 
   // Basic analytics endpoint
-  app.post('/api/analytics', async (req, res) => {
+  router.post('/api/analytics', async (req, res) => {
     try {
       const { sessionId, events } = req.body;
       
@@ -1025,7 +1027,7 @@ router.get('/api/dev/load-test-form', async (_req, res) => loadLocalTestForm(res
   });
 
   // Fetch stored responses for a form
-  app.get('/api/forms/:id/responses', async (req, res) => {
+  router.get('/api/forms/:id/responses', async (req, res) => {
     try {
       const formId = req.params.id;
       if (!formId || typeof formId !== 'string') {
@@ -1046,7 +1048,7 @@ router.get('/api/dev/load-test-form', async (_req, res) => loadLocalTestForm(res
   });
 
   // Serve embed JavaScript
-  app.get('/embed.js', (req, res) => {
+  router.get('/embed.js', (req, res) => {
     res.setHeader('Content-Type', 'application/javascript');
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Cache-Control', 'public, max-age=3600'); // Cache for 1 hour
@@ -1054,7 +1056,7 @@ router.get('/api/dev/load-test-form', async (_req, res) => loadLocalTestForm(res
   });
 
   // Submit form response endpoint
-  app.post('/api/submit', async (req, res) => {
+  router.post('/api/submit', async (req, res) => {
     try {
       const { formId, answers } = submitFormRequestSchema.parse(req.body);
       
@@ -1207,7 +1209,7 @@ router.get('/api/dev/load-test-form', async (_req, res) => loadLocalTestForm(res
   // Backward-compatible route: /api/forms/:id/submit
   // Accepts body { answers: Record<string, string | string[]> }
   // Delegates to the same submission logic as /api/submit
-  app.post('/api/forms/:id/submit', async (req, res) => {
+  router.post('/api/forms/:id/submit', async (req, res) => {
     try {
       const formId = req.params.id;
       const answers = req.body?.answers;
@@ -1344,6 +1346,30 @@ router.get('/api/dev/load-test-form', async (_req, res) => loadLocalTestForm(res
       res.status(500).json({ 
         message: error instanceof Error ? error.message : 'Failed to submit form' 
       });
+    }
+  });
+
+export function registerRoutes(app: express.Application) {
+  app.use(router);
+
+  // Temporary route for RLS fix
+  router.post('/api/admin/apply-rls', async (req, res) => {
+    try {
+      const { pool } = await import('./db');
+      const fs = await import('fs');
+      const path = await import('path');
+      
+      const sqlPath = path.join(process.cwd(), "database-migrations", "fix_rls_performance.sql");
+      const sql = fs.readFileSync(sqlPath, "utf-8");
+      
+      console.log("Applying RLS performance fix via API...");
+      await pool.query(sql);
+      console.log("Migration applied successfully.");
+      
+      res.json({ success: true, message: "RLS fix applied" });
+    } catch (error: any) {
+      console.error("Migration failed:", error);
+      res.status(500).json({ success: false, error: error.message, details: error.stack });
     }
   });
 
