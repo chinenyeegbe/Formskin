@@ -18,7 +18,7 @@ export class FormCache {
    */
   get(key: string): ParsedForm | null {
     const entry = this.cache.get(key);
-
+    
     if (!entry) {
       return null;
     }
@@ -76,7 +76,7 @@ export class FormCache {
    */
   getStats(): { size: number; entries: Array<{ key: string; timestamp: number; expiresAt: number }> } {
     const entries: Array<{ key: string; timestamp: number; expiresAt: number }> = [];
-
+    
     this.cache.forEach((entry, key) => {
       entries.push({
         key,
@@ -94,5 +94,8 @@ export class FormCache {
 
 // Global cache instance
 export const formCache = new FormCache();
-// Cleanup interval removed for Cloudflare Workers compatibility. 
-// Cache relies on lazy expiration in get() and worker recycling.
+
+// Cleanup expired entries every 10 minutes
+setInterval(() => {
+  formCache.cleanup();
+}, 10 * 60 * 1000);

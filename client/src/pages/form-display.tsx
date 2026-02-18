@@ -6,13 +6,11 @@ import { Progress } from "@/components/ui/progress";
 import { FormQuestion } from "@/components/form-question";
 import { LoadingOverlay } from "@/components/loading-overlay";
 import { ErrorModal } from "@/components/error-modal";
-import { FyllBranding } from "@/components/fyll-branding";
+import { FormskinBranding } from "@/components/formskin-branding";
 import { SignupNudgeModal } from "@/components/signup-nudge-modal";
-import { FallbackModal } from "@/components/fallback-modal";
 import { apiRequest } from "@/lib/queryClient";
 import { useTheme } from "@/lib/theme-context";
 import { useAuth } from "@/lib/auth-context";
-import { analytics } from "@/lib/analytics";
 import { Clock, AlertCircle } from "lucide-react";
 import type { Question, Form, FormSection } from "@shared/schema";
 
@@ -23,39 +21,32 @@ export default function FormDisplay() {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [currentSectionIndex, setCurrentSectionIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
-  const [skippedSectionIds, setSkippedSectionIds] = useState<string[]>([]);
-  const [skippedFieldNames, setSkippedFieldNames] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [fallbackUrl, setFallbackUrl] = useState<string | null>(null);
   const [showSignupModal, setShowSignupModal] = useState(false);
   const [signupModalContext, setSignupModalContext] = useState<"afterCreation" | "beforeExpiry" | "expired">("afterCreation");
   const [hasSeenSignupPrompt, setHasSeenSignupPrompt] = useState(false);
   const { applyTheme } = useTheme();
   const { user } = useAuth();
 
+  // Extract theme from URL parameters
   const urlParams = new URLSearchParams(window.location.search);
+  const themeParam = urlParams.get('theme');
   const isEmbedMode = urlParams.get('embed') === 'true';
 
-  const { data, isLoading, error: queryError } = useQuery<{ success: boolean; data: { form: Form; questions: Question[] } }>({
+  const { data, isLoading, error: queryError } = useQuery<{ form: Form; questions: Question[] }>({
     queryKey: ["/api/forms", formId],
     enabled: !!formId,
   });
 
   const submitMutation = useMutation({
-    mutationFn: async (payload: { answers: Record<string, string | string[]>; skippedSectionIds?: string[]; skippedFieldNames?: string[] }) => {
+    mutationFn: async (formAnswers: Record<string, string | string[]>) => {
       const response = await apiRequest("POST", "/api/submit", {
         formId,
-        answers: payload.answers,
-        skippedSectionIds: payload.skippedSectionIds,
-        skippedFieldNames: payload.skippedFieldNames
+        answers: formAnswers
       });
       return response.json();
     },
     onSuccess: () => {
-      const resolvedFormId = form?.id || formId;
-      if (resolvedFormId) {
-        analytics.trackFormSubmitted(resolvedFormId);
-      }
       if (isEmbedMode) {
         // Send message to parent window for embed
         window.parent.postMessage({
@@ -63,7 +54,7 @@ export default function FormDisplay() {
           formId,
           success: true
         }, '*');
-
+        
         // Show success message in embed
         setShowIntroPage(false);
         setCurrentQuestionIndex(-1); // Special state for success
@@ -74,44 +65,7 @@ export default function FormDisplay() {
     onError: (error: any) => {
       const errorMessage = error.message || "Failed to submit form. Please try again.";
       console.error("Form submission error:", error);
-
-      const missingMatch = errorMessage.match(/Missing required fields:\s*([^"}]+)/);
-      if (missingMatch && (skippedSectionIds.length > 0 || skippedFieldNames.length > 0)) {
-        const missingFields = missingMatch[1].split(',').map((field: string) => field.trim()).filter(Boolean);
-        if (missingFields.length > 0) {
-          const availableQuestions = data?.data?.questions || [];
-          const questionByField = new Map<string, Question>();
-          for (const q of availableQuestions) {
-            const fieldName = q.field_name || q.fieldName;
-            if (fieldName) {
-              questionByField.set(fieldName, q);
-            }
-          }
-          const skippedMissingFields = missingFields.filter((field: string) => {
-            if (skippedFieldNames.includes(field)) return true;
-            const q = questionByField.get(field);
-            const sectionId = q?.section_id || q?.sectionId;
-            return sectionId ? skippedSectionIds.includes(sectionId) : false;
-          });
-          if (skippedMissingFields.length > 0) {
-            console.warn("Submission blocked by skipped section requirements", {
-              formId,
-              skippedSectionIds,
-              skippedFieldNames,
-              missingFields,
-              skippedMissingFields
-            });
-          }
-        }
-      }
-
-
-      // Check for fallback requirement
-      if (error.code === 'FALLBACK_REQUIRED' && error.googleFormUrl) {
-        setFallbackUrl(error.googleFormUrl);
-        return;
-      }
-
+      
       // Provide user-friendly error messages
       if (errorMessage.includes("network") || errorMessage.includes("fetch")) {
         setError("Network connection error. Please check your internet connection and try again.");
@@ -128,43 +82,35 @@ export default function FormDisplay() {
   const form: Form | undefined = data?.data?.form;
   const questions: Question[] = data?.data?.questions || [];
   const sections: FormSection[] = form?.sections || [];
-
+  
   // Helper function to get normalized section ID from a section object (handles all casing variants)
   const getSectionId = (section: FormSection | any): string => {
     return section.id || section.section_id || section.sectionId || '';
   };
-
-  const mergeSectionIds = (baseIds: string[], extraIds: string[]) => {
-    return Array.from(new Set([...baseIds, ...extraIds]));
-  };
-
-  const mergeFieldNames = (baseNames: string[], extraNames: string[]) => {
-    return Array.from(new Set([...baseNames, ...extraNames]));
-  };
-
+  
   // Helper function to normalize section ID comparisons (handles both snake_case and camelCase)
   const questionBelongsToSection = (question: Question, section: FormSection | any): boolean => {
     const questionSectionId = question.section_id || question.sectionId;
     const sectionId = getSectionId(section);
     return questionSectionId === sectionId;
   };
-
+  
   // Section-based navigation logic with fallback for mismatched section IDs
   const hasMultipleSections = sections.length > 1;
   const currentSection = hasMultipleSections ? sections[currentSectionIndex] : null;
-
+  
   let sectionQuestions: Question[];
   if (hasMultipleSections && currentSection) {
     // Try to get questions for the current section
     sectionQuestions = questions.filter(q => questionBelongsToSection(q, currentSection));
-
+    
     // Fallback: if no questions found for current section, find the correct section
     if (sectionQuestions.length === 0) {
       // Find the first section that actually has questions
-      const sectionsWithQuestions = sections.filter(section =>
+      const sectionsWithQuestions = sections.filter(section => 
         questions.some(q => questionBelongsToSection(q, section))
       );
-
+      
       if (sectionsWithQuestions.length > 0) {
         // Update the current section index to match the section that has questions
         const correctedSectionIndex = sections.findIndex(s => getSectionId(s) === getSectionId(sectionsWithQuestions[0]));
@@ -181,9 +127,9 @@ export default function FormDisplay() {
   } else {
     sectionQuestions = questions;
   }
-
+  
   const currentQuestion = sectionQuestions[currentQuestionIndex];
-
+  
   // Progress calculation based on sections or total questions
   let progress: number;
   if (hasMultipleSections && currentSection) {
@@ -201,45 +147,16 @@ export default function FormDisplay() {
   // Check if introduction page should be shown - show by default
   const shouldShowIntroPage = showIntroPage;
 
-  // Apply stored theme
+  // Apply theme with priority: URL parameter > form stored theme
   useEffect(() => {
-    if (form?.theme) {
+    if (themeParam) {
+      // Apply theme from URL parameter (highest priority for shared links)
+      applyTheme(themeParam);
+    } else if (form?.theme) {
+      // Fallback to stored form theme
       applyTheme(form.theme);
     }
-  }, [form?.theme, applyTheme]);
-
-  useEffect(() => {
-    if (form?.id) {
-      analytics.trackFormView(form.id);
-    }
-  }, [form?.id]);
-
-  useEffect(() => {
-    if (!form || !currentQuestion) return;
-    const globalIndex = questions.findIndex(q => q.id === currentQuestion.id);
-    const stepIndex = globalIndex >= 0 ? globalIndex : currentQuestionIndex;
-    analytics.track('view_question', {
-      formId: form.id,
-      stepIndex,
-      questionId: currentQuestion.id
-    });
-  }, [form?.id, currentQuestion?.id, currentQuestionIndex, questions.length]);
-
-  useEffect(() => {
-    if (hasMultipleSections && currentSection) {
-      const sectionId = getSectionId(currentSection);
-      if (sectionId) {
-        setSkippedSectionIds(prev => prev.filter(id => id !== sectionId));
-      }
-      const activeSectionFields = questions
-        .filter(q => questionBelongsToSection(q, currentSection))
-        .map(q => q.field_name || q.fieldName)
-        .filter((name): name is string => !!name);
-      if (activeSectionFields.length > 0) {
-        setSkippedFieldNames(prev => prev.filter(name => !activeSectionFields.includes(name)));
-      }
-    }
-  }, [hasMultipleSections, currentSectionIndex, currentSection]);
+  }, [themeParam, form?.theme, applyTheme]);
 
   // Handle signup nudging for guest forms
   useEffect(() => {
@@ -249,7 +166,7 @@ export default function FormDisplay() {
     if (form.is_anonymous) {
       const expiresAt = form.expires_at ? new Date(form.expires_at) : null;
       const now = new Date();
-
+      
       if (expiresAt) {
         const timeUntilExpiry = expiresAt.getTime() - now.getTime();
         const hoursLeft = timeUntilExpiry / (1000 * 60 * 60);
@@ -295,7 +212,7 @@ export default function FormDisplay() {
     const diff = expiresAt.getTime() - now.getTime();
     const hours = Math.floor(diff / (1000 * 60 * 60));
     const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-
+    
     if (hours > 0) return `${hours}h ${minutes}m`;
     if (minutes > 0) return `${minutes}m`;
     return "Expiring now";
@@ -303,7 +220,7 @@ export default function FormDisplay() {
 
   const timeLeft = getTimeUntilExpiry();
   const isFormExpired = form?.expires_at && new Date(form.expires_at) < new Date();
-  const isFormExpiringsoon = form?.expires_at && getTimeUntilExpiry() &&
+  const isFormExpiringsoon = form?.expires_at && getTimeUntilExpiry() && 
     new Date(form.expires_at).getTime() - new Date().getTime() < 2 * 60 * 60 * 1000;
 
   // Send height updates for embed mode
@@ -315,20 +232,20 @@ export default function FormDisplay() {
           document.body.scrollHeight,
           600 // minimum height
         );
-
+        
         window.parent.postMessage({
-          type: 'fyll-resize',
+          type: 'formflow-resize',
           formId,
           height
         }, '*');
       };
-
+      
       // Send initial height
       setTimeout(sendHeightUpdate, 100);
-
+      
       // Send height updates on window resize
       window.addEventListener('resize', sendHeightUpdate);
-
+      
       return () => {
         window.removeEventListener('resize', sendHeightUpdate);
       };
@@ -342,9 +259,6 @@ export default function FormDisplay() {
     }));
   };
 
-  // History stack for navigation (stores [sectionIndex, questionIndex])
-  const [historyStack, setHistoryStack] = useState<Array<{ sIndex: number, qIndex: number }>>([]);
-
   const handleNext = () => {
     const fieldName = currentQuestion?.field_name || currentQuestion?.fieldName || currentQuestion?.id;
     if (currentQuestion?.required && !answers[fieldName]) {
@@ -354,110 +268,33 @@ export default function FormDisplay() {
 
     setError(null);
 
-    // Push current state to history before moving
-    const currentHistoryState = { sIndex: currentSectionIndex, qIndex: currentQuestionIndex };
-
-    // Check for Logic Jumps (only for multiple choice / dropdown)
-    let nextSectionId: string | undefined;
-
-    if (currentQuestion?.options && (currentQuestion.type === 'multiple_choice' || currentQuestion.type === 'dropdown')) {
-      const currentAnswer = answers[fieldName];
-      // Find selected option
-      const selectedOption = currentQuestion.options.find((opt: any) => opt.value === currentAnswer || opt.text === currentAnswer);
-
-      if (selectedOption && (selectedOption as any).goToSectionId) {
-        const jumpTarget = (selectedOption as any).goToSectionId;
-
-        if (jumpTarget === 'submit') {
-          const remainingQuestions = sectionQuestions.slice(currentQuestionIndex + 1);
-          const remainingFieldNames = remainingQuestions
-            .map(q => q.field_name || q.fieldName)
-            .filter((name): name is string => !!name);
-          const remainingSections = hasMultipleSections ? sections.slice(currentSectionIndex + 1) : [];
-          const remainingIds = remainingSections.map(getSectionId).filter(Boolean);
-          const mergedSkipped = mergeSectionIds(skippedSectionIds, remainingIds);
-          const mergedSkippedFields = mergeFieldNames(skippedFieldNames, remainingFieldNames);
-          setSkippedSectionIds(mergedSkipped);
-          setSkippedFieldNames(mergedSkippedFields);
-          submitMutation.mutate({ answers, skippedSectionIds: mergedSkipped, skippedFieldNames: mergedSkippedFields });
-          return;
-        } else if (jumpTarget) {
-          nextSectionId = jumpTarget;
-        }
-      }
-    }
-
-    if (nextSectionId) {
-      // Logic Jump triggered
-      const targetSectionIndex = sections.findIndex(s => getSectionId(s) === nextSectionId);
-      if (targetSectionIndex !== -1) {
-        if (targetSectionIndex > currentSectionIndex) {
-          const remainingQuestions = sectionQuestions.slice(currentQuestionIndex + 1);
-          const remainingFieldNames = remainingQuestions
-            .map(q => q.field_name || q.fieldName)
-            .filter((name): name is string => !!name);
-          const skippedIds = sections
-            .slice(currentSectionIndex + 1, targetSectionIndex)
-            .map(getSectionId)
-            .filter(Boolean);
-          if (skippedIds.length > 0) {
-            setSkippedSectionIds(prev => mergeSectionIds(prev, skippedIds));
-          }
-          if (remainingFieldNames.length > 0) {
-            setSkippedFieldNames(prev => mergeFieldNames(prev, remainingFieldNames));
-          }
-        }
-        setHistoryStack(prev => [...prev, currentHistoryState]);
-        setCurrentSectionIndex(targetSectionIndex);
-        setCurrentQuestionIndex(0); // Always start at beginning of jumped section
-        return;
-      }
-    }
-
-    // Standard Navigation
     if (hasMultipleSections && currentSection) {
       // Section-based navigation
       if (currentQuestionIndex < sectionQuestions.length - 1) {
         // Move to next question in current section
-        // Note: For simple next question, we don't necessarily need history unless we want to go back question-by-question strictly
-        // Usually "Back" means "Previous Question".
-        setHistoryStack(prev => [...prev, currentHistoryState]);
         setCurrentQuestionIndex(prev => prev + 1);
       } else if (currentSectionIndex < sections.length - 1) {
         // Move to next section
-        setHistoryStack(prev => [...prev, currentHistoryState]);
         setCurrentSectionIndex(prev => prev + 1);
         setCurrentQuestionIndex(0);
       } else {
         // Last question in last section - submit form
-        submitMutation.mutate({ answers, skippedSectionIds, skippedFieldNames });
+        submitMutation.mutate(answers);
       }
     } else {
       // Traditional single-section navigation
       if (currentQuestionIndex < questions.length - 1) {
-        setHistoryStack(prev => [...prev, currentHistoryState]);
         setCurrentQuestionIndex(prev => prev + 1);
       } else {
         // Submit form
-        submitMutation.mutate({ answers, skippedSectionIds, skippedFieldNames });
+        submitMutation.mutate(answers);
       }
     }
   };
 
   const handlePrevious = () => {
     setError(null);
-
-    // Use history stack if available
-    if (historyStack.length > 0) {
-      const prevState = historyStack[historyStack.length - 1];
-      setHistoryStack(prev => prev.slice(0, -1)); // Pop
-
-      setCurrentSectionIndex(prevState.sIndex);
-      setCurrentQuestionIndex(prevState.qIndex);
-      return;
-    }
-
-    // Fallback to standard logic if history empty (should imply at start)
+    
     if (hasMultipleSections && currentSection) {
       // Section-based navigation
       if (currentQuestionIndex > 0) {
@@ -482,7 +319,8 @@ export default function FormDisplay() {
     if (isEmbedMode) {
       return; // No back navigation in embed mode
     }
-    navigate(`/customize/${formId}`);
+    const currentTheme = themeParam || form?.theme || 'indigo';
+    navigate(`/customize/${formId}?theme=${currentTheme}`);
   };
 
   if (isLoading) {
@@ -542,7 +380,7 @@ export default function FormDisplay() {
                 </p>
               )}
             </div>
-
+            
             <div className="space-y-4">
               <Button
                 onClick={() => setShowIntroPage(false)}
@@ -550,14 +388,14 @@ export default function FormDisplay() {
               >
                 {form.introPage?.buttonText || "Start Form"}
               </Button>
-
+              
               <div className="text-sm text-gray-500">
                 {questions.length} {questions.length === 1 ? 'question' : 'questions'} • Takes about {Math.ceil(questions.length * 0.5)} min{questions.length > 2 ? 's' : ''}
               </div>
             </div>
           </div>
         </div>
-        <FyllBranding />
+        <FormskinBranding />
       </section>
     );
   }
@@ -583,7 +421,7 @@ export default function FormDisplay() {
             </div>
           </div>
         </div>
-        <FyllBranding />
+        <FormskinBranding />
       </section>
     );
   }
@@ -592,7 +430,7 @@ export default function FormDisplay() {
     <>
       <section className={`min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50 ${isEmbedMode ? '' : 'pt-16'}`}>
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-
+          
           {/* Touchpoint 2: Banner for expiring forms */}
           {form?.is_anonymous && !user && isFormExpiringsoon && !isFormExpired && (
             <div className="mb-6 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-lg p-4 flex items-start gap-3">
@@ -612,7 +450,7 @@ export default function FormDisplay() {
               </button>
             </div>
           )}
-
+          
           {/* Progress Header */}
           <div className="mb-8">
             <div className="flex items-center justify-center mb-4">
@@ -675,12 +513,6 @@ export default function FormDisplay() {
         onClose={() => setError(null)}
       />
 
-      <FallbackModal
-        isOpen={!!fallbackUrl}
-        googleFormUrl={fallbackUrl || ""}
-        onClose={() => setFallbackUrl(null)}
-      />
-
       {/* Touchpoint 1 & 2 & 4: Signup Nudge Modal */}
       <SignupNudgeModal
         isOpen={showSignupModal}
@@ -689,7 +521,7 @@ export default function FormDisplay() {
         expiresAt={form?.expires_at ? new Date(form.expires_at) : undefined}
       />
 
-      <FyllBranding />
+      <FormskinBranding />
     </>
   );
 }

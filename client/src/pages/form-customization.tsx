@@ -9,10 +9,8 @@ import { useAuth } from "@/lib/auth-context";
 import { FormPreview } from "@/components/form-preview/FormPreview";
 import { CustomizationSidebar } from "@/components/customization/CustomizationSidebar";
 import { CreatorSignupModal } from "@/components/creator-signup-modal";
-import { ShareModal } from "@/components/share-modal";
-import { EmbedModal } from "@/components/embed-modal";
 import { ArrowLeft, Settings, Clock } from "lucide-react";
-import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import type { Form, Question } from "@shared/schema";
 import { analytics } from "@/lib/analytics";
 
@@ -23,11 +21,11 @@ export default function FormCustomization() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const [showCreatorSignup, setShowCreatorSignup] = useState(false);
-  const [showShareModal, setShowShareModal] = useState(false);
-  const [showEmbedModal, setShowEmbedModal] = useState(false);
-  const [signupContext, setSignupContext] = useState<"afterCreation" | "beforeSharing" | "beforeExpiry" | "afterSharing">("beforeSharing");
-
-  const [selectedTheme, setSelectedTheme] = useState("indigo");
+  
+  // Extract theme from URL parameters or default to indigo
+  const urlParams = new URLSearchParams(window.location.search);
+  const themeParam = urlParams.get('theme');
+  const [selectedTheme, setSelectedTheme] = useState(themeParam || "indigo");
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const { applyTheme } = useTheme();
 
@@ -39,14 +37,14 @@ export default function FormCustomization() {
   const form: Form | undefined = data?.data?.form;
   const questions: Question[] = data?.data?.questions || [];
 
+  // Apply theme from URL when page loads
   useEffect(() => {
-    if (form?.theme && form.theme !== selectedTheme) {
-      setSelectedTheme(form.theme);
-      applyTheme(form.theme);
-      return;
+    if (themeParam) {
+      applyTheme(themeParam);
+    } else {
+      applyTheme(selectedTheme);
     }
-    applyTheme(selectedTheme);
-  }, [form?.theme, selectedTheme, applyTheme]);
+  }, [themeParam, selectedTheme, applyTheme]);
 
   const updateFormMutation = useMutation({
     mutationFn: async (updates: { theme?: string; introPage?: any; title?: string; description?: string }) => {
@@ -75,18 +73,15 @@ export default function FormCustomization() {
     } else {
       applyTheme(theme);
     }
-    updateFormMutation.mutate({ theme });
-    if (formId) {
-      analytics.trackFormCustomized(formId, theme);
-    }
   };
 
-  const handleShareClick = () => {
-    setShowShareModal(true);
-  };
-
-  const handleEmbedClick = () => {
-    setShowEmbedModal(true);
+  const handleShareLinkCopy = (link: string) => {
+    navigator.clipboard.writeText(link);
+    toast({
+      title: "Link copied",
+      description: "Share link has been copied to your clipboard."
+    });
+    analytics.trackFormShared();
   };
 
   const handleEmbedCodeCopy = (code: string) => {
@@ -95,6 +90,37 @@ export default function FormCustomization() {
       title: "Code copied",
       description: "Embed code has been copied to your clipboard."
     });
+  };
+
+  // Generate a guest link via API and copy to clipboard
+  const generateGuestLinkMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", `/api/forms/${formId}/guest-link`);
+      return response.json();
+    },
+    onSuccess: (result: any) => {
+      const token = result?.data?.token;
+      const expiresAt = result?.data?.expiresAt;
+      if (!token) {
+        toast({ title: "Failed to create guest link", description: "No token returned." });
+        return;
+      }
+      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+      const guestUrl = `${origin}/guest/${encodeURIComponent(token)}${selectedTheme ? `?theme=${encodeURIComponent(selectedTheme)}` : ''}`;
+      navigator.clipboard.writeText(guestUrl);
+      toast({
+        title: "Guest link copied",
+        description: expiresAt ? `Expires ${new Date(expiresAt).toLocaleString()}` : "Share this temporary link"
+      });
+      analytics.trackFormShared();
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err?.message || "Failed to create guest link." });
+    }
+  });
+
+  const handleGenerateGuestLink = () => {
+    generateGuestLinkMutation.mutate();
   };
 
   const handleFormDetailsChange = (details: { title?: string; description?: string }) => {
@@ -125,19 +151,11 @@ export default function FormCustomization() {
   };
 
   const handleStartForm = () => {
-    const startPath = form?.beautified_url || `/form/${formId}`;
-    window.open(startPath, '_blank');
+    navigate(`/form/${formId}?theme=${selectedTheme}`);
   };
 
   const handleGoBack = () => {
     navigate("/");
-  };
-
-  const handleShowSignupPrompt = () => {
-    if (!user) {
-      setSignupContext("afterSharing");
-      setShowCreatorSignup(true);
-    }
   };
 
   if (isLoading) {
@@ -177,12 +195,8 @@ export default function FormCustomization() {
                 </div>
               </div>
               <button
-                onClick={() => {
-                  setSignupContext("beforeSharing");
-                  setShowCreatorSignup(true);
-                }}
+                onClick={() => setShowCreatorSignup(true)}
                 className="ml-4 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition-colors flex-shrink-0"
-                data-testid="button-save-form-banner"
               >
                 Save Form
               </button>
@@ -234,23 +248,23 @@ export default function FormCustomization() {
             form={form}
             selectedTheme={selectedTheme}
             onThemeChange={handleThemeChange}
-            onShareClick={handleShareClick}
-            onEmbedClick={handleEmbedClick}
+            onShareLinkCopy={handleShareLinkCopy}
+            onEmbedCodeCopy={handleEmbedCodeCopy}
             onIntroPageChange={handleIntroPageChange}
             onEndPageChange={handleEndPageChange}
             onFormDetailsChange={handleFormDetailsChange}
             onStartForm={handleStartForm}
-            onShowSignupPrompt={handleShowSignupPrompt}
+            onGenerateGuestLink={handleGenerateGuestLink}
           />
         </div>
       </div>
-
+      
       {/* Mobile Customization Sheet */}
       <div className="md:hidden fixed bottom-6 right-6 z-50">
         <Sheet>
           <SheetTrigger asChild>
-            <Button
-              size="lg"
+            <Button 
+              size="lg" 
               className="rounded-full shadow-lg hover:shadow-xl transition-shadow"
               data-testid="button-mobile-customize"
             >
@@ -259,21 +273,17 @@ export default function FormCustomization() {
             </Button>
           </SheetTrigger>
           <SheetContent side="right" className="w-full sm:w-96 p-0">
-            <div className="sr-only">
-              <SheetTitle>Customize Form</SheetTitle>
-              <SheetDescription>Adjust your form theme and settings</SheetDescription>
-            </div>
             <CustomizationSidebar
               form={form}
               selectedTheme={selectedTheme}
               onThemeChange={handleThemeChange}
-              onShareClick={handleShareClick}
-              onEmbedClick={handleEmbedClick}
+              onShareLinkCopy={handleShareLinkCopy}
+              onEmbedCodeCopy={handleEmbedCodeCopy}
               onIntroPageChange={handleIntroPageChange}
               onEndPageChange={handleEndPageChange}
               onFormDetailsChange={handleFormDetailsChange}
               onStartForm={handleStartForm}
-              onShowSignupPrompt={handleShowSignupPrompt}
+              onGenerateGuestLink={handleGenerateGuestLink}
             />
           </SheetContent>
         </Sheet>
@@ -283,24 +293,8 @@ export default function FormCustomization() {
       <CreatorSignupModal
         isOpen={showCreatorSignup}
         onClose={() => setShowCreatorSignup(false)}
-        context={signupContext}
-        formTitle={form?.title}
-        formId={formId}
-      />
-
-      <ShareModal
-        isOpen={showShareModal}
-        onClose={() => setShowShareModal(false)}
-        shareLink={`${window.location.origin}${form?.beautified_url || `/form/${formId}`}`}
-        formTitle={form?.title || 'Form'}
-      />
-
-      <EmbedModal
-        isOpen={showEmbedModal}
-        onClose={() => setShowEmbedModal(false)}
-        formId={formId || ''}
-        baseUrl={window.location.origin}
-        onCopy={handleEmbedCodeCopy}
+        context="beforeSharing"
+        formTitle={form.title}
       />
     </div>
   );

@@ -1,17 +1,31 @@
-import { Hono } from "hono";
+import express, { type Express } from "express";
 import fs from "fs";
 import path from "path";
 import { createServer as createViteServer, createLogger } from "vite";
+import { type Server } from "http";
 import viteConfig from "../vite.config";
 import { nanoid } from "nanoid";
-import { serveStatic as nodeServeStatic } from "@hono/node-server/serve-static";
-import { injectMetaTags } from "./utils/seo.js";
 
 const viteLogger = createLogger();
 
-// Log function moved to ./utils/log.ts
+export function log(message: string, source = "express") {
+  const formattedTime = new Date().toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+  });
 
-export async function setupVite(app: Hono<any>) {
+  console.log(`${formattedTime} [${source}] ${message}`);
+}
+
+export async function setupVite(app: Express, server: Server) {
+  const serverOptions = {
+    middlewareMode: true,
+    hmr: { server },
+    allowedHosts: true as const,
+  };
+
   const vite = await createViteServer({
     ...viteConfig,
     configFile: false,
@@ -22,78 +36,55 @@ export async function setupVite(app: Hono<any>) {
         process.exit(1);
       },
     },
-    server: { middlewareMode: true, hmr: { port: 24680 } },
+    server: serverOptions,
     appType: "custom",
   });
 
-  // Bridge Vite's connect middleware to Hono in development
-  app.use("*", async (c, next) => {
-    const url = c.req.path;
-    if (url.startsWith('/api/')) return await next();
+  app.use(vite.middlewares);
+  app.use("*", async (req, res, next) => {
+    const url = req.originalUrl;
 
-    // In development with @hono/node-server, the raw node objects are in c.env
-    const nodeReq = (c.env as any)?.incoming || (c.env as any)?.nodeReq;
-    const nodeRes = (c.env as any)?.outgoing || (c.env as any)?.nodeRes;
-
-    if (nodeReq && nodeRes) {
-      return new Promise((resolve) => {
-        vite.middlewares(nodeReq, nodeRes, async () => {
-          try {
-            const clientTemplate = path.resolve(
-              import.meta.dirname,
-              "..",
-              "client",
-              "index.html",
-            );
-
-            let template = await fs.promises.readFile(clientTemplate, "utf-8");
-            template = template.replace(
-              `src="/src/main.tsx"`,
-              `src="/src/main.tsx?v=${nanoid()}"`,
-            );
-            const page = await vite.transformIndexHtml(url, template);
-            const enrichedPage = await injectMetaTags(page, url);
-            resolve(c.html(enrichedPage));
-          } catch (e) {
-            vite.ssrFixStacktrace(e as Error);
-            resolve(next());
-          }
-        });
-      });
+    // Skip API routes - let them be handled by the API router
+    if (url.startsWith('/api/')) {
+      return next();
     }
 
-    // Fallback for cases where node objects aren't available
     try {
-      const clientTemplate = path.resolve(import.meta.dirname, "..", "client", "index.html");
+      const clientTemplate = path.resolve(
+        import.meta.dirname,
+        "..",
+        "client",
+        "index.html",
+      );
+
+      // always reload the index.html file from disk incase it changes
       let template = await fs.promises.readFile(clientTemplate, "utf-8");
+      template = template.replace(
+        `src="/src/main.tsx"`,
+        `src="/src/main.tsx?v=${nanoid()}"`,
+      );
       const page = await vite.transformIndexHtml(url, template);
-      const enrichedPage = await injectMetaTags(page, url);
-      return c.html(enrichedPage);
+      res.status(200).set({ "Content-Type": "text/html" }).end(page);
     } catch (e) {
-      return await next();
+      vite.ssrFixStacktrace(e as Error);
+      next(e);
     }
   });
 }
 
-export function serveStatic(app: Hono<any>) {
+export function serveStatic(app: Express) {
   const distPath = path.resolve(import.meta.dirname, "public");
 
   if (!fs.existsSync(distPath)) {
     throw new Error(
-      `Could not find the build directory: ${distPath}`,
+      `Could not find the build directory: ${distPath}, make sure to build the client first`,
     );
   }
 
-  app.use("/assets/*", nodeServeStatic({ root: distPath }));
-  app.use("/robots.txt", nodeServeStatic({ root: distPath }));
-  app.use("/sitemap.xml", nodeServeStatic({ root: distPath }));
-  app.use("/manifest.json", nodeServeStatic({ root: distPath }));
-  app.use("/favicon.svg", nodeServeStatic({ root: distPath }));
-  app.use("/llms.txt", nodeServeStatic({ root: distPath }));
+  app.use(express.static(distPath));
 
-  app.get("*", async (c) => {
-    const html = await fs.promises.readFile(path.resolve(distPath, "index.html"), "utf-8");
-    const enrichedHtml = await injectMetaTags(html, c.req.path);
-    return c.html(enrichedHtml);
+  // fall through to index.html if the file doesn't exist
+  app.use("*", (_req, res) => {
+    res.sendFile(path.resolve(distPath, "index.html"));
   });
 }

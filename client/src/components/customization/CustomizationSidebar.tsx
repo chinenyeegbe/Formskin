@@ -9,22 +9,23 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
-import { ChevronDown, Palette, Share2, Code, Eye, Settings, Lock, Sparkles, ChevronRight, FileText, ExternalLink } from 'lucide-react'
+import { ChevronDown, Palette, Share2, Code, Eye, Settings, Lock, Sparkles, ChevronRight, FileText } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { AuthModal } from '@/components/auth/AuthModal'
+import { EmbedCustomizer } from '@/components/embed/EmbedCustomizer'
 import type { Form } from '@shared/schema'
 
 interface CustomizationSidebarProps {
   form: Form
   selectedTheme: string
   onThemeChange: (theme: string) => void
-  onShareClick: () => void
-  onEmbedClick: () => void
+  onShareLinkCopy: (link: string) => void
+  onEmbedCodeCopy: (code: string) => void
   onIntroPageChange: (enabled: boolean, data?: any) => void
   onEndPageChange: (enabled: boolean, data?: any) => void
   onFormDetailsChange: (data: { title?: string; description?: string }) => void
   onStartForm: () => void
-  onShowSignupPrompt?: () => void
+  onGenerateGuestLink?: () => void
 }
 
 const themes = [
@@ -42,16 +43,17 @@ export function CustomizationSidebar({
   form,
   selectedTheme,
   onThemeChange,
-  onShareClick,
-  onEmbedClick,
+  onShareLinkCopy,
+  onEmbedCodeCopy,
   onIntroPageChange,
   onEndPageChange,
   onFormDetailsChange,
   onStartForm,
-  onShowSignupPrompt
+  onGenerateGuestLink
 }: CustomizationSidebarProps) {
   const { user } = useAuth()
   const [showAuthModal, setShowAuthModal] = useState(false)
+  const [showEmbedOptions, setShowEmbedOptions] = useState(false)
   const [introPageOpen, setIntroPageOpen] = useState(false)
   const [endPageOpen, setEndPageOpen] = useState(false)
   
@@ -71,6 +73,8 @@ export function CustomizationSidebar({
   // Form details state
   const [formTitle, setFormTitle] = useState(form.title || '')
   const [formDescription, setFormDescription] = useState(form.description || '')
+
+  const shareLink = `${window.location.origin}/form/${form.id}?theme=${selectedTheme}&embed=true`
 
   const handleIntroPageSave = () => {
     onIntroPageChange(introEnabled, {
@@ -284,42 +288,66 @@ export function CustomizationSidebar({
             </CardContent>
           </Card>
 
+          {/* Share Options */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Share2 className="w-4 h-4" />
+                Share Form
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+          {/* Direct Link */}
+          <div className="space-y-2">
+            <Label className="text-xs font-medium">Share Link</Label>
+            <div className="flex gap-2">
+              <Input
+                value={shareLink}
+                readOnly
+                className="text-xs"
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => onShareLinkCopy(shareLink)}
+              >
+                Copy
+              </Button>
+            </div>
+          </div>
+
+          {/* Guest Link */}
+          <div className="space-y-2">
+            <Label className="text-xs font-medium">Guest Link</Label>
+            <p className="text-xs text-gray-600">Generate a temporary link for quick sharing without login.</p>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => onGenerateGuestLink && onGenerateGuestLink()}
+                className="flex-1"
+              >
+                Create Guest Link
+              </Button>
+            </div>
+          </div>
+
+        </CardContent>
+      </Card>
+
+          {/* Welcome Page and Thank You Page sections hidden for now */}
+
           <Separator />
         </div>
       </div>
 
-      {/* Sticky Share Footer */}
-      <div className="p-4 border-t border-gray-200 bg-white z-10">
+      {/* Footer Actions */}
+      <div className="p-6 border-t border-gray-100">
         <div className="space-y-3">
-          <Button 
-            onClick={onShareClick}
-            className="w-full bg-primary hover:bg-primary/90 text-white shadow-sm"
-            size="lg"
-          >
-            <Share2 className="w-4 h-4 mr-2" />
+          <Button onClick={onStartForm} className="w-full">
+            <Eye className="w-4 h-4 mr-2" />
             Share Form
           </Button>
-          
-          <div className="grid grid-cols-2 gap-2">
-            <Button 
-              onClick={onEmbedClick}
-              variant="ghost"
-              size="sm"
-              className="text-xs text-gray-600 hover:text-gray-900"
-            >
-              <Code className="w-3 h-3 mr-2" />
-              Embed
-            </Button>
-            <Button 
-              onClick={onStartForm}
-              variant="ghost"
-              size="sm"
-              className="text-xs text-gray-600 hover:text-gray-900"
-            >
-              <ExternalLink className="w-3 h-3 mr-2" />
-              Preview
-            </Button>
-          </div>
         </div>
       </div>
 

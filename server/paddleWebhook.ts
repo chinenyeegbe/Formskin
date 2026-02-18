@@ -105,7 +105,7 @@ async function handleSubscriptionUpdate(data: any) {
     const customerEmail = data.customer?.email;
     
     // Update or create payment record
-    const { error: paymentError } = await supabaseAdmin
+    const { error } = await supabaseAdmin
       .from('payments')
       .upsert({
         paddle_customer_id: customerId,
@@ -118,50 +118,10 @@ async function handleSubscriptionUpdate(data: any) {
         onConflict: 'paddle_customer_id',
       });
     
-    if (paymentError) {
-      console.error('[Paddle] Error updating payment record:', paymentError);
-    }
-
-    // Update user subscription status
-    // Find user by paddle_customer_id or email (if available in custom_data or customer object)
-    let userId = data.custom_data?.userId;
-    
-    if (!userId && customerEmail) {
-      const { data: user } = await supabaseAdmin
-        .from('users')
-        .select('id')
-        .eq('email', customerEmail)
-        .single();
-      userId = user?.id;
-    }
-
-    if (userId) {
-      // Determine tier based on plan name
-      const tier = plan.toLowerCase().includes('starter') ? 'starter' : 
-                   plan.toLowerCase().includes('pro') ? 'pro' : 'free';
-
-      const { error: userError } = await supabaseAdmin
-        .from('users')
-        .update({
-          subscription_tier: status === 'active' ? tier : 'free',
-          subscription_status: status,
-          paddle_customer_id: customerId,
-          paddle_subscription_id: subscriptionId,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', userId);
-
-      if (userError) {
-        console.error('[Paddle] Error updating user subscription:', userError);
-      } else {
-        console.log(`[Paddle] User ${userId} subscription updated: ${tier} (${status})`);
-      }
+    if (error) {
+      console.error('[Paddle] Error updating subscription:', error);
     } else {
-      console.warn(`[Paddle] Could not find user for subscription ${subscriptionId}`);
-    }
-
-    if (!paymentError) {
-      console.log(`[Paddle] Subscription processed: ${subscriptionId} - ${status}`);
+      console.log(`[Paddle] Subscription updated: ${subscriptionId} - ${status}`);
       // TODO: Send confirmation email via Zoho
     }
   } catch (error) {
@@ -173,8 +133,7 @@ async function handleSubscriptionCanceled(data: any) {
   try {
     const subscriptionId = data.id;
     
-    // Update payments table
-    const { error: paymentError } = await supabaseAdmin
+    const { error } = await supabaseAdmin
       .from('payments')
       .update({
         is_premium: false,
@@ -182,25 +141,9 @@ async function handleSubscriptionCanceled(data: any) {
       })
       .eq('paddle_subscription_id', subscriptionId);
     
-    if (paymentError) {
-      console.error('[Paddle] Error canceling subscription in payments:', paymentError);
-    }
-
-    // Update users table
-    const { error: userError } = await supabaseAdmin
-      .from('users')
-      .update({
-        subscription_tier: 'free',
-        subscription_status: 'canceled',
-        updated_at: new Date().toISOString()
-      })
-      .eq('paddle_subscription_id', subscriptionId);
-
-    if (userError) {
-      console.error('[Paddle] Error canceling subscription in users:', userError);
-    }
-
-    if (!paymentError && !userError) {
+    if (error) {
+      console.error('[Paddle] Error canceling subscription:', error);
+    } else {
       console.log(`[Paddle] Subscription canceled: ${subscriptionId}`);
       // TODO: Send cancellation email via Zoho
     }
@@ -213,32 +156,16 @@ async function handleSubscriptionPastDue(data: any) {
   try {
     const subscriptionId = data.id;
     
-    // Update payments table
-    const { error: paymentError } = await supabaseAdmin
+    const { error } = await supabaseAdmin
       .from('payments')
       .update({
         status: 'past_due',
       })
       .eq('paddle_subscription_id', subscriptionId);
     
-    if (paymentError) {
-      console.error('[Paddle] Error updating past due status in payments:', paymentError);
-    }
-
-    // Update users table
-    const { error: userError } = await supabaseAdmin
-      .from('users')
-      .update({
-        subscription_status: 'past_due',
-        updated_at: new Date().toISOString()
-      })
-      .eq('paddle_subscription_id', subscriptionId);
-
-    if (userError) {
-      console.error('[Paddle] Error updating past due status in users:', userError);
-    }
-
-    if (!paymentError && !userError) {
+    if (error) {
+      console.error('[Paddle] Error updating past due status:', error);
+    } else {
       console.log(`[Paddle] Subscription past due: ${subscriptionId}`);
       // TODO: Send payment failed email via Zoho
     }

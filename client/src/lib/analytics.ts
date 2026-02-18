@@ -53,30 +53,8 @@ class AnalyticsService {
       properties: this.sanitizeProperties(properties)
     };
 
-    // Support for granular funnel tracking keys
-    // If the event is 'view_question', we extract step info
-    const enrichedProperties = { ...analyticsEvent.properties };
-    let formId = enrichedProperties.formId;
-    let stepIndex = enrichedProperties.stepIndex;
-    let questionId = enrichedProperties.questionId;
-
-    // Send immediately via fetch for reliability in this demo context
-    // (Batched beacon is great but can be tricky to debug)
-    fetch('/api/analytics', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        event,
-        data: enrichedProperties,
-        formId,
-        sessionId: this.sessionId,
-        stepIndex,
-        questionId
-      })
-    }).catch(console.error);
-
     this.queue.push(analyticsEvent);
-
+    
     // Send events in batches to avoid overwhelming the server
     if (this.queue.length >= 5) {
       this.flush();
@@ -88,7 +66,7 @@ class AnalyticsService {
 
     // Remove any potentially sensitive data
     const sanitized: Record<string, any> = {};
-
+    
     Object.entries(properties).forEach(([key, value]) => {
       // Only allow basic data types and specific keys
       if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
@@ -159,12 +137,8 @@ class AnalyticsService {
 
   // Page tracking
   public trackPageView(page?: string): void {
-    const path = page || window.location.pathname;
-    if (/^\/(form|f|guest)\//.test(path)) {
-      return;
-    }
     this.track('page_view', {
-      page: path,
+      page: page || window.location.pathname,
       referrer: document.referrer || undefined
     });
   }
@@ -177,28 +151,18 @@ class AnalyticsService {
     });
   }
 
-  public trackFormCustomized(formId: string, theme: string): void {
+  public trackFormCustomized(theme: string): void {
     this.track('form_customized', {
-      formId,
       theme
     });
   }
 
-  public trackFormShared(formId: string): void {
-    this.track('form_shared', { formId });
+  public trackFormShared(): void {
+    this.track('form_shared');
   }
 
-  public trackFormSubmitted(formId: string): void {
-    this.track('submit', { formId });
-  }
-
-  public trackFormView(formId: string, page?: string): void {
-    const path = page || window.location.pathname;
-    this.track('page_view', {
-      formId,
-      page: path,
-      referrer: document.referrer || undefined
-    });
+  public trackFormSubmitted(): void {
+    this.track('form_submitted');
   }
 
   // User interaction tracking

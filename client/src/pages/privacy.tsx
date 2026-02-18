@@ -27,7 +27,7 @@ export default function Privacy() {
                 1. Information We Collect
               </h2>
               <p className="text-gray-700 dark:text-gray-300 mb-4">
-                Fyll is designed to enhance your Google Forms experience while maintaining your privacy. We collect minimal information necessary to provide our service:
+                Formskin is designed to enhance your Google Forms experience while maintaining your privacy. We collect minimal information necessary to provide our service:
               </p>
               <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-2">
                 <li><strong>Form URLs:</strong> Google Form URLs you provide to create enhanced experiences</li>
@@ -73,7 +73,7 @@ export default function Privacy() {
                 4. Third-Party Services
               </h2>
               <p className="text-gray-700 dark:text-gray-300 mb-4">
-                Fyll integrates with external services:
+                Formskin integrates with external services:
               </p>
               <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-2">
                 <li><strong>Google Forms:</strong> We parse public Google Forms and submit responses directly to Google's servers</li>
@@ -119,9 +119,9 @@ export default function Privacy() {
                 7. Updates to This Policy
               </h2>
               <p className="text-gray-700 dark:text-gray-300">
-                We may update this Privacy Policy to reflect changes in our practices or legal requirements.
-                Updates will be posted on this page with a revised "Last updated" date. Continued use of
-                Fyll after updates constitutes acceptance of the revised policy.
+                We may update this Privacy Policy to reflect changes in our practices or legal requirements. 
+                Updates will be posted on this page with a revised "Last updated" date. Continued use of 
+                Formskin after updates constitutes acceptance of the revised policy.
               </p>
             </section>
 
@@ -133,8 +133,8 @@ export default function Privacy() {
                 If you have questions about this Privacy Policy or our data practices, please contact us:
               </p>
               <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-2 mt-4">
-                <li>Email: privacy@fyll.cc</li>
-                <li>Website: <Link href="/" className="text-primary hover:underline">Fyll.cc</Link></li>
+                <li>Email: privacy@formskin.com</li>
+                <li>Website: <Link href="/" className="text-primary hover:underline">Formskin.com</Link></li>
               </ul>
             </section>
           </div>

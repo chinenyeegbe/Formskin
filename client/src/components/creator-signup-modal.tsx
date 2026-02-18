@@ -6,12 +6,11 @@ import { Zap, BarChart3, Lock } from "lucide-react";
 interface CreatorSignupModalProps {
   isOpen: boolean;
   onClose: () => void;
-  context: "afterCreation" | "beforeSharing" | "beforeExpiry" | "afterSharing";
+  context: "afterCreation" | "beforeSharing" | "beforeExpiry";
   formTitle?: string;
-  formId?: string;
 }
 
-export function CreatorSignupModal({ isOpen, onClose, context, formTitle, formId }: CreatorSignupModalProps) {
+export function CreatorSignupModal({ isOpen, onClose, context, formTitle }: CreatorSignupModalProps) {
   const [, navigate] = useLocation();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -19,21 +18,12 @@ export function CreatorSignupModal({ isOpen, onClose, context, formTitle, formId
 
   const handleSignup = () => {
     setIsLoading(true);
-    const params = new URLSearchParams();
-    if (formId) {
-      params.append('claim_form_id', formId);
-    }
-    console.log('[CreatorSignupModal] Navigating to signup with params:', params.toString());
-    navigate(`/signup?${params.toString()}`);
+    navigate("/auth/signup");
   };
 
   const handleLogin = () => {
     setIsLoading(true);
-    const params = new URLSearchParams();
-    if (formId) {
-      params.append('claim_form_id', formId);
-    }
-    navigate(`/auth/login?${params.toString()}`);
+    navigate("/auth/login");
   };
 
   const getTitleAndMessage = () => {
@@ -51,13 +41,6 @@ export function CreatorSignupModal({ isOpen, onClose, context, formTitle, formId
           message: "Create an account to see who's responding to your form, track completion rates, and manage all your forms from one dashboard.",
           icon: BarChart3,
           primaryCTA: "Create Account",
-        };
-      case "afterSharing":
-        return {
-          title: "Link Copied! Want to Track Responses?",
-          message: "Create a free account to see who fills out your form, track completion rates, and manage all your forms from one dashboard.",
-          icon: BarChart3,
-          primaryCTA: "Create Free Account",
         };
       case "beforeExpiry":
         return {

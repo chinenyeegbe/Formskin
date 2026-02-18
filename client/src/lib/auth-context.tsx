@@ -1,4 +1,19 @@
-// Re-export auth hook from SupabaseAuthContext for backward compatibility
-// All auth is now handled through Supabase
-export { useSupabaseAuth as useAuth } from '@/contexts/SupabaseAuthContext';
+import { useQuery } from "@tanstack/react-query";
 
+interface User {
+  id: string;
+  email?: string;
+}
+
+export function useAuth() {
+  const { data: user } = useQuery<User | null>({
+    queryKey: ["/api/auth/user"],
+    retry: false,
+    staleTime: Infinity,
+  });
+
+  return {
+    user: user || null,
+    isAuthenticated: !!user,
+  };
+}

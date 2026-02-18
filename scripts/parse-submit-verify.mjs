@@ -92,22 +92,10 @@ function buildRequiredAnswers(questions) {
         answers[q.fieldName] = '2025-10-11T14:30';
         break;
       case 'multiple_choice_grid':
-      case 'checkbox_grid': {
-        const rows = Array.isArray(q.options) ? q.options : [];
-        const cols = Array.isArray(q.gridColumns) ? q.gridColumns : [];
-        const firstCol = cols[0]?.value || cols[0]?.text;
-        if (rows.length > 0 && firstCol) {
-          answers[q.fieldName] = rows
-            .map(r => {
-              const rowVal = r.value || r.text;
-              return rowVal ? `${rowVal}:::${firstCol}` : null;
-            })
-            .filter(Boolean);
-        } else {
-          answers[q.fieldName] = pickFirstOption(q);
-        }
+      case 'checkbox_grid':
+        // Provide a simple string; server will append appropriately
+        answers[q.fieldName] = pickFirstOption(q);
         break;
-      }
       default:
         // Fallback
         answers[q.fieldName] = pickFirstOption(q);
@@ -177,22 +165,10 @@ function buildAnswersForAllQuestions(questions) {
         answers[q.fieldName] = '2025-10-11T14:30';
         break;
       case 'multiple_choice_grid':
-      case 'checkbox_grid': {
-        const rows = Array.isArray(q.options) ? q.options : [];
-        const cols = Array.isArray(q.gridColumns) ? q.gridColumns : [];
-        const firstCol = cols[0]?.value || cols[0]?.text;
-        if (rows.length > 0 && firstCol) {
-          answers[q.fieldName] = rows
-            .map(r => {
-              const rowVal = r.value || r.text;
-              return rowVal ? `${rowVal}:::${firstCol}` : null;
-            })
-            .filter(Boolean);
-        } else {
-          answers[q.fieldName] = pickFirstOption(q);
-        }
+      case 'checkbox_grid':
+        // Provide a simple string; server will append appropriately
+        answers[q.fieldName] = pickFirstOption(q);
         break;
-      }
       default:
         answers[q.fieldName] = pickFirstOption(q);
         break;

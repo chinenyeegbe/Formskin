@@ -3,91 +3,53 @@
 @tailwind utilities;
 
 :root {
-  /* Quiet Authority Theme */
-
-  /* Warm Off-White #FAFAF7 - HSL(60, 14, 97) */
-  --background: hsl(60, 14%, 97%);
-
-  /* Ink Black #0E0F12 - HSL(225, 12, 6) */
-  --foreground: hsl(225, 12%, 6%);
-
-  /* Very subtle card pop - slightly lighter than background */
-  --card: hsl(60, 14%, 99%);
-  --card-foreground: hsl(225, 12%, 6%);
-
-  --popover: hsl(60, 14%, 99%);
-  --popover-foreground: hsl(225, 12%, 6%);
-
-  /* Deep Teal #0F766E - HSL(175, 76, 26) */
-  --primary: hsl(175, 76%, 26%);
-  --primary-hover: hsl(175, 76%, 22%);
-  /* Darker shade */
+  --background: hsl(0, 0%, 100%);
+  --foreground: hsl(210, 25%, 7.8431%);
+  --card: hsl(180, 6.6667%, 97.0588%);
+  --card-foreground: hsl(210, 25%, 7.8431%);
+  --popover: hsl(0, 0%, 100%);
+  --popover-foreground: hsl(210, 25%, 7.8431%);
+  --primary: hsl(238.3, 83.5%, 67%);
+  --primary-hover: hsl(238.3, 83.5%, 57%);
   --primary-foreground: hsl(0, 0%, 100%);
-
-  /* Ash Grey #E5E7EB - HSL(210, 8, 90) */
-  --secondary: hsl(210, 8%, 90%);
-  --secondary-foreground: hsl(225, 12%, 6%);
-
-  /* Lighter Ash Grey for muted elements */
-  --muted: hsl(210, 8%, 95%);
-  /* Slate Grey #6B7280 - HSL(220, 9, 46) */
-  --muted-foreground: hsl(220, 9%, 46%);
-
-  /* Subtle Teal Tint for Accents */
-  --accent: hsl(175, 50%, 96%);
-  --accent-foreground: hsl(175, 76%, 26%);
-
-  /* Muted Red */
+  --secondary: hsl(210, 25%, 7.8431%);
+  --secondary-foreground: hsl(0, 0%, 100%);
+  --muted: hsl(240, 1.9608%, 90%);
+  --muted-foreground: hsl(210, 25%, 7.8431%);
+  --accent: hsl(238.3, 83.5%, 97%);
+  --accent-foreground: hsl(238.3, 83.5%, 67%);
   --destructive: hsl(0, 84%, 60%);
   --destructive-foreground: hsl(0, 0%, 100%);
-
-  /* Ash Grey */
-  --border: hsl(210, 8%, 90%);
-  --input: hsl(210, 8%, 90%);
-
-  /* Deep Teal Ring */
-  --ring: hsl(175, 76%, 26%);
-
-  --radius: 0.5rem;
-
+  --border: hsl(214, 32%, 91%);
+  --input: hsl(214, 32%, 97%);
+  --ring: hsl(238.3, 83.5%, 67%);
+  --radius: 0.75rem;
   --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-heading: 'Source Serif 4', 'Georgia', serif;
-  /* Use serif for headings as secondary */
-  --font-serif: 'Source Serif 4', 'Georgia', serif;
+  --font-heading: 'Space Grotesk', 'Inter', system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
 }
 
 .dark {
-  /* Darker, warmer background instead of pure black */
-  --background: hsl(225, 12%, 8%);
-  --foreground: hsl(60, 10%, 95%);
-
-  --card: hsl(225, 12%, 10%);
-  --card-foreground: hsl(60, 10%, 95%);
-
-  --popover: hsl(225, 12%, 10%);
-  --popover-foreground: hsl(60, 10%, 95%);
-
-  /* Same Deep Teal, slightly lighter */
-  --primary: hsl(175, 76%, 30%);
-  --primary-hover: hsl(175, 76%, 26%);
+  --background: hsl(0, 0%, 0%);
+  --foreground: hsl(200, 6.6667%, 91.1765%);
+  --card: hsl(228, 9.8039%, 10%);
+  --card-foreground: hsl(0, 0%, 85.0980%);
+  --popover: hsl(0, 0%, 0%);
+  --popover-foreground: hsl(200, 6.6667%, 91.1765%);
+  --primary: hsl(238.3, 83.5%, 67%);
+  --primary-hover: hsl(238.3, 83.5%, 57%);
   --primary-foreground: hsl(0, 0%, 100%);
-
-  --secondary: hsl(210, 8%, 20%);
-  --secondary-foreground: hsl(60, 10%, 95%);
-
-  --muted: hsl(210, 8%, 15%);
-  --muted-foreground: hsl(220, 9%, 60%);
-
-  --accent: hsl(175, 50%, 12%);
-  --accent-foreground: hsl(175, 76%, 35%);
-
+  --secondary: hsl(195, 15.3846%, 94.9020%);
+  --secondary-foreground: hsl(210, 25%, 7.8431%);
+  --muted: hsl(0, 0%, 9.4118%);
+  --muted-foreground: hsl(210, 3.3898%, 46.2745%);
+  --accent: hsl(238.3, 83.5%, 10%);
+  --accent-foreground: hsl(238.3, 83.5%, 67%);
   --destructive: hsl(0, 84%, 60%);
   --destructive-foreground: hsl(0, 0%, 100%);
-
-  --border: hsl(210, 8%, 20%);
-  --input: hsl(210, 8%, 20%);
-  --ring: hsl(175, 76%, 30%);
+  --border: hsl(210, 5.2632%, 14.9020%);
+  --input: hsl(207, 27.6596%, 18.4314%);
+  --ring: hsl(238.3, 83.5%, 67%);
 }
 
 @layer base {
@@ -103,167 +65,49 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Quiet Authority Typography Scale */
-
-  /* Page / Form Title - 32px */
-  h1 {
+  h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
-    font-size: 32px;
-    font-weight: 600;
-    line-height: 1.25;
-    letter-spacing: -0.01em;
-    color: var(--foreground);
-  }
-
-  /* Section Headings - 20px */
-  h2 {
-    font-family: var(--font-sans);
-    font-size: 20px;
-    font-weight: 600;
-    line-height: 1.4;
-    letter-spacing: -0.005em;
-    color: var(--foreground);
-  }
-
-  /* Subsection Headings - 16px */
-  h3 {
-    font-family: var(--font-sans);
-    font-size: 16px;
-    font-weight: 600;
-    line-height: 1.5;
-    color: var(--foreground);
-  }
-
-  h4,
-  h5,
-  h6 {
-    font-family: var(--font-sans);
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 1.5;
-    color: var(--foreground);
-  }
-
-  /* Question Text (most important text) - 16px */
-  .question-text {
-    font-family: var(--font-sans);
-    font-size: 16px;
-    font-weight: 500;
-    line-height: 1.6;
-    letter-spacing: 0;
-    color: var(--foreground);
-  }
-
-  /* Supporting / Helper Text - 14px */
-  .helper-text {
-    font-family: var(--font-sans);
-    font-size: 14px;
-    font-weight: 400;
-    line-height: 1.6;
-    color: var(--muted-foreground);
-  }
-
-  /* Meta / Footer Text - 12px */
-  .meta-text {
-    font-family: var(--font-sans);
-    font-size: 12px;
-    font-weight: 400;
-    line-height: 1.4;
-    color: var(--muted-foreground);
-  }
-
-  /* Input Text - 16px */
-  input,
-  textarea,
-  select {
-    font-family: var(--font-sans);
-    font-size: 16px;
-    font-weight: 400;
-    line-height: 1.5;
-    color: var(--foreground);
-  }
-
-  /* Placeholder Text */
-  input::placeholder,
-  textarea::placeholder {
-    color: var(--muted-foreground);
-    opacity: 0.7;
-  }
-
-  /* Labels - 12px uppercase */
-  label.form-label {
-    font-family: var(--font-sans);
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--muted-foreground);
-  }
-}
-
-@layer components {
-
-  /* Quiet Authority Button Styles */
-  .btn {
-    font-family: var(--font-sans);
-    font-size: 14px;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    border-radius: var(--radius);
-    transition: all 0.2s ease;
-  }
-
-  .btn-primary {
-    background-color: hsl(var(--primary));
-    color: hsl(var(--primary-foreground));
-  }
-
-  .btn-primary:hover {
-    background-color: hsl(var(--primary-hover));
-  }
-
-  /* Card Component */
-  .card-quiet {
-    background-color: hsl(var(--card));
-    border: 1px solid hsl(var(--border));
-    border-radius: var(--radius);
-    box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.03);
-  }
-
-  .card-quiet:hover {
-    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05);
+    font-weight: 700;
   }
 }
 
 @layer utilities {
-
-  /* Reduced motion utilities - faster, more predictable */
   .page-transition {
     opacity: 0;
-    transform: translateY(10px);
-    transition: all 0.2s ease;
+    transform: translateY(20px);
+    transition: all 0.5s ease;
   }
-
+  
   .page-active {
     opacity: 1;
     transform: translateY(0);
   }
-
+  
   .slide-in {
-    animation: slideIn 0.3s ease-out;
+    animation: slideIn 0.5s ease-out;
   }
-
+  
   @keyframes slideIn {
     from {
       opacity: 0;
-      transform: translateX(10px);
+      transform: translateX(30px);
     }
-
     to {
       opacity: 1;
       transform: translateX(0);
     }
   }
-
-  /* Remove pulse animation - not aligned with Quiet Authority */
+  
+  .pulse-button {
+    animation: pulse 2s infinite;
+  }
+  
+  @keyframes pulse {
+    0%, 100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.8;
+    }
+  }
 }

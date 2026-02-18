@@ -1,13 +1,14 @@
-# Fyll - Form Enhancement Platform
-# https://fyll.cc
+# Formskin - Form Enhancement Platform
+# https://formskin.com
 
 User-agent: *
 Allow: /
+Allow: /features
+Allow: /how-it-works
 Allow: /pricing
 
 # Disallow private/dynamic pages
 Disallow: /dashboard
-Disallow: /settings
 Disallow: /customize/*
 Disallow: /f/*
 Disallow: /guest/*
@@ -17,7 +18,7 @@ Disallow: /auth-callback
 Disallow: /api/
 
 # Sitemap location
-Sitemap: https://fyll.cc/sitemap.xml
+Sitemap: https://formskin.com/sitemap.xml
 
 # Crawl-delay for politeness
 Crawl-delay: 1

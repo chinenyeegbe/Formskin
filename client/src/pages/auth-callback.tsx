@@ -6,7 +6,7 @@ import { CheckCircle, Loader2, XCircle } from 'lucide-react'
 
 export function AuthCallback() {
   const [, navigate] = useLocation()
-  const { user, session } = useAuth()
+  const { user } = useAuth()
 
   useEffect(() => {
     // Check URL for authentication results
@@ -17,27 +17,20 @@ export function AuthCallback() {
     if (error) {
       console.error('Auth error:', error, errorDescription)
       // Redirect to home after a delay
-      const timer = setTimeout(() => navigate('/'), 3000)
-      return () => clearTimeout(timer)
-    } else if (user && session) {
-      console.log('[AuthCallback] User authenticated and session active, redirecting to dashboard');
-      // Successfully signed in, redirect to dashboard
-      // Ensure we have a valid session before redirecting
-      if (user.id) {
-        navigate('/dashboard')
-      }
+      setTimeout(() => navigate('/'), 3000)
+    } else if (user) {
+      // Successfully signed in, redirect to home
+      navigate('/')
     } else {
       // Still processing authentication
-      const timer = setTimeout(() => {
-        if (!user || !session) {
+      setTimeout(() => {
+        if (!user) {
           // If still no user after timeout, redirect to home
-          console.log('[AuthCallback] Auth timeout, redirecting to home');
           navigate('/')
         }
       }, 5000)
-      return () => clearTimeout(timer)
     }
-  }, [user, session, navigate])
+  }, [user, navigate])
 
   const urlParams = new URLSearchParams(window.location.search)
   const error = urlParams.get('error')

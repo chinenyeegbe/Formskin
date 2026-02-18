@@ -6,10 +6,9 @@ import { Progress } from "@/components/ui/progress";
 import { FormQuestion } from "@/components/form-question";
 import { LoadingOverlay } from "@/components/loading-overlay";
 import { ErrorModal } from "@/components/error-modal";
-import { FyllBranding } from "@/components/fyll-branding";
+import { FormskinBranding } from "@/components/formskin-branding";
 import { apiRequest } from "@/lib/queryClient";
 import { useTheme } from "@/lib/theme-context";
-import { analytics } from "@/lib/analytics";
 import { Clock } from "lucide-react";
 import type { Question, Form, FormSection } from "@shared/schema";
 
@@ -22,6 +21,10 @@ export default function GuestFormDisplay() {
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
   const [error, setError] = useState<string | null>(null);
   const { applyTheme } = useTheme();
+  // Allow theme override via URL query param, e.g. /guest/:token?theme=indigo
+  const themeParam = typeof window !== 'undefined' 
+    ? new URLSearchParams(window.location.search).get('theme') 
+    : null;
 
   const { data, isLoading, error: queryError } = useQuery<{ form: Form; questions: Question[]; expiresAt: string }>({
     queryKey: ["/api/guest", token],
@@ -37,16 +40,12 @@ export default function GuestFormDisplay() {
       return response.json();
     },
     onSuccess: () => {
-      const resolvedFormId = data?.form?.id;
-      if (resolvedFormId) {
-        analytics.trackFormSubmitted(resolvedFormId);
-      }
       navigate("/thank-you");
     },
     onError: (error: any) => {
       const errorMessage = error.message || "Failed to submit form. Please try again.";
       console.error("Form submission error:", error);
-
+      
       if (errorMessage.includes("network") || errorMessage.includes("fetch")) {
         setError("Network connection error. Please check your internet connection and try again.");
       } else if (errorMessage.includes("rate limit") || errorMessage.includes("too many")) {
@@ -64,28 +63,24 @@ export default function GuestFormDisplay() {
   const sections: FormSection[] = form?.sections || [];
   const expiresAt = data?.expiresAt ? new Date(data.expiresAt) : null;
 
-  // Apply stored theme when form loads
+  // Apply theme when form loads, prefer URL override when provided
   useEffect(() => {
-    if (form?.theme) {
+    if (themeParam) {
+      applyTheme(themeParam);
+    } else if (form?.theme) {
       applyTheme(form.theme);
     }
-  }, [form?.theme, applyTheme]);
-
-  useEffect(() => {
-    if (form?.id) {
-      analytics.trackFormView(form.id);
-    }
-  }, [form?.id]);
+  }, [themeParam, form?.theme, applyTheme]);
 
   // Section-based navigation logic
   const hasMultipleSections = sections.length > 1;
   const currentSection = hasMultipleSections ? sections[currentSectionIndex] : null;
-
+  
   let sectionQuestions: Question[];
   if (hasMultipleSections && currentSection) {
     sectionQuestions = questions.filter(q => q.sectionId === currentSection.id);
     if (sectionQuestions.length === 0) {
-      const sectionsWithQuestions = sections.filter(section =>
+      const sectionsWithQuestions = sections.filter(section => 
         questions.some(q => q.sectionId === section.id)
       );
       if (sectionsWithQuestions.length > 0) {
@@ -101,20 +96,9 @@ export default function GuestFormDisplay() {
   } else {
     sectionQuestions = questions;
   }
-
+  
   const currentQuestion = sectionQuestions[currentQuestionIndex];
-
-  useEffect(() => {
-    if (!form || !currentQuestion) return;
-    const globalIndex = questions.findIndex(q => q.id === currentQuestion.id);
-    const stepIndex = globalIndex >= 0 ? globalIndex : currentQuestionIndex;
-    analytics.track('view_question', {
-      formId: form.id,
-      stepIndex,
-      questionId: currentQuestion.id
-    });
-  }, [form?.id, currentQuestion?.id, currentQuestionIndex, questions.length]);
-
+  
   // Progress calculation
   let progress: number;
   if (hasMultipleSections && currentSection) {
@@ -153,9 +137,9 @@ export default function GuestFormDisplay() {
 
   if (isLoading) {
     return (
-      <LoadingOverlay
+      <LoadingOverlay 
         isOpen={true}
-        title="Loading Form"
+        title="Loading Form" 
         message="Please wait while we load your form..."
       />
     );
@@ -174,11 +158,11 @@ export default function GuestFormDisplay() {
               {isExpired ? "Link Expired" : "Link Not Found"}
             </h2>
             <p className="text-gray-600 mb-6">
-              {isExpired
+              {isExpired 
                 ? "This guest link has expired. Guest links are valid for 24 hours from creation."
                 : "This guest link could not be found or is no longer valid."}
             </p>
-            <Button
+            <Button 
               onClick={() => navigate("/")}
               data-testid="button-home"
             >
@@ -216,9 +200,9 @@ export default function GuestFormDisplay() {
                 </p>
               )}
             </div>
-            <Button
-              size="lg"
-              className="w-full"
+            <Button 
+              size="lg" 
+              className="w-full" 
               onClick={() => setShowIntroPage(false)}
               data-testid="button-start"
             >
@@ -226,7 +210,7 @@ export default function GuestFormDisplay() {
             </Button>
           </div>
         </div>
-        <FyllBranding />
+        <FormskinBranding />
       </div>
     );
   }
@@ -240,7 +224,7 @@ export default function GuestFormDisplay() {
             <span>This guest link expires {expiresAt.toLocaleString()}</span>
           </div>
         )}
-
+        
         <div className="mb-6">
           <Progress value={progress} className="h-2" data-testid="progress-bar" />
           <p className="text-sm text-gray-600 mt-2" data-testid="text-progress">
@@ -288,7 +272,7 @@ export default function GuestFormDisplay() {
         />
       )}
 
-      <FyllBranding />
+      <FormskinBranding />
     </div>
   );
 }
