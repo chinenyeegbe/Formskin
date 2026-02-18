@@ -17,6 +17,7 @@ import { type HonoVariables } from "./hono-auth.js";
 import honoRoutes from "./hono-routes.js";
 import supabaseRoutes from "./hono-supabase-routes.js";
 import { injectMetaTags } from "./utils/seo.js";
+import { initializeStorage } from "./storage.js";
 
 const app = new Hono<{ Variables: HonoVariables }>();
 
@@ -112,6 +113,11 @@ app.get("*", async (c) => {
     if (path.startsWith('/api/')) {
         return c.notFound();
     }
+    
+    // Prevent access to internal worker files
+    if (path === '/_worker.js' || path.endsWith('.map')) {
+        return c.notFound();
+    }
 
     // Try to serve static assets directly (CSS, JS, images, etc.)
     if (env?.ASSETS) {
@@ -151,7 +157,7 @@ app.get("*", async (c) => {
 
 // Export for Cloudflare Workers with Environment Bridge
 export default {
-    fetch(request: Request, env: any, ctx: any) {
+    async fetch(request: Request, env: any, ctx: any) {
         // Bridge Cloudflare bindings to Node.js process.env
         // This allows code referencing process.env (like storage.ts) to find secrets
         if (env && typeof globalThis.process !== 'undefined') {
@@ -161,6 +167,10 @@ export default {
                 }
             }
         }
+        
+        // Ensure storage is initialized with correct environment variables
+        await initializeStorage();
+
         return app.fetch(request, env, ctx);
     }
 };

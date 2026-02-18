@@ -1,6 +1,5 @@
 import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse, type User, type UpsertUser, type GuestLink, type InsertGuestLink, type Payment, type DiscoverForm, type AnalyticsEvent, type InsertAnalyticsEvent } from "@shared/schema";
-import { randomUUID } from "crypto";
-import { log } from "./vite";
+import { log } from "./utils/log";
 
 export interface IStorage {
   // User operations (IMPORTANT: mandatory for Replit Auth)
@@ -72,7 +71,7 @@ export class MemStorage implements IStorage {
   }
 
   async createForm(insertForm: InsertForm, customId?: string): Promise<Form> {
-    const id = customId || randomUUID();
+    const id = customId || globalThis.crypto.randomUUID();
     const form: Form = { 
       ...insertForm as any,
       original_url: (insertForm as any).originalUrl,
@@ -129,7 +128,7 @@ export class MemStorage implements IStorage {
   }
 
   async createQuestion(insertQuestion: InsertQuestion): Promise<Question> {
-    const id = randomUUID();
+    const id = globalThis.crypto.randomUUID();
     const question: Question = { 
       id,
       form_id: (insertQuestion as any).formId,
@@ -163,7 +162,7 @@ export class MemStorage implements IStorage {
   }
 
   async createResponse(insertResponse: InsertResponse): Promise<Response> {
-    const id = randomUUID();
+    const id = globalThis.crypto.randomUUID();
     const response: Response = { 
       id,
       form_id: (insertResponse as any).formId,
@@ -182,20 +181,20 @@ export class MemStorage implements IStorage {
   }
 
   // Analytics operations
-  async createAnalyticsEvent(event: InsertAnalyticsEvent): Promise<AnalyticsEvent> {
-    const id = randomUUID();
-    const analyticsEvent: AnalyticsEvent = {
+  async createAnalyticsEvent(insertEvent: InsertAnalyticsEvent): Promise<AnalyticsEvent> {
+    const id = globalThis.crypto.randomUUID();
+    const event: AnalyticsEvent = {
       id,
-      formId: event.formId,
-      sessionId: event.sessionId,
-      eventType: event.eventType,
-      stepIndex: event.stepIndex,
-      questionId: event.questionId,
-      metadata: event.metadata,
+      formId: insertEvent.formId,
+      sessionId: insertEvent.sessionId,
+      eventType: insertEvent.eventType,
+      stepIndex: insertEvent.stepIndex,
+      questionId: insertEvent.questionId,
+      metadata: insertEvent.metadata,
       timestamp: new Date().toISOString()
     };
-    this.analyticsEvents.set(id, analyticsEvent);
-    return analyticsEvent;
+    this.analyticsEvents.set(id, event);
+    return event;
   }
 
   async getAnalyticsEvents(formId: string): Promise<AnalyticsEvent[]> {
@@ -206,15 +205,16 @@ export class MemStorage implements IStorage {
 
   // Guest link operations
   async createGuestLink(insertGuestLink: InsertGuestLink): Promise<GuestLink> {
-    const id = randomUUID();
+    const id = globalThis.crypto.randomUUID();
+    const token = globalThis.crypto.randomUUID();
     const guestLink: GuestLink = {
       id,
       formId: insertGuestLink.formId,
-      token: insertGuestLink.token,
+      token,
       createdAt: new Date(),
       expiresAt: insertGuestLink.expiresAt,
     };
-    this.guestLinks.set(guestLink.token, guestLink);
+    this.guestLinks.set(token, guestLink);
     return guestLink;
   }
 
@@ -245,17 +245,36 @@ export class MemStorage implements IStorage {
 let storage: IStorage;
 const isProd = process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'staging';
 
+// Use Supabase Storage for Cloudflare Workers (or if configured)
+if (process.env.VITE_SUPABASE_URL) {
+  console.log(`[storage] Using Supabase storage`);
+  const { SupabaseStorage } = await import("./supabase-storage");
+  storage = new SupabaseStorage();
+} 
 // In Replit/local dev, we might not have DATABASE_URL set
 // If so, fall back to MemStorage
-if (isProd && process.env.DATABASE_URL) {
+else if (isProd && process.env.DATABASE_URL) {
   // Use dynamic import to avoid loading db-storage (and db.ts) if not needed
   // This prevents crash on startup if DATABASE_URL is missing
   console.log(`[storage] Using Database storage`);
-  const { DbStorage } = await import("./db-storage");
-  storage = new DbStorage();
+  // Note: This might cause build issues on Cloudflare Workers due to 'pg' dependency
+  // even if not executed at runtime, because esbuild sees the import.
+  // For now, we keep it but it might need to be removed for Worker builds.
+  // const { DbStorage } = await import("./db-storage");
+  // storage = new DbStorage();
+  console.warn("DbStorage (Postgres) is disabled for Cloudflare Worker compatibility. Using MemStorage instead.");
+  storage = new MemStorage();
 } else {
   console.log(`[storage] Using Memory storage`);
   storage = new MemStorage();
+}
+
+export async function initializeStorage() {
+  if (storage instanceof MemStorage && process.env.VITE_SUPABASE_URL) {
+    console.log(`[storage] Upgrading to Supabase storage`);
+    const { SupabaseStorage } = await import("./supabase-storage");
+    storage = new SupabaseStorage();
+  }
 }
 
 export { storage };

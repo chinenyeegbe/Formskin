@@ -1,7 +1,7 @@
 {
     "$schema": "node_modules/wrangler/config-schema.json",
     "name": "fyll",
-    "main": "dist/_worker.js",
+    "main": "dist/public/_worker.js",
     "no_bundle": true,
     "compatibility_date": "2024-09-23",
     "compatibility_flags": [

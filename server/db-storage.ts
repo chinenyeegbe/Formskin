@@ -2,7 +2,6 @@ import { db } from "./db";
 import { forms, questions, responses, users, guestLinks, analyticsEvents } from "@shared/schema";
 import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse, type User, type UpsertUser, type GuestLink, type InsertGuestLink, type AnalyticsEvent, type InsertAnalyticsEvent } from "@shared/schema";
 import { eq, lt, desc, or, like } from "drizzle-orm";
-import { randomUUID } from "crypto";
 import type { IStorage } from "./storage";
 
 export class DbStorage implements IStorage {
@@ -59,7 +58,7 @@ export class DbStorage implements IStorage {
   }
 
   async createForm(insertForm: InsertForm, customId?: string): Promise<Form> {
-    const id = customId || randomUUID();
+    const id = customId || globalThis.crypto.randomUUID();
     // Shape and cast to satisfy Drizzle insert types
     const formData = {
       id,
@@ -129,7 +128,7 @@ export class DbStorage implements IStorage {
   }
 
   async createQuestion(insertQuestion: InsertQuestion): Promise<Question> {
-    const id = randomUUID();
+    const id = globalThis.crypto.randomUUID();
     // Shape and cast to satisfy Drizzle insert types
     const questionData = {
       id,
@@ -163,7 +162,7 @@ export class DbStorage implements IStorage {
   }
 
   async createResponse(insertResponse: InsertResponse): Promise<Response> {
-    const id = randomUUID();
+    const id = globalThis.crypto.randomUUID();
     // InsertResponse from shared/schema might be inferred differently, but here we expect single answer
     // based on usage in server/routes.ts and MemStorage implementation.
     
@@ -190,20 +189,20 @@ export class DbStorage implements IStorage {
   }
 
   // Analytics operations
-  async createAnalyticsEvent(event: InsertAnalyticsEvent): Promise<AnalyticsEvent> {
-    const id = randomUUID();
-    const analyticsData = {
+  async createAnalyticsEvent(insertEvent: InsertAnalyticsEvent): Promise<AnalyticsEvent> {
+    const id = globalThis.crypto.randomUUID();
+    const eventData = {
       id,
-      formId: event.formId,
-      sessionId: event.sessionId,
-      eventType: event.eventType,
-      stepIndex: event.stepIndex ?? null,
-      questionId: event.questionId ?? null,
-      metadata: event.metadata ?? null,
+      formId: insertEvent.formId,
+      sessionId: insertEvent.sessionId,
+      eventType: insertEvent.eventType,
+      stepIndex: insertEvent.stepIndex ?? null,
+      questionId: insertEvent.questionId ?? null,
+      metadata: insertEvent.metadata ?? null,
       timestamp: new Date(),
     };
 
-    await db.insert(analyticsEvents).values([analyticsData]);
+    await db.insert(analyticsEvents).values([eventData]);
     
     // Return the created event
     const createdEvent = await db.select().from(analyticsEvents).where(eq(analyticsEvents.id, id)).limit(1);
@@ -230,7 +229,7 @@ export class DbStorage implements IStorage {
 
   // Guest link operations
   async createGuestLink(insertGuestLink: InsertGuestLink): Promise<GuestLink> {
-    const id = randomUUID();
+    const id = globalThis.crypto.randomUUID();
     const guestLinkData = {
       ...insertGuestLink,
       id,

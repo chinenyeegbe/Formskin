@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { supabaseAdmin } from './supabase';
-import crypto from 'crypto';
+import crypto from 'node:crypto';
 
 // Paddle webhook signature verification
 function verifyPaddleWebhook(req: Request, publicKey: string): boolean {

@@ -1,6 +1,5 @@
 import { supabaseAdmin } from "./supabase";
 import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse, type User, type UpsertUser, type GuestLink, type InsertGuestLink, type AnalyticsEvent, type InsertAnalyticsEvent } from "@shared/schema";
-import { randomUUID } from "crypto";
 import type { IStorage } from "./storage";
 import { extractFormId } from "./form-parser";
 
@@ -106,7 +105,7 @@ export class SupabaseStorage implements IStorage {
 
     // Form operations
     async createForm(insertForm: InsertForm, customId?: string): Promise<Form> {
-        const id = customId || randomUUID();
+        const id = customId || globalThis.crypto.randomUUID();
         // Generate a random short code (8 chars) for the beautified URL
         const shortCode = Math.random().toString(36).substring(2, 10);
         const beautifiedUrl = `/f/${shortCode}`;
@@ -286,7 +285,7 @@ export class SupabaseStorage implements IStorage {
 
     // Question operations
     async createQuestion(insertQuestion: InsertQuestion): Promise<Question> {
-        const id = randomUUID();
+        const id = globalThis.crypto.randomUUID();
         const { data, error } = await supabaseAdmin
             .from('questions')
             .insert({
@@ -343,7 +342,7 @@ export class SupabaseStorage implements IStorage {
 
     // Response operations
     async createResponse(insertResponse: InsertResponse): Promise<Response> {
-        const id = randomUUID();
+        const id = globalThis.crypto.randomUUID();
 
         const value = insertResponse.value === undefined || insertResponse.value === null
             ? null
@@ -389,18 +388,18 @@ export class SupabaseStorage implements IStorage {
     }
 
     // Analytics operations
-    async createAnalyticsEvent(event: InsertAnalyticsEvent): Promise<AnalyticsEvent> {
-        const id = randomUUID();
+    async createAnalyticsEvent(insertEvent: InsertAnalyticsEvent): Promise<AnalyticsEvent> {
+        const id = globalThis.crypto.randomUUID();
         const { data, error } = await supabaseAdmin
             .from('analytics_events')
             .insert({
                 id,
-                form_id: event.formId,
-                session_id: event.sessionId,
-                event_type: event.eventType,
-                step_index: event.stepIndex,
-                question_id: event.questionId,
-                metadata: event.metadata,
+                form_id: insertEvent.formId,
+                session_id: insertEvent.sessionId,
+                event_type: insertEvent.eventType,
+                step_index: insertEvent.stepIndex,
+                question_id: insertEvent.questionId,
+                metadata: insertEvent.metadata,
                 timestamp: new Date()
             })
             .select()
@@ -421,9 +420,47 @@ export class SupabaseStorage implements IStorage {
         } as AnalyticsEvent;
     }
 
+    async getAnalyticsEvents(formId: string): Promise<AnalyticsEvent[]> {
+        const { data, error } = await supabaseAdmin
+            .from('analytics_events')
+            .select('*')
+            .eq('form_id', formId)
+            .order('timestamp', { ascending: false });
+
+        if (error || !data) {
+             const legacy = await supabaseAdmin
+                .from('analytics')
+                .select('*')
+                .eq('form_id', formId)
+                .order('created_at', { ascending: true });
+            if (legacy.error) return [];
+            return (legacy.data || []).map((e: any) => ({
+                id: e.id,
+                formId: e.form_id,
+                sessionId: e.anonymous_id,
+                eventType: e.event,
+                stepIndex: e.metadata?.stepIndex,
+                questionId: e.metadata?.questionId,
+                metadata: e.metadata,
+                timestamp: e.created_at
+            })) as AnalyticsEvent[];
+        }
+        
+        return data.map((e: any) => ({
+            id: e.id,
+            formId: e.form_id,
+            sessionId: e.session_id,
+            eventType: e.event_type,
+            stepIndex: e.step_index,
+            questionId: e.question_id,
+            metadata: e.metadata,
+            timestamp: e.timestamp
+        })) as AnalyticsEvent[];
+    }
+
     // Guest Link operations
     async createGuestLink(insertGuestLink: InsertGuestLink): Promise<GuestLink> {
-        const id = randomUUID();
+        const id = globalThis.crypto.randomUUID();
         const { data, error } = await supabaseAdmin
             .from('guest_links')
             .insert({
@@ -476,44 +513,5 @@ export class SupabaseStorage implements IStorage {
             .from('guest_links')
             .delete()
             .lt('expires_at', new Date().toISOString());
-    }
-
-
-
-    async getAnalyticsEvents(formId: string): Promise<AnalyticsEvent[]> {
-        const { data, error } = await supabaseAdmin
-            .from('analytics_events')
-            .select('*')
-            .eq('form_id', formId)
-            .order('timestamp', { ascending: true });
-
-        if (error) {
-            const legacy = await supabaseAdmin
-                .from('analytics')
-                .select('*')
-                .eq('form_id', formId)
-                .order('created_at', { ascending: true });
-            if (legacy.error) return [];
-            return (legacy.data || []).map((e: any) => ({
-                id: e.id,
-                formId: e.form_id,
-                sessionId: e.anonymous_id,
-                eventType: e.event,
-                stepIndex: e.metadata?.stepIndex,
-                questionId: e.metadata?.questionId,
-                metadata: e.metadata,
-                timestamp: e.created_at
-            })) as AnalyticsEvent[];
-        }
-        return (data || []).map((e: any) => ({
-            ...e,
-            formId: e.form_id,
-            sessionId: e.session_id,
-            eventType: e.event_type,
-            stepIndex: e.step_index,
-            questionId: e.question_id,
-            metadata: e.metadata,
-            timestamp: e.timestamp || e.created_at
-        })) as AnalyticsEvent[];
     }
 }
