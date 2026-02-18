@@ -121,7 +121,6 @@
     "vite": "^5.4.19"
   },
   "optionalDependencies": {
-    "@rollup/rollup-linux-x64-gnu": "4.57.1",
     "bufferutil": "^4.0.8"
   }
 }
