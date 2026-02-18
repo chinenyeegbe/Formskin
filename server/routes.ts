@@ -113,6 +113,7 @@ router.post('/api/parse', async (req, res) => {
     // Save form to storage using the original Google Form ID
     const savedForm = await storage.createForm({
       title: formWithIds.title,
+      originalUrl: url,
       description: formWithIds.description || null,
       actionUrl: formWithIds.actionUrl,
       totalQuestions: formWithIds.questions.length,
@@ -135,12 +136,12 @@ router.post('/api/parse', async (req, res) => {
       await storage.createQuestion({
         formId: savedForm.id,
         fieldName: question.fieldName,
-        text: question.text,
+        title: question.text, // Map text to title
         description: question.description || null,
         type: question.type,
         required: question.required,
         options: question.options || null,
-        order: question.order,
+        orderIndex: question.order, // Map order to orderIndex
         sectionId: question.sectionId || null
       });
     }
@@ -266,16 +267,16 @@ router.post('/api/submit', async (req, res) => {
     if (cachedForm) {
       // Submit using cached parsed data (preferred: includes hidden tokens)
       const submitter = new GoogleFormSubmitter(
-        cachedForm.actionUrl,
-        cachedForm.hiddenTokens,
+        cachedForm.actionUrl || "",
+        cachedForm.hiddenTokens || {},
         cachedForm.questions.map(q => ({
-          fieldName: q.fieldName,
+          fieldName: q.fieldName || "",
           type: q.type,
           required: q.required
         }))
       );
       // Map answers using cached questions (have text + fieldName)
-      const mappedAnswers = mapAnswersToEntryIds(answers, cachedForm.questions.map(q => ({ text: q.text, fieldName: q.fieldName })));
+      const mappedAnswers = mapAnswersToEntryIds(answers, cachedForm.questions.map(q => ({ text: q.text || "", fieldName: q.fieldName || "" })));
       result = await submitter.submit(mappedAnswers);
   } else if (formId) {
       // Fallback: build from storage when cache is missing
@@ -289,25 +290,29 @@ router.post('/api/submit', async (req, res) => {
       let questions = await storage.getQuestionsByFormId(formId);
       // Lightweight questions used for submission only
       let submitQuestions = questions.map(q => ({
-        fieldName: q.fieldName,
+        fieldName: q.fieldName || "",
         type: q.type as any,
         required: q.required
       }));
       // Attempt to fetch live form to extract hidden tokens, confirm actionUrl, and refresh questions
       let hiddenTokens: Record<string, string> = {};
-      let actionUrl = form.actionUrl;
+      let actionUrl = form.actionUrl || form.action_url || '';
 
       // Prefer these for mapping (include text)
-      let mappingQuestions: Array<{ text: string; fieldName: string }> = questions.map(q => ({ text: q.text, fieldName: q.fieldName }));
+      let mappingQuestions: Array<{ text: string; fieldName: string }> = questions.map(q => ({ 
+        text: q.text || q.title || '', 
+        fieldName: q.fieldName || q.field_name || '' 
+      }));
 
       try {
-        // Derive a view URL from the stored actionUrl or formId
-        let viewUrl = form.actionUrl.replace(/\/formResponse(?:\?.*)?$/, '/viewform');
-        if (viewUrl === form.actionUrl) {
-          viewUrl = `https://docs.google.com/forms/d/e/${formId}/viewform`;
-        }
+        if (actionUrl) {
+          // Derive a view URL from the stored actionUrl or formId
+          let viewUrl = actionUrl.replace(/\/formResponse(?:\?.*)?$/, '/viewform');
+          if (viewUrl === actionUrl) {
+            viewUrl = `https://docs.google.com/forms/d/e/${formId}/viewform`;
+          }
 
-        const response = await fetch(viewUrl, {
+          const response = await fetch(viewUrl, {
           headers: {
             'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.0.0 Safari/537.36',
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
@@ -585,10 +590,25 @@ router.get('/api/forms/:id/responses', async (req, res) => {
  */
 router.post('/api/analytics', async (req, res) => {
   try {
+    // Detailed logging for debugging
+    log(`Analytics request received: ${req.method} ${req.url}`, 'analytics');
+    
+    // Check if body exists
+    if (!req.body) {
+      log('Analytics request body is missing', 'analytics');
+      return res.status(400).json({ success: false, error: 'Request body is missing' });
+    }
+
     const { event, data } = req.body;
+    log(`Analytics payload: event=${event}, data=${JSON.stringify(data)}`, 'analytics');
+
+    if (!event) {
+       log('Analytics event name missing', 'analytics');
+       return res.status(400).json({ success: false, error: 'Event name is required' });
+    }
 
     // Log analytics event
-    log(`Analytics event: ${event} ${JSON.stringify(data)}`, 'routes');
+    log(`Analytics event recorded: ${event}`, 'routes');
 
     // For now, just log analytics events
     // In the future, could store in a dedicated analytics table
@@ -599,10 +619,16 @@ router.post('/api/analytics', async (req, res) => {
     });
 
   } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    const errorStack = error instanceof Error ? error.stack : undefined;
+    
+    log(`Analytics error: ${errorMessage}`, 'analytics');
     console.error('Error recording analytics:', error);
+    
     res.status(500).json({
       success: false,
-      error: 'Failed to record analytics'
+      error: errorMessage,
+      details: errorStack
     });
   }
 });

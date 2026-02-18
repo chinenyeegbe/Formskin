@@ -49,6 +49,19 @@ async function inspectSchema() {
     `);
     workspacesRes.rows.forEach(row => console.log(`- ${row.column_name} (${row.data_type})`));
 
+    // Inspect form_enhancements
+    console.log("\nColumns in form_enhancements:");
+    const enhancementsRes = await pool.query(`
+      SELECT column_name, data_type 
+      FROM information_schema.columns 
+      WHERE table_schema = 'public' AND table_name = 'form_enhancements';
+    `);
+    if (enhancementsRes.rows.length === 0) {
+      console.log("Table form_enhancements not found.");
+    } else {
+      enhancementsRes.rows.forEach(row => console.log(`- ${row.column_name} (${row.data_type})`));
+    }
+
   } catch (error) {
     console.error("Error inspecting schema:", error);
   } finally {

@@ -47,7 +47,7 @@ export class DbStorage implements IStorage {
     
     // Return the created form
     const createdForm = await db.select().from(forms).where(eq(forms.id, id)).limit(1);
-    return createdForm[0] as Form;
+    return createdForm[0] as unknown as Form;
   }
 
   async getForm(id: string): Promise<Form | undefined> {
@@ -81,13 +81,13 @@ export class DbStorage implements IStorage {
     const questionData = {
       id,
       formId: insertQuestion.formId,
-      text: insertQuestion.text,
+      title: insertQuestion.title,
       description: insertQuestion.description ?? null,
       type: (insertQuestion.type as any),
       required: insertQuestion.required || false,
       options: (insertQuestion.options as any) ?? null,
       fieldName: insertQuestion.fieldName,
-      order: insertQuestion.order,
+      order: insertQuestion.orderIndex,
       sectionId: insertQuestion.sectionId ?? null,
     } as any;
 
@@ -95,14 +95,14 @@ export class DbStorage implements IStorage {
     
     // Return the created question
     const createdQuestion = await db.select().from(questions).where(eq(questions.id, id)).limit(1);
-    return createdQuestion[0] as Question;
+    return createdQuestion[0] as unknown as Question;
   }
 
   async getQuestionsByFormId(formId: string): Promise<Question[]> {
     const result = await db.select().from(questions)
       .where(eq(questions.formId, formId))
       .orderBy(questions.order);
-    return result as Question[];
+    return result as unknown as Question[];
   }
 
   async deleteQuestionsByFormId(formId: string): Promise<void> {
@@ -133,14 +133,14 @@ export class DbStorage implements IStorage {
     
     // Return the created response
     const createdResponse = await db.select().from(responses).where(eq(responses.id, id)).limit(1);
-    return createdResponse[0] as Response;
+    return createdResponse[0] as unknown as Response;
   }
 
   async getResponsesByFormId(formId: string): Promise<Response[]> {
     const result = await db.select().from(responses)
       .where(eq(responses.formId, formId))
       .orderBy(responses.submittedAt);
-    return result as Response[];
+    return result as unknown as Response[];
   }
 
   // Guest link operations

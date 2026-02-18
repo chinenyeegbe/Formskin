@@ -41,11 +41,11 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"], // Needed for Vite in dev
+      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://static.cloudflareinsights.com"], // Needed for Vite in dev and Cloudflare Analytics
       scriptSrcAttr: ["'unsafe-inline'"], // Allow inline event handlers for embed testing
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       imgSrc: ["'self'", "data:", "https:"],
-      connectSrc: ["'self'", "ws:", "wss:"],
+      connectSrc: ["'self'", "ws:", "wss:", "https://fyll.cc", "https://*.fyll.cc", "https://static.cloudflareinsights.com"], // Allow analytics and api calls
       fontSrc: ["'self'", "data:", "https://fonts.gstatic.com"],
       frameSrc: ["'self'"], // Allow same-origin iframe embedding for forms
     },
@@ -53,6 +53,15 @@ app.use(helmet({
   crossOriginEmbedderPolicy: false, // Allow embedding for form display
   frameguard: { action: 'sameorigin' }, // Explicitly set X-Frame-Options to SAMEORIGIN
 }));
+
+// Set Permissions-Policy header to avoid errors
+app.use((req, res, next) => {
+  res.setHeader(
+    'Permissions-Policy',
+    'attribution-reporting=(), private-aggregation=(), private-state-token-issuance=(), private-state-token-redemption=(), join-ad-interest-group=(), run-ad-auction=(), browsing-topics=()'
+  );
+  next();
+});
 
 // Rate limiting for API endpoints
 const apiLimiter = rateLimit({

@@ -224,6 +224,9 @@ export const insertQuestionSchema = z.object({
   options: z.any().optional(),
   required: z.boolean().optional(),
   orderIndex: z.number(),
+  fieldName: z.string().nullable().optional(),
+  sectionId: z.string().nullable().optional(),
+  description: z.string().nullable().optional(),
 });
 
 export const insertResponseSchema = z.object({
