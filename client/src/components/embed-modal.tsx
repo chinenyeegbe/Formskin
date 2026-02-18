@@ -30,6 +30,7 @@ export function EmbedModal({ isOpen, onClose, formId, baseUrl, onCopy }: EmbedMo
             formId={formId}
             baseUrl={baseUrl}
             onCopy={onCopy}
+            theme="light"
           />
         </div>
       </DialogContent>

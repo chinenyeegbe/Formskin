@@ -74,7 +74,7 @@ export class SupabaseStorage implements IStorage {
         const structure = dbForm.structure || {};
         return {
             id: dbForm.id,
-            // user_id: dbForm.user_id || null, // Removed from DB schema
+            user_id: dbForm.user_id || null, // Removed from DB schema but required by type
             original_url: dbForm.original_form_url || structure.originalUrl,
             beautified_url: dbForm.beautified_url || structure.beautified_url || structure.beautifiedUrl || null,
             title: dbForm.title || structure.title || "Untitled Form",
@@ -292,13 +292,13 @@ export class SupabaseStorage implements IStorage {
             .insert({
                 id,
                 form_id: insertQuestion.formId,
-                title: insertQuestion.text,
+                title: insertQuestion.title,
                 description: insertQuestion.description,
                 type: insertQuestion.type,
                 required: insertQuestion.required,
                 options: insertQuestion.options,
                 field_name: insertQuestion.fieldName,
-                order_index: insertQuestion.order,
+                order_index: insertQuestion.orderIndex,
                 section_id: insertQuestion.sectionId,
                 grid_columns: insertQuestion.gridColumns,
                 created_at: new Date(),
@@ -388,6 +388,39 @@ export class SupabaseStorage implements IStorage {
         return data as Response[];
     }
 
+    // Analytics operations
+    async createAnalyticsEvent(event: InsertAnalyticsEvent): Promise<AnalyticsEvent> {
+        const id = randomUUID();
+        const { data, error } = await supabaseAdmin
+            .from('analytics_events')
+            .insert({
+                id,
+                form_id: event.formId,
+                session_id: event.sessionId,
+                event_type: event.eventType,
+                step_index: event.stepIndex,
+                question_id: event.questionId,
+                metadata: event.metadata,
+                timestamp: new Date()
+            })
+            .select()
+            .single();
+
+        if (error) throw new Error(`Failed to create analytics event: ${error.message}`);
+
+        const e = data as any;
+        return {
+            id: e.id,
+            formId: e.form_id,
+            sessionId: e.session_id,
+            eventType: e.event_type,
+            stepIndex: e.step_index,
+            questionId: e.question_id,
+            metadata: e.metadata,
+            timestamp: e.timestamp
+        } as AnalyticsEvent;
+    }
+
     // Guest Link operations
     async createGuestLink(insertGuestLink: InsertGuestLink): Promise<GuestLink> {
         const id = randomUUID();
@@ -445,79 +478,7 @@ export class SupabaseStorage implements IStorage {
             .lt('expires_at', new Date().toISOString());
     }
 
-    // Analytics operations
-    async createAnalyticsEvent(insertEvent: InsertAnalyticsEvent): Promise<AnalyticsEvent> {
-        const id = randomUUID();
-        const input = insertEvent as any;
-        const insertPayload = {
-            id,
-            form_id: input.formId,
-            session_id: input.sessionId,
-            event_type: input.eventType,
-            step_index: input.stepIndex,
-            question_id: input.questionId,
-            metadata: input.metadata,
-            timestamp: new Date().toISOString()
-        };
 
-        const { data, error } = await supabaseAdmin
-            .from('analytics_events')
-            .insert(insertPayload)
-            .select()
-            .single();
-
-        if (!error && data) {
-            const e = data as any;
-            return {
-                ...e,
-                formId: e.form_id,
-                sessionId: e.session_id,
-                eventType: e.event_type,
-                stepIndex: e.step_index,
-                questionId: e.question_id,
-                metadata: e.metadata,
-                timestamp: e.timestamp || e.created_at
-            } as AnalyticsEvent;
-        }
-
-        const message = error?.message || '';
-        if (!message.toLowerCase().includes('analytics_events')) {
-            throw new Error(`Failed to create analytics event: ${message}`);
-        }
-
-        const fallback = await supabaseAdmin
-            .from('analytics')
-            .insert({
-                id,
-                form_id: input.formId,
-                event: input.eventType,
-                anonymous_id: input.sessionId,
-                metadata: {
-                    ...(input.metadata || {}),
-                    stepIndex: input.stepIndex,
-                    questionId: input.questionId
-                },
-                created_at: new Date().toISOString()
-            })
-            .select()
-            .single();
-
-        if (fallback.error || !fallback.data) {
-            throw new Error(`Failed to create analytics event: ${fallback.error?.message || 'unknown error'}`);
-        }
-
-        const e = fallback.data as any;
-        return {
-            id: e.id,
-            formId: e.form_id,
-            sessionId: e.anonymous_id,
-            eventType: e.event,
-            stepIndex: e.metadata?.stepIndex,
-            questionId: e.metadata?.questionId,
-            metadata: e.metadata,
-            timestamp: e.created_at
-        } as AnalyticsEvent;
-    }
 
     async getAnalyticsEvents(formId: string): Promise<AnalyticsEvent[]> {
         const { data, error } = await supabaseAdmin

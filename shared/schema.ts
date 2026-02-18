@@ -32,6 +32,7 @@ export const forms = pgTable("forms", {
   expiresAt: timestamp("expires_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  externalFormId: text("external_form_id"), // Added for Google Forms
 });
 
 export const questions = pgTable("questions", {
@@ -47,6 +48,7 @@ export const questions = pgTable("questions", {
   fieldName: text("field_name"),
   sectionId: text("section_id"),
   description: text("description"),
+  gridColumns: jsonb("grid_columns"),
 });
 
 export const responses = pgTable("responses", {
@@ -63,6 +65,17 @@ export const guestLinks = pgTable("guest_links", {
   token: text("token").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   expiresAt: timestamp("expires_at").notNull(),
+});
+
+export const analyticsEvents = pgTable("analytics_events", {
+  id: text("id").primaryKey(),
+  formId: text("form_id").notNull(),
+  sessionId: text("session_id").notNull(),
+  eventType: text("event_type").notNull(),
+  stepIndex: integer("step_index"),
+  questionId: text("question_id"),
+  metadata: jsonb("metadata"),
+  timestamp: timestamp("timestamp").defaultNow().notNull(),
 });
 
 
@@ -86,6 +99,7 @@ export interface Form {
   updated_at: string;
   introPage?: any; // camelCase alias for backward compat
   actionUrl?: string; // camelCase alias for backward compat
+  external_form_id?: string | null; // Added for Google Forms compatibility
 }
 
 export interface Question {
@@ -101,6 +115,7 @@ export interface Question {
   field_name?: string | null;
   section_id?: string | null;
   description?: string | null;
+  grid_columns?: any | null;
   
   // CamelCase aliases
   formId?: string;
@@ -108,6 +123,7 @@ export interface Question {
   fieldName?: string | null;
   sectionId?: string | null;
   text?: string;
+  gridColumns?: any | null;
 }
 
 export interface Response {
@@ -171,6 +187,8 @@ export interface GuestLink {
   expiresAt: Date;
 }
 
+export type QuestionType = string;
+
 export interface InsertGuestLink {
   formId: string;
   token: string;
@@ -227,6 +245,7 @@ export const insertQuestionSchema = z.object({
   fieldName: z.string().nullable().optional(),
   sectionId: z.string().nullable().optional(),
   description: z.string().nullable().optional(),
+  gridColumns: z.any().optional(),
 });
 
 export const insertResponseSchema = z.object({
@@ -246,3 +265,23 @@ export interface FormSection {
 export type InsertForm = z.infer<typeof insertFormSchema>;
 export type InsertQuestion = z.infer<typeof insertQuestionSchema>;
 export type InsertResponse = z.infer<typeof insertResponseSchema>;
+
+export interface AnalyticsEvent {
+  id: string;
+  formId: string;
+  sessionId: string;
+  eventType: string;
+  stepIndex?: number;
+  questionId?: string;
+  metadata?: any;
+  timestamp: string;
+}
+
+export interface InsertAnalyticsEvent {
+  formId: string;
+  sessionId: string;
+  eventType: string;
+  stepIndex?: number;
+  questionId?: string;
+  metadata?: any;
+}

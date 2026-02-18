@@ -13,9 +13,9 @@ import { Hono } from "hono";
 import { logger } from "hono/logger";
 import { cors } from "hono/cors";
 import { secureHeaders } from "hono/secure-headers";
-import { type HonoVariables } from "./auth.js";
+import { type HonoVariables } from "./hono-auth.js";
 import honoRoutes from "./hono-routes.js";
-import supabaseRoutes from "./supabaseRoutes.js";
+import supabaseRoutes from "./hono-supabase-routes.js";
 import { injectMetaTags } from "./utils/seo.js";
 
 const app = new Hono<{ Variables: HonoVariables }>();
@@ -84,7 +84,7 @@ app.route("/", honoRoutes);
 app.route("/", supabaseRoutes);
 
 // Auth session endpoint
-import { requireAuth } from "./auth.js";
+import { requireAuth } from "./hono-auth.js";
 app.get("/api/auth/session", requireAuth, (c) => {
     return c.json({ user: c.get("user") });
 });

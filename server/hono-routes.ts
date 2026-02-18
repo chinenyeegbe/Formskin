@@ -3,13 +3,13 @@ import { z } from 'zod';
 import { GoogleFormParser, extractFormId, FormSchemaMismatchError } from './form-parser.js';
 import { GoogleFormSubmitter } from './form-submitter.js';
 import { isValidEntryFieldName, normalizeEntryFieldName } from './utils/entries.js';
-import { log } from './utils/log.js';
+import { log } from './vite.js';
 import { debugLog } from './utils/log.js';
 import { notifyTeam } from './utils/notify.js';
 import { formCache } from './cache.js';
 import { storage } from './storage.js';
 import { parseFormRequestSchema } from '../shared/schema.js';
-import { type HonoVariables } from './auth.js';
+import { type HonoVariables } from './hono-auth.js';
 
 const app = new Hono<{ Variables: HonoVariables }>();
 
@@ -110,7 +110,7 @@ app.post('/api/parse', async (c) => {
             log('Returning cached form data', 'hono-routes');
             const formId = extractFormId(url);
             if (formId) {
-                const existingForm = await storage.getFormByGoogleId(formId);
+                const existingForm = await storage.getForm(formId);
                 if (!existingForm) {
                     await storage.createForm({
                         title: cachedForm.title,
@@ -174,12 +174,12 @@ app.post('/api/parse', async (c) => {
             questions: questionsWithIds
         };
 
-        formCache.set(cacheKey, formWithIds);
+        formCache.set(cacheKey, formWithIds as any);
         if (formId) {
-            formCache.set(formId, formWithIds);
+            formCache.set(formId, formWithIds as any);
         }
 
-        let savedForm = await storage.getFormByGoogleId(formId);
+        let savedForm = await storage.getForm(formId);
         if (!savedForm) {
             savedForm = await storage.createForm({
                 title: formWithIds.title,
@@ -204,15 +204,14 @@ app.post('/api/parse', async (c) => {
         for (const question of formWithIds.questions) {
             await storage.createQuestion({
                 formId: savedForm.id,
-                fieldName: question.fieldName,
-                text: question.text,
+                fieldName: question.fieldName || undefined,
+                title: question.text || 'Untitled Question',
                 description: question.description || null,
                 type: question.type,
                 required: question.required,
                 options: question.options || null,
-                order: question.order,
-                sectionId: question.sectionId || null,
-                gridColumns: question.gridColumns || null
+                orderIndex: question.order || 0,
+                sectionId: question.sectionId || null
             });
         }
 
@@ -354,7 +353,7 @@ app.post('/api/submit', async (c) => {
         let result;
         let responseFormId = formId;
         if (cachedForm) {
-            const submitQuestions = expandSubmitQuestions(cachedForm.questions.filter(q => q.fieldName));
+            const submitQuestions = expandSubmitQuestions(cachedForm.questions.filter(q => q.fieldName).map(q => ({ ...q, fieldName: q.fieldName || undefined })) as any);
             const submitter = new GoogleFormSubmitter(
                 cachedForm.actionUrl,
                 cachedForm.hiddenTokens,
@@ -363,8 +362,8 @@ app.post('/api/submit', async (c) => {
                 skippedFieldNames,
                 cachedForm.sections || []
             );
-            const mappedAnswers = mapAnswersToEntryIds(answers, cachedForm.questions.filter(q => q.text && q.fieldName).map(q => ({ text: q.text!, fieldName: q.fieldName! })));
-            const expandedAnswers = expandGridAnswers(mappedAnswers, cachedForm.questions);
+            const mappedAnswers = mapAnswersToEntryIds(answers, cachedForm.questions.filter(q => q.text && q.fieldName).map(q => ({ text: q.text!, fieldName: q.fieldName || '' })));
+            const expandedAnswers = expandGridAnswers(mappedAnswers, cachedForm.questions.map(q => ({ ...q, fieldName: q.fieldName || undefined })));
             result = await submitter.submit(expandedAnswers);
 
             // Try to resolve UUID for storage if we have a Google ID
@@ -399,7 +398,7 @@ app.post('/api/submit', async (c) => {
 
             const questions = await storage.getQuestionsByFormId(resolvedFormId);
             let submitQuestions = expandSubmitQuestions(questions.filter(q => q.fieldName).map(q => ({
-                fieldName: q.fieldName!,
+                fieldName: q.fieldName || undefined,
                 type: q.type as any,
                 required: q.required,
                 sectionId: q.sectionId || q.section_id || null,
@@ -407,8 +406,8 @@ app.post('/api/submit', async (c) => {
             })));
             let hiddenTokens: Record<string, string> = {};
             let actionUrl = form.actionUrl;
-            let mappingQuestions = questions.filter(q => q.text && q.fieldName).map(q => ({ text: q.text!, fieldName: q.fieldName! }));
-            let expansionQuestions: Array<any> = questions.filter(q => q.fieldName);
+            let mappingQuestions = questions.filter(q => q.text && q.fieldName).map(q => ({ text: q.text!, fieldName: q.fieldName || '' }));
+            let expansionQuestions: Array<any> = questions.filter(q => q.fieldName).map(q => ({ ...q, fieldName: q.fieldName || undefined }));
             let submitSections = form.sections || [];
 
             try {
@@ -457,9 +456,9 @@ app.post('/api/submit', async (c) => {
                         const parsedForm = parser.parse();
                         hiddenTokens = parsedForm.hiddenTokens || {};
                         actionUrl = parsedForm.actionUrl || form.actionUrl;
-                        submitQuestions = expandSubmitQuestions(parsedForm.questions.filter(q => q.fieldName));
-                        mappingQuestions = parsedForm.questions.filter(q => q.text && q.fieldName).map(q => ({ text: q.text!, fieldName: q.fieldName! }));
-                        expansionQuestions = parsedForm.questions.filter(q => q.fieldName);
+                        submitQuestions = expandSubmitQuestions(parsedForm.questions.filter(q => q.fieldName).map(q => ({ ...q, fieldName: q.fieldName || undefined })) as any);
+                        mappingQuestions = parsedForm.questions.filter(q => q.text && q.fieldName).map(q => ({ text: q.text!, fieldName: q.fieldName || '' }));
+                        expansionQuestions = parsedForm.questions.filter(q => q.fieldName).map(q => ({ ...q, fieldName: q.fieldName || undefined }));
                         submitSections = parsedForm.sections || [];
                     }
                 }

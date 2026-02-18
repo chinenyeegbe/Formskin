@@ -1,4 +1,4 @@
-import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse, type User, type UpsertUser, type GuestLink, type InsertGuestLink, type Payment, type DiscoverForm } from "@shared/schema";
+import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse, type User, type UpsertUser, type GuestLink, type InsertGuestLink, type Payment, type DiscoverForm, type AnalyticsEvent, type InsertAnalyticsEvent } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { log } from "./vite";
 
@@ -10,6 +10,8 @@ export interface IStorage {
   // Form operations
   createForm(form: InsertForm, customId?: string): Promise<Form>;
   getForm(id: string): Promise<Form | undefined>;
+  getFormByBeautifiedUrl(beautifiedUrl: string): Promise<Form | undefined>;
+  getFormByGoogleId(googleId: string): Promise<Form | undefined>;
   updateForm(id: string, form: Form): Promise<Form | undefined>;
   updateFormTheme(id: string, theme: string): Promise<Form | undefined>;
   
@@ -21,6 +23,10 @@ export interface IStorage {
   // Response operations
   createResponse(response: InsertResponse): Promise<Response>;
   getResponsesByFormId(formId: string): Promise<Response[]>;
+
+  // Analytics operations
+  createAnalyticsEvent(event: InsertAnalyticsEvent): Promise<AnalyticsEvent>;
+  getAnalyticsEvents(formId: string): Promise<AnalyticsEvent[]>;
   
   // Guest link operations
   createGuestLink(guestLink: InsertGuestLink): Promise<GuestLink>;
@@ -33,6 +39,7 @@ export class MemStorage implements IStorage {
   private forms: Map<string, Form>;
   private questions: Map<string, Question>;
   private responses: Map<string, Response>;
+  private analyticsEvents: Map<string, AnalyticsEvent>;
   private guestLinks: Map<string, GuestLink>;
 
   constructor() {
@@ -40,6 +47,7 @@ export class MemStorage implements IStorage {
     this.forms = new Map();
     this.questions = new Map();
     this.responses = new Map();
+    this.analyticsEvents = new Map();
     this.guestLinks = new Map();
   }
 
@@ -90,6 +98,18 @@ export class MemStorage implements IStorage {
 
   async getForm(id: string): Promise<Form | undefined> {
     return this.forms.get(id);
+  }
+
+  async getFormByBeautifiedUrl(beautifiedUrl: string): Promise<Form | undefined> {
+    return Array.from(this.forms.values()).find(form => form.beautified_url === beautifiedUrl);
+  }
+
+  async getFormByGoogleId(googleId: string): Promise<Form | undefined> {
+    // In memory implementation, check if original_url contains the ID or if we have an external_form_id field
+    return Array.from(this.forms.values()).find(form => 
+      form.external_form_id === googleId || 
+      (form.original_url && form.original_url.includes(googleId))
+    );
   }
 
   async updateForm(id: string, updatedForm: Form): Promise<Form | undefined> {
@@ -159,6 +179,29 @@ export class MemStorage implements IStorage {
     return Array.from(this.responses.values())
       .filter(response => response.form_id === formId)
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  }
+
+  // Analytics operations
+  async createAnalyticsEvent(event: InsertAnalyticsEvent): Promise<AnalyticsEvent> {
+    const id = randomUUID();
+    const analyticsEvent: AnalyticsEvent = {
+      id,
+      formId: event.formId,
+      sessionId: event.sessionId,
+      eventType: event.eventType,
+      stepIndex: event.stepIndex,
+      questionId: event.questionId,
+      metadata: event.metadata,
+      timestamp: new Date().toISOString()
+    };
+    this.analyticsEvents.set(id, analyticsEvent);
+    return analyticsEvent;
+  }
+
+  async getAnalyticsEvents(formId: string): Promise<AnalyticsEvent[]> {
+    return Array.from(this.analyticsEvents.values())
+      .filter(event => event.formId === formId)
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
   }
 
   // Guest link operations

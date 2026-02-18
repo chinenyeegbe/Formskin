@@ -64,3 +64,7 @@ export function setupAuth(app: Express) {
   
   console.log('Supabase auth endpoints configured');
 }
+
+export type HonoVariables = {
+  user?: any;
+};

@@ -1,7 +1,7 @@
 import { db } from "./db";
-import { forms, questions, responses, users, guestLinks } from "@shared/schema";
-import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse, type User, type UpsertUser, type GuestLink, type InsertGuestLink } from "@shared/schema";
-import { eq, lt } from "drizzle-orm";
+import { forms, questions, responses, users, guestLinks, analyticsEvents } from "@shared/schema";
+import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse, type User, type UpsertUser, type GuestLink, type InsertGuestLink, type AnalyticsEvent, type InsertAnalyticsEvent } from "@shared/schema";
+import { eq, lt, desc, or, like } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import type { IStorage } from "./storage";
 
@@ -13,18 +13,49 @@ export class DbStorage implements IStorage {
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
+    if (!userData.id) throw new Error("User ID is required for upsert");
     const [user] = await db
       .insert(users)
-      .values(userData)
+      .values({
+        id: userData.id,
+        email: userData.email,
+        firstName: userData.firstName,
+        lastName: userData.lastName,
+        profileImageUrl: userData.profileImageUrl,
+      })
       .onConflictDoUpdate({
         target: users.id,
         set: {
-          ...userData,
+          email: userData.email,
+          firstName: userData.firstName,
+          lastName: userData.lastName,
+          profileImageUrl: userData.profileImageUrl,
           updatedAt: new Date(),
         },
       })
       .returning();
     return user;
+  }
+
+  private mapToForm(dbForm: any): Form {
+    return {
+      ...dbForm,
+      user_id: dbForm.userId,
+      original_url: dbForm.originalUrl,
+      beautified_url: dbForm.beautifiedUrl,
+      action_url: dbForm.actionUrl,
+      total_questions: dbForm.totalQuestions,
+      requires_login: dbForm.requiresLogin,
+      is_anonymous: dbForm.isAnonymous,
+      is_archived: dbForm.isArchived,
+      expires_at: dbForm.expiresAt ? dbForm.expiresAt.toISOString() : null,
+      created_at: dbForm.createdAt.toISOString(),
+      updated_at: dbForm.updatedAt.toISOString(),
+      // Legacy compatibility
+      introPage: dbForm.introPage,
+      actionUrl: dbForm.actionUrl,
+      external_form_id: dbForm.externalFormId,
+    };
   }
 
   async createForm(insertForm: InsertForm, customId?: string): Promise<Form> {
@@ -37,22 +68,43 @@ export class DbStorage implements IStorage {
       actionUrl: insertForm.actionUrl,
       totalQuestions: insertForm.totalQuestions,
       theme: insertForm.theme || "indigo",
-      sections: (insertForm.sections as any) ?? null,
+      sections: insertForm.sections ?? null,
       requiresLogin: insertForm.requiresLogin || false,
-      introPage: (insertForm.introPage as any) ?? null,
+      introPage: insertForm.introPage ?? null,
       createdAt: new Date(),
-    } as any;
+      updatedAt: new Date(),
+    };
 
     await db.insert(forms).values([formData as any]);
     
     // Return the created form
     const createdForm = await db.select().from(forms).where(eq(forms.id, id)).limit(1);
-    return createdForm[0] as unknown as Form;
+    return this.mapToForm(createdForm[0]);
   }
 
   async getForm(id: string): Promise<Form | undefined> {
     const result = await db.select().from(forms).where(eq(forms.id, id)).limit(1);
-    return result[0] as Form | undefined;
+    if (!result[0]) return undefined;
+    return this.mapToForm(result[0]);
+  }
+
+  async getFormByBeautifiedUrl(beautifiedUrl: string): Promise<Form | undefined> {
+    const result = await db.select().from(forms).where(eq(forms.beautifiedUrl, beautifiedUrl)).limit(1);
+    if (!result[0]) return undefined;
+    return this.mapToForm(result[0]);
+  }
+
+  async getFormByGoogleId(googleId: string): Promise<Form | undefined> {
+    const result = await db.select().from(forms)
+      .where(
+        or(
+          eq(forms.externalFormId, googleId),
+          like(forms.originalUrl, `%${googleId}%`)
+        )
+      )
+      .limit(1);
+    if (!result[0]) return undefined;
+    return this.mapToForm(result[0]);
   }
 
   async updateForm(id: string, updatedForm: Form): Promise<Form | undefined> {
@@ -60,18 +112,19 @@ export class DbStorage implements IStorage {
       title: updatedForm.title,
       description: updatedForm.description,
       theme: updatedForm.theme,
-      actionUrl: updatedForm.actionUrl,
-      totalQuestions: updatedForm.totalQuestions,
+      actionUrl: updatedForm.action_url,
+      totalQuestions: updatedForm.total_questions,
       sections: updatedForm.sections,
-      introPage: updatedForm.introPage,
-      requiresLogin: updatedForm.requiresLogin
+      introPage: updatedForm.intro_page,
+      requiresLogin: updatedForm.requires_login,
+      updatedAt: new Date(),
     }).where(eq(forms.id, id));
 
     return this.getForm(id);
   }
 
   async updateFormTheme(id: string, theme: string): Promise<Form | undefined> {
-    await db.update(forms).set({ theme }).where(eq(forms.id, id));
+    await db.update(forms).set({ theme, updatedAt: new Date() }).where(eq(forms.id, id));
     return this.getForm(id);
   }
 
@@ -83,9 +136,9 @@ export class DbStorage implements IStorage {
       formId: insertQuestion.formId,
       title: insertQuestion.title,
       description: insertQuestion.description ?? null,
-      type: (insertQuestion.type as any),
+      type: insertQuestion.type,
       required: insertQuestion.required || false,
-      options: (insertQuestion.options as any) ?? null,
+      options: insertQuestion.options ?? null,
       fieldName: insertQuestion.fieldName,
       order: insertQuestion.orderIndex,
       sectionId: insertQuestion.sectionId ?? null,
@@ -111,22 +164,15 @@ export class DbStorage implements IStorage {
 
   async createResponse(insertResponse: InsertResponse): Promise<Response> {
     const id = randomUUID();
-    // Normalize answers to Record<string, string | string[]>
-    const normalizedAnswers: Record<string, string | string[]> = {};
-    const rawAnswers = insertResponse.answers as Record<string, unknown>;
-    for (const [key, value] of Object.entries(rawAnswers || {})) {
-      if (Array.isArray(value)) {
-        normalizedAnswers[key] = value.map((v) => String(v));
-      } else if (value !== undefined && value !== null) {
-        normalizedAnswers[key] = String(value);
-      }
-    }
-
+    // InsertResponse from shared/schema might be inferred differently, but here we expect single answer
+    // based on usage in server/routes.ts and MemStorage implementation.
+    
     const responseData = {
-      formId: insertResponse.formId,
-      answers: normalizedAnswers,
       id,
-      submittedAt: new Date()
+      formId: insertResponse.formId,
+      questionId: insertResponse.questionId,
+      value: insertResponse.value,
+      createdAt: new Date()
     };
 
     await db.insert(responses).values([responseData]);
@@ -139,8 +185,47 @@ export class DbStorage implements IStorage {
   async getResponsesByFormId(formId: string): Promise<Response[]> {
     const result = await db.select().from(responses)
       .where(eq(responses.formId, formId))
-      .orderBy(responses.submittedAt);
+      .orderBy(responses.createdAt);
     return result as unknown as Response[];
+  }
+
+  // Analytics operations
+  async createAnalyticsEvent(event: InsertAnalyticsEvent): Promise<AnalyticsEvent> {
+    const id = randomUUID();
+    const analyticsData = {
+      id,
+      formId: event.formId,
+      sessionId: event.sessionId,
+      eventType: event.eventType,
+      stepIndex: event.stepIndex ?? null,
+      questionId: event.questionId ?? null,
+      metadata: event.metadata ?? null,
+      timestamp: new Date(),
+    };
+
+    await db.insert(analyticsEvents).values([analyticsData]);
+    
+    // Return the created event
+    const createdEvent = await db.select().from(analyticsEvents).where(eq(analyticsEvents.id, id)).limit(1);
+    
+    // Map date to string for AnalyticsEvent interface compliance if needed, but Drizzle usually returns Date objects
+    // The interface expects string for timestamp, so we map it.
+    const e = createdEvent[0];
+    return {
+      ...e,
+      timestamp: e.timestamp.toISOString()
+    } as unknown as AnalyticsEvent;
+  }
+
+  async getAnalyticsEvents(formId: string): Promise<AnalyticsEvent[]> {
+    const result = await db.select().from(analyticsEvents)
+      .where(eq(analyticsEvents.formId, formId))
+      .orderBy(desc(analyticsEvents.timestamp));
+      
+    return result.map(e => ({
+      ...e,
+      timestamp: e.timestamp.toISOString()
+    })) as unknown as AnalyticsEvent[];
   }
 
   // Guest link operations

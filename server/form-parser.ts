@@ -1,12 +1,28 @@
 import * as cheerio from 'cheerio';
 import { QuestionType, Question, FormSection } from '../shared/schema.js';
 
+export interface ParsedQuestion {
+  text: string;
+  description?: string;
+  type: QuestionType;
+  required: boolean;
+  options?: { value: string; text: string; entryId?: string }[];
+  fieldName: string;
+  order: number;
+  sectionId?: string;
+}
+
+export interface ParsedSection extends FormSection {
+  order: number;
+  questionIds: string[];
+}
+
 export interface ParsedForm {
   title: string;
   description?: string;
   actionUrl: string;
-  questions: Omit<Question, 'id' | 'formId'>[];
-  sections?: FormSection[];
+  questions: ParsedQuestion[];
+  sections?: ParsedSection[];
   requiresLogin: boolean;
   hiddenTokens: Record<string, string>;
 }
@@ -17,7 +33,7 @@ export interface GoogleFormFieldInfo {
   required: boolean;
   text: string;
   description?: string;
-  options?: { value: string; text: string }[];
+  options?: { value: string; text: string; entryId?: string }[];
   order: number;
   sectionId?: string;
 }
@@ -28,7 +44,7 @@ export interface GoogleFormFieldInfo {
 export class GoogleFormParser {
   private $: cheerio.CheerioAPI;
   private formId: string;
-  private sections: FormSection[] = [];
+  private sections: ParsedSection[] = [];
   private currentSectionId: string = 'default';
   private questionOrder: number = 0;
   private jsFormData: any = null; // Store parsed JavaScript form data
@@ -470,7 +486,7 @@ export class GoogleFormParser {
       // No sections found, create default section
       this.sections.push({
         id: 'default',
-        title: undefined,
+        title: '',
         description: undefined,
         order: 0,
         questionIds: []
@@ -481,7 +497,7 @@ export class GoogleFormParser {
     // Parse each section
     sectionElements.each((index, element) => {
       const $section = this.$(element);
-      const title = $section.find('.freebirdFormviewerComponentsSectionheaderTitleText').text().trim() || undefined;
+      const title = $section.find('.freebirdFormviewerComponentsSectionheaderTitleText').text().trim() || '';
       const description = $section.find('.freebirdFormviewerComponentsSectionheaderDescriptionText').text().trim() || undefined;
       
       const sectionId = `section_${index}`;
@@ -498,7 +514,7 @@ export class GoogleFormParser {
     if (this.sections.length > 0 && !this.sections.find(s => s.id === 'default')) {
       this.sections.unshift({
         id: 'default',
-        title: undefined,
+        title: '',
         description: undefined,
         order: -1,
         questionIds: []
@@ -509,8 +525,8 @@ export class GoogleFormParser {
   /**
    * Parse all questions from the form
    */
-  private parseQuestions(): Omit<Question, 'id' | 'formId'>[] {
-    const questions: Omit<Question, 'id' | 'formId'>[] = [];
+  private parseQuestions(): ParsedQuestion[] {
+    const questions: ParsedQuestion[] = [];
     const processedTexts = new Set<string>(); // Track processed questions by normalized text to avoid duplicates
     const processedEntryIds = new Set<string>(); // Track processed questions by entry id to avoid duplicates
     this.questionOrder = 0;
@@ -678,7 +694,7 @@ export class GoogleFormParser {
   /**
    * Parse a question from an entry field (for real Google Forms)
    */
-  private parseQuestionFromEntry($container: cheerio.Cheerio<any>, entryName: string, index: number): Omit<Question, 'id' | 'formId'> | null {
+  private parseQuestionFromEntry($container: cheerio.Cheerio<any>, entryName: string, index: number): ParsedQuestion | null {
     try {
       console.log(`[DEBUG] Processing entry field: ${entryName}`);
       
@@ -910,7 +926,7 @@ export class GoogleFormParser {
   /**
    * Parse a single question
    */
-  private parseQuestion($element: cheerio.Cheerio<any>, index: number): Omit<Question, 'id' | 'formId'> | null {
+  private parseQuestion($element: cheerio.Cheerio<any>, index: number): ParsedQuestion | null {
     try {
       // Extract basic question info
       const text = this.extractQuestionText($element);
@@ -1189,12 +1205,12 @@ export class GoogleFormParser {
   /**
    * Extract question options for choice-based questions
    */
-  private extractQuestionOptions($element: cheerio.Cheerio<any>, type: QuestionType, questionTextOverride?: string): { value: string; text: string }[] | undefined {
-    if (!['multiple_choice', 'checkboxes', 'dropdown', 'linear_scale', 'rating'].includes(type)) {
+  private extractQuestionOptions($element: cheerio.Cheerio<any>, type: QuestionType, questionTextOverride?: string): { value: string; text: string; entryId?: string }[] | undefined {
+    if (!['multiple_choice', 'checkboxes', 'dropdown', 'linear_scale', 'rating', 'multiple_choice_grid', 'checkbox_grid'].includes(type)) {
       return undefined;
     }
 
-    const options: { value: string; text: string }[] = [];
+    const options: { value: string; text: string; entryId?: string }[] = [];
 
     // Resolve question text for potential JS fallback matching
     let questionTextForJs = questionTextOverride || '';
@@ -1210,6 +1226,47 @@ export class GoogleFormParser {
         const found = $element.find(selector).first().text().trim();
         if (found) { questionTextForJs = found; break; }
       }
+    }
+
+    // For grids (multiple choice or checkbox)
+    if (type === 'multiple_choice_grid' || type === 'checkbox_grid') {
+      // Find rows
+      const rows = $element.find('.freebirdFormviewerComponentsQuestionGridRow, [role="radiogroup"], [role="group"]');
+      
+      rows.each((_, row) => {
+        const $row = this.$(row);
+        // Extract row label
+        const rowLabel = $row.find('.freebirdFormviewerComponentsQuestionGridRowHeader, .freebirdFormviewerComponentsQuestionGridCell').first().text().trim();
+        
+        // Extract entry ID from inputs in this row
+        let entryId = '';
+        const inputs = $row.find('input');
+        if (inputs.length > 0) {
+          const name = inputs.first().attr('name');
+          if (name) {
+            const match = name.match(/entry\.(\d+)/);
+            if (match) {
+              entryId = `entry.${match[1]}`;
+            }
+          }
+        }
+
+        if (rowLabel && entryId) {
+          options.push({
+            text: rowLabel,
+            value: rowLabel, // Use label as value for the row identifier
+            entryId: entryId
+          });
+        }
+      });
+
+      // If HTML parsing failed for grid, try JS fallback
+      if (options.length === 0 && questionTextForJs) {
+        // Implement JS fallback for grids if needed (complex)
+        // For now, return undefined if no rows found
+      }
+      
+      return options.length > 0 ? options : undefined;
     }
 
     // For dropdown options
@@ -1397,7 +1454,7 @@ export class GoogleFormParser {
   /**
    * Get current section for a question
    */
-  private getCurrentSection(questionIndex: number): FormSection | undefined {
+  private getCurrentSection(questionIndex: number): ParsedSection | undefined {
     // Prefer the section matching the currentSectionId
     const byCurrent = this.sections.find(s => s.id === this.currentSectionId);
     if (byCurrent) return byCurrent;
@@ -1412,7 +1469,7 @@ export class GoogleFormParser {
   /**
    * Parse a question from a listitem that doesn't have a sentinel field
    */
-  private parseQuestionFromListItem($listItem: cheerio.Cheerio<any>, index: number): Omit<Question, 'id' | 'formId'> | null {
+  private parseQuestionFromListItem($listItem: cheerio.Cheerio<any>, index: number): ParsedQuestion | null {
     try {
       console.log(`[DEBUG] Parsing non-entry question from listitem ${index + 1}`);
       
@@ -1893,7 +1950,7 @@ export class GoogleFormParser {
         }
       }
       
-      const question: Omit<Question, 'id' | 'formId'> = {
+      const question: ParsedQuestion = {
         text,
         type,
         required: false, // Default to not required for non-entry questions
@@ -1947,6 +2004,13 @@ export function normalizeToViewformUrl(url: string): string {
     return url;
   } catch {
     throw new Error('Invalid URL format');
+  }
+}
+
+export class FormSchemaMismatchError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'FormSchemaMismatchError';
   }
 }
 

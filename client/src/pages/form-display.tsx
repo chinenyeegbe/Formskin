@@ -33,7 +33,7 @@ export default function FormDisplay() {
   const themeParam = urlParams.get('theme');
   const isEmbedMode = urlParams.get('embed') === 'true';
 
-  const { data, isLoading, error: queryError } = useQuery<{ form: Form; questions: Question[] }>({
+  const { data, isLoading, error: queryError } = useQuery<{ success: boolean; data: { form: Form; questions: Question[] } }>({
     queryKey: ["/api/forms", formId],
     enabled: !!formId,
   });

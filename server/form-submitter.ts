@@ -1,6 +1,29 @@
-import { QuestionType } from '../shared/schema.js';
+import { QuestionType, Question } from '../shared/schema.js';
 import { normalizeEntryFieldName, isValidEntryFieldName } from './utils/entries.js';
 import { debugLog } from './utils/log.js';
+
+export function buildSubmissionFormData(
+  answers: Record<string, string | string[]>,
+  questions: Question[]
+): URLSearchParams {
+  const formData = new URLSearchParams();
+
+  for (const [key, value] of Object.entries(answers)) {
+    // Find the question corresponding to this key
+    // We check both fieldName (Google Entry ID) and id (our internal ID)
+    const question = questions.find(q => q.fieldName === key || q.id === key);
+    
+    if (question && question.fieldName) {
+      if (Array.isArray(value)) {
+        value.forEach(v => formData.append(question.fieldName!, v));
+      } else {
+        formData.append(question.fieldName!, String(value));
+      }
+    }
+  }
+  
+  return formData;
+}
 
 export interface SubmissionData {
   formId: string;
@@ -29,11 +52,16 @@ export class GoogleFormSubmitter {
   constructor(
     actionUrl: string,
     hiddenTokens: Record<string, string> = {},
-    questions: Array<{ fieldName: string; type: QuestionType; required: boolean }> = []
+    questions: Array<{ fieldName: string; type: QuestionType; required: boolean }> = [],
+    skippedSectionIds: string[] = [],
+    skippedFieldNames: string[] = [],
+    sections: any[] = []
   ) {
     this.actionUrl = actionUrl;
     this.hiddenTokens = hiddenTokens;
     this.questions = questions;
+    // Store these if needed for future logic, currently unused but kept for compatibility
+    // with Hono route calls
   }
 
   /**
