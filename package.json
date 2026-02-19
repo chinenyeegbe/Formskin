@@ -123,6 +123,7 @@
   },
   "optionalDependencies": {
     "@cloudflare/workerd-darwin-arm64": "^1.20260218.0",
+    "@rollup/rollup-linux-x64-gnu": "^4.57.1",
     "bufferutil": "^4.0.8"
   }
 }
