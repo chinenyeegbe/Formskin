@@ -94,8 +94,3 @@ export class FormCache {
 
 // Global cache instance
 export const formCache = new FormCache();
-
-// Cleanup expired entries every 10 minutes
-setInterval(() => {
-  formCache.cleanup();
-}, 10 * 60 * 1000);

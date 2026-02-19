@@ -33,6 +33,10 @@ app.use("*", async (c, next) => {
             }
         }
     }
+    
+    // Initialize storage with the environment variables
+    await initializeStorage(c.env);
+    
     await next();
 });
 

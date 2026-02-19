@@ -5,7 +5,7 @@
   "license": "MIT",
   "scripts": {
     "dev": "PORT=5001 NODE_ENV=development tsx server/index.ts",
-    "build": "vite build && esbuild server/worker.ts --bundle --outfile=dist/public/_worker.js --platform=browser --target=es2022 --format=esm --external:node:* --external:cloudflare:*",
+    "build": "vite build && esbuild server/worker.ts --bundle --outfile=dist/public/_worker.js --platform=browser --target=es2022 --format=esm --external:node:* --external:cloudflare:* && echo '_worker.js' > dist/public/.assetsignore",
     "start": "NODE_ENV=production node dist/index.js",
     "check": "tsc",
     "db:push": "drizzle-kit push",
@@ -118,9 +118,11 @@
     "tailwindcss": "^3.4.17",
     "tsx": "^4.19.1",
     "typescript": "5.6.3",
-    "vite": "^5.4.19"
+    "vite": "^5.4.19",
+    "wrangler": "^4.66.0"
   },
   "optionalDependencies": {
+    "@cloudflare/workerd-darwin-arm64": "^1.20260218.0",
     "bufferutil": "^4.0.8"
   }
 }

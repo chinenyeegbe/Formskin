@@ -242,35 +242,15 @@ export class MemStorage implements IStorage {
 }
 
 // Initialize storage
-let storage: IStorage;
-const isProd = process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'staging';
+let storage: IStorage = new MemStorage();
 
-// Use Supabase Storage for Cloudflare Workers (or if configured)
-if (process.env.VITE_SUPABASE_URL) {
-  console.log(`[storage] Using Supabase storage`);
-  const { SupabaseStorage } = await import("./supabase-storage");
-  storage = new SupabaseStorage();
-} 
-// In Replit/local dev, we might not have DATABASE_URL set
-// If so, fall back to MemStorage
-else if (isProd && process.env.DATABASE_URL) {
-  // Use dynamic import to avoid loading db-storage (and db.ts) if not needed
-  // This prevents crash on startup if DATABASE_URL is missing
-  console.log(`[storage] Using Database storage`);
-  // Note: This might cause build issues on Cloudflare Workers due to 'pg' dependency
-  // even if not executed at runtime, because esbuild sees the import.
-  // For now, we keep it but it might need to be removed for Worker builds.
-  // const { DbStorage } = await import("./db-storage");
-  // storage = new DbStorage();
-  console.warn("DbStorage (Postgres) is disabled for Cloudflare Worker compatibility. Using MemStorage instead.");
-  storage = new MemStorage();
-} else {
-  console.log(`[storage] Using Memory storage`);
-  storage = new MemStorage();
-}
+export async function initializeStorage(env?: any) {
+  // If env is provided, we can use it to check for variables
+  // Or assume process.env is populated by middleware
+  
+  const supabaseUrl = process.env.VITE_SUPABASE_URL || env?.VITE_SUPABASE_URL;
 
-export async function initializeStorage() {
-  if (storage instanceof MemStorage && process.env.VITE_SUPABASE_URL) {
+  if (storage instanceof MemStorage && supabaseUrl) {
     console.log(`[storage] Upgrading to Supabase storage`);
     const { SupabaseStorage } = await import("./supabase-storage");
     storage = new SupabaseStorage();

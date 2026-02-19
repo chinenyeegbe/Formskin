@@ -8,6 +8,12 @@ import rateLimit from "express-rate-limit";
 import * as Sentry from "@sentry/node";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { formCache } from "./cache";
+
+// Cleanup cache periodically in Node.js environment
+setInterval(() => {
+  formCache.cleanup();
+}, 10 * 60 * 1000);
 
 // Initialize Sentry for error tracking
 Sentry.init({

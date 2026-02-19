@@ -1,26 +1,44 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-const supabaseUrl = process.env.VITE_SUPABASE_URL!;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SECRET_KEY || process.env.VITE_SUPABASE_ANON_KEY!;
+// Lazy initialization for Supabase client to support Cloudflare Workers
+// where process.env is only available inside request handlers (after middleware runs)
 
-if (!supabaseUrl) {
-  throw new Error('Missing VITE_SUPABASE_URL environment variable');
-}
+let _supabaseAdmin: SupabaseClient | null = null;
 
-if (!supabaseServiceKey) {
-  console.warn('No SUPABASE_SERVICE_KEY or SUPABASE_SECRET_KEY found, using VITE_SUPABASE_ANON_KEY (limited permissions)');
-}
+export const supabaseAdmin = new Proxy({} as SupabaseClient, {
+  get: (_target, prop) => {
+    if (!_supabaseAdmin) {
+      const supabaseUrl = process.env.VITE_SUPABASE_URL!;
+      const supabaseServiceKey = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SECRET_KEY || process.env.VITE_SUPABASE_ANON_KEY!;
 
-// Server-side Supabase client with service role key for admin operations
-export const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
-  auth: {
-    autoRefreshToken: false,
-    persistSession: false
+      if (!supabaseUrl) {
+        throw new Error('Missing VITE_SUPABASE_URL environment variable');
+      }
+
+      if (!supabaseServiceKey) {
+        console.warn('No SUPABASE_SERVICE_KEY or SUPABASE_SECRET_KEY found, using VITE_SUPABASE_ANON_KEY (limited permissions)');
+      }
+
+      _supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
+        auth: {
+          autoRefreshToken: false,
+          persistSession: false
+        }
+      });
+    }
+    
+    // @ts-ignore
+    return _supabaseAdmin[prop];
   }
 });
 
 // Client for user-scoped operations (pass user token)
 export function getSupabaseClient(token?: string) {
+  const supabaseUrl = process.env.VITE_SUPABASE_URL!;
+  if (!supabaseUrl) {
+    throw new Error('Missing VITE_SUPABASE_URL environment variable');
+  }
+
   return createClient(supabaseUrl, process.env.VITE_SUPABASE_ANON_KEY!, {
     auth: {
       persistSession: false,
