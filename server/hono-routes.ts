@@ -735,61 +735,36 @@ app.get('/api/health', (c) => {
     });
 });
 
-/**
- * Temporary diagnostic endpoint to test Worker outbound fetch
- * Remove after debugging 502 issue
- */
-app.get('/api/debug-fetch', async (c) => {
+app.get('/api/debug-parse', async (c) => {
     const testUrl = c.req.query('url') || 'https://docs.google.com/forms/d/e/1FAIpQLSdvjHDjbO4KdMV20I-_9PmGEByAPyBhD7SERnXFoCVxh7oJYg/viewform';
-    const results: any[] = [];
-
+    const steps: any[] = [];
+    let html = '';
     try {
-        // Test 1: Simple fetch with redirect manual
-        const res1 = await fetch(testUrl, { redirect: 'manual' });
-        results.push({
-            test: 'manual_redirect',
-            status: res1.status,
-            statusText: res1.statusText,
-            location: res1.headers.get('location'),
-            contentType: res1.headers.get('content-type'),
-            bodyPreview: res1.status >= 200 && res1.status < 300
-                ? (await res1.text()).substring(0, 500)
-                : `(status ${res1.status})`
-        });
-    } catch (e) {
-        results.push({ test: 'manual_redirect', error: String(e) });
-    }
-
+        const response = await fetchGoogleForm(testUrl);
+        steps.push({ step: 'fetch', status: response.status, ok: response.ok });
+        if (!response.ok) {
+            const t = await response.text();
+            steps.push({ step: 'fetch_body', len: t.length, preview: t.substring(0, 300), has1016: t.includes('error code: 1016') });
+            return c.json({ success: false, steps });
+        }
+        html = await response.text();
+        steps.push({ step: 'html', len: html.length, hasTitle: html.includes('<title>') });
+    } catch (e) { steps.push({ step: 'fetch_err', msg: String(e) }); return c.json({ success: false, steps }); }
+    let formId = '';
+    try { formId = extractFormId(testUrl); steps.push({ step: 'id', formId }); }
+    catch (e) { steps.push({ step: 'id_err', msg: String(e) }); return c.json({ success: false, steps }); }
     try {
-        // Test 2: Simple fetch with redirect follow
-        const res2 = await fetch(testUrl, { redirect: 'follow' });
-        const body2 = await res2.text();
-        results.push({
-            test: 'auto_redirect',
-            status: res2.status,
-            statusText: res2.statusText,
-            contentType: res2.headers.get('content-type'),
-            bodyLength: body2.length,
-            has1016: body2.includes('1016'),
-            bodyPreview: body2.substring(0, 500)
-        });
+        const parser = new GoogleFormParser(html, formId);
+        const parsed = parser.parse();
+        steps.push({ step: 'parse', title: parsed.title, qCount: parsed.questions?.length, action: parsed.actionUrl?.substring(0, 80) });
     } catch (e) {
-        results.push({ test: 'auto_redirect', error: String(e) });
+        const m = e instanceof Error ? e.message : String(e);
+        steps.push({ step: 'parse_err', type: e?.constructor?.name, msg: m.substring(0, 500), has1016: m.includes('1016') });
+        return c.json({ success: false, steps });
     }
-
-    try {
-        // Test 3: Fetch a simple known URL
-        const res3 = await fetch('https://httpbin.org/get', { redirect: 'follow' });
-        results.push({
-            test: 'httpbin_control',
-            status: res3.status,
-            statusText: res3.statusText,
-        });
-    } catch (e) {
-        results.push({ test: 'httpbin_control', error: String(e) });
-    }
-
-    return c.json({ success: true, results });
+    try { await storage.getForm(formId); steps.push({ step: 'storage_ok' }); }
+    catch (e) { steps.push({ step: 'storage_err', msg: String(e).substring(0, 200) }); }
+    return c.json({ success: true, steps });
 });
 
 export default app;
