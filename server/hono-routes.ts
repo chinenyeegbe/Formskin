@@ -65,11 +65,13 @@ async function fetchGoogleForm(url: string): Promise<globalThis.Response> {
                     continue;
                 }
 
-                // Check for Cloudflare 1016 error in response body
+                // Check for Cloudflare 1016 error in response body (must be an actual error page, not form HTML)
                 if (!response.ok) {
                     const bodyText = await response.text();
-                    if (bodyText.includes('error code: 1016') || bodyText.includes('Error 1016')) {
-                        log(`Got 1016 error on attempt ${retry + 1}, body length: ${bodyText.length}`, 'hono-routes');
+                    const isCloudflareErrorPage = bodyText.length < 10000 &&
+                        (bodyText.includes('error code: 1016') || bodyText.includes('Error 1016'));
+                    if (isCloudflareErrorPage) {
+                        log(`Got Cloudflare 1016 error page on attempt ${retry + 1}, body length: ${bodyText.length}`, 'hono-routes');
                         break; // Break inner loop, will retry in outer loop
                     }
                     // Return non-1016 error responses as-is
@@ -135,9 +137,6 @@ const buildParseFailure = (error: unknown) => {
     if (message.includes('FB_PUBLIC_LOAD_DATA')) {
         return { status: 422, body: { success: false, error: 'Google Form schema mismatch', code: 'SCHEMA_MISMATCH' } };
     }
-    if (message.includes('error code: 1016') || message.includes('Error 1016')) {
-        return { status: 502, body: { success: false, error: "We couldn't reach Google Forms. Please try using the full form URL instead of a shortened link.", code: 'UPSTREAM_DNS_ERROR' } };
-    }
     return { status: 500, body: { success: false, error: message || 'Failed to parse form' } };
 };
 
@@ -183,6 +182,13 @@ app.post('/api/parse', async (c) => {
         if (!url.startsWith('http://') && !url.startsWith('https://')) {
             url = `https://${url}`;
         }
+
+        // Strip unnecessary query parameters that can cause issues
+        try {
+            const parsedUrl = new URL(url);
+            parsedUrl.searchParams.delete('usp');
+            url = parsedUrl.toString();
+        } catch { /* keep original URL if parsing fails */ }
 
         // Resolve forms.gle shortlinks to full docs.google.com URLs
         // Cloudflare Workers often can't follow these redirects (DNS error 1016)
