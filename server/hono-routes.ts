@@ -16,7 +16,7 @@ const app = new Hono<{ Variables: HonoVariables }>();
 const buildFetchFailure = (status: number, statusText: string, bodyText: string | undefined) => {
     const normalizedBody = bodyText?.toLowerCase() || '';
     if (normalizedBody.includes('error code: 1016') || normalizedBody.includes('error 1016')) {
-        return { status: 502, body: { success: false, error: 'Upstream service error (Cloudflare 1016). Use a direct Google Forms URL and try again.', code: 'UPSTREAM_DNS_ERROR' } };
+        return { status: 502, body: { success: false, error: "We couldn't reach Google Forms. Please try using the full form URL instead of a shortened link.", code: 'UPSTREAM_DNS_ERROR' } };
     }
     if (normalizedBody.includes('accounts.google.com') || normalizedBody.includes('servicelogin')) {
         return { status: 403, body: { success: false, error: 'Google requires sign-in to access this form. Make the form public and try again.', code: 'LOGIN_REQUIRED' } };
@@ -48,7 +48,7 @@ const buildParseFailure = (error: unknown) => {
         return { status: 422, body: { success: false, error: 'Google Form schema mismatch', code: 'SCHEMA_MISMATCH' } };
     }
     if (message.includes('error code: 1016') || message.includes('Error 1016')) {
-        return { status: 502, body: { success: false, error: 'Upstream service error (Cloudflare 1016). Use a direct Google Forms URL and try again.', code: 'UPSTREAM_DNS_ERROR' } };
+        return { status: 502, body: { success: false, error: "We couldn't reach Google Forms. Please try using the full form URL instead of a shortened link.", code: 'UPSTREAM_DNS_ERROR' } };
     }
     return { status: 500, body: { success: false, error: message || 'Failed to parse form' } };
 };
@@ -94,6 +94,23 @@ app.post('/api/parse', async (c) => {
         // Ensure URL has protocol
         if (!url.startsWith('http://') && !url.startsWith('https://')) {
             url = `https://${url}`;
+        }
+
+        // Resolve forms.gle shortlinks to full docs.google.com URLs
+        // Cloudflare Workers often can't follow these redirects (DNS error 1016)
+        if (url.includes('forms.gle')) {
+            try {
+                log(`Resolving forms.gle shortlink: ${url}`, 'hono-routes');
+                const redirectRes = await fetch(url, { redirect: 'manual' });
+                const location = redirectRes.headers.get('location');
+                if (location && location.includes('docs.google.com')) {
+                    log(`Resolved to: ${location}`, 'hono-routes');
+                    url = location;
+                }
+            } catch (e) {
+                console.warn('Failed to resolve forms.gle shortlink:', e);
+                // Continue with original URL as fallback
+            }
         }
 
         log(`Parsing form URL: ${url}`, 'hono-routes');
@@ -378,7 +395,7 @@ app.post('/api/submit', async (c) => {
             let resolvedFormId = formId;
             // Try by ID first (UUID)
             let form = await storage.getForm(formId);
-            
+
             // If not found, try by Google ID
             if (!form) {
                 form = await storage.getFormByGoogleId(formId);
@@ -412,29 +429,29 @@ app.post('/api/submit', async (c) => {
 
             try {
                 let googleFormId = form.external_form_id;
-                
+
                 // Try to extract Google ID from original URL if not present
                 if ((!googleFormId || googleFormId === 'unknown') && form.original_url) {
                     try {
                         googleFormId = extractFormId(form.original_url);
-                    } catch {}
+                    } catch { }
                 }
 
                 // Try to extract Google ID from action URL if not present
                 if ((!googleFormId || googleFormId === 'unknown') && form.actionUrl) {
                     try {
                         googleFormId = extractFormId(form.actionUrl);
-                    } catch {}
+                    } catch { }
                 }
 
                 let viewUrl = form.actionUrl ? form.actionUrl.replace(/\/formResponse(?:\?.*)?$/, '/viewform') : '';
-                
+
                 // If viewUrl is effectively just the actionUrl (replacement didn't change anything or wasn't needed)
                 // or if it is empty, try to construct it from the Google ID
                 if ((!viewUrl || viewUrl === form.actionUrl) && googleFormId && googleFormId !== 'unknown') {
                     viewUrl = `https://docs.google.com/forms/d/e/${googleFormId}/viewform`;
                 }
-                
+
                 // Fallback: if we still don't have a viewUrl but have original_url
                 if (!viewUrl && form.original_url && form.original_url.includes('docs.google.com')) {
                     viewUrl = form.original_url;

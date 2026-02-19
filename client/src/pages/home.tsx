@@ -14,7 +14,7 @@ export default function Home() {
   const [, navigate] = useLocation();
   const [formUrl, setFormUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [loginRequiredError, setLoginRequiredError] = useState<{message: string; instructions: string[]} | null>(null);
+  const [loginRequiredError, setLoginRequiredError] = useState<{ message: string; instructions: string[] } | null>(null);
 
   const handleGetStarted = () => navigate("/signup");
   const handleViewDemo = () => navigate("/how-it-works");
@@ -32,14 +32,14 @@ export default function Home() {
       // Clear previous errors
       setError(null);
       setLoginRequiredError(null);
-      
+
       // Handle login-required error specifically
       if (error.response && error.response.status === 403) {
         try {
-          const errorData = typeof error.response.data === 'string' 
-            ? JSON.parse(error.response.data) 
+          const errorData = typeof error.response.data === 'string'
+            ? JSON.parse(error.response.data)
             : error.response.data;
-          
+
           if (errorData.type === 'LOGIN_REQUIRED' || errorData.type === 'AUTHENTICATION_REQUIRED') {
             setLoginRequiredError({
               message: errorData.message,
@@ -51,9 +51,32 @@ export default function Home() {
           // Fall through to generic error handling
         }
       }
-      
-      analytics.trackFormParsed(false, error.message);
-      setError(error.message || "Failed to parse form. Please check the URL and try again.");
+
+      // Log technical details for debugging
+      console.error('Form parse error:', error);
+
+      // Map error messages to user-friendly copy
+      const rawMessage = error.message || '';
+      let userMessage: string;
+
+      if (rawMessage.includes('DNS') || rawMessage.includes('1016') || rawMessage.includes('Upstream')) {
+        userMessage = "We couldn't reach Google Forms right now. Please try pasting the full Google Forms URL instead of a shortened link.";
+      } else if (rawMessage.includes('not found') || rawMessage.includes('404')) {
+        userMessage = "We couldn't find that form. Please check the URL is correct and the form is still available.";
+      } else if (rawMessage.includes('rate') || rawMessage.includes('429')) {
+        userMessage = "Too many requests — please wait a moment and try again.";
+      } else if (rawMessage.includes('sign-in') || rawMessage.includes('login') || rawMessage.includes('access')) {
+        userMessage = "This form requires sign-in. Please make it public in Google Forms settings and try again.";
+      } else if (rawMessage.includes('schema') || rawMessage.includes('mismatch')) {
+        userMessage = "We had trouble reading this form's structure. Please try again — if the issue persists, the form may use an unsupported format.";
+      } else if (rawMessage.includes('Invalid') || rawMessage.includes('URL')) {
+        userMessage = rawMessage;
+      } else {
+        userMessage = "Something went wrong while loading your form. Please check the URL and try again.";
+      }
+
+      analytics.trackFormParsed(false, rawMessage);
+      setError(userMessage);
     }
   });
 
@@ -63,12 +86,12 @@ export default function Home() {
       setError("Please enter a Google Form URL");
       return;
     }
-    
+
     if (!formUrl.includes("docs.google.com/forms") && !formUrl.includes("forms.gle")) {
       setError("Please provide a valid Google Forms URL (docs.google.com/forms or forms.gle)");
       return;
     }
-    
+
     parseFormMutation.mutate(formUrl);
   };
 
@@ -79,7 +102,7 @@ export default function Home() {
       <nav className="fixed top-0 w-full bg-white/80 backdrop-blur-sm border-b border-gray-200 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            <div 
+            <div
               className="flex items-center space-x-2 cursor-pointer"
               onClick={() => navigate("/")}
               data-testid="logo-home"
@@ -140,8 +163,8 @@ export default function Home() {
                     />
                     <p className="text-xs text-gray-500 mt-2">Works with public Google Forms and forms.gle links</p>
                   </div>
-                  
-                  <Button 
+
+                  <Button
                     type="submit"
                     className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-lg py-6 shadow-lg transform hover:scale-[1.02] transition-all duration-200"
                     disabled={parseFormMutation.isPending}
@@ -340,14 +363,14 @@ export default function Home() {
                 Join 2M+ forms already transforming how teams collect data. Start free—no credit card needed.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Button 
+                <Button
                   onClick={handleGetStarted}
                   className="bg-white text-indigo-600 hover:bg-gray-100 px-8 py-4 font-semibold text-lg"
                   data-testid="button-get-started-hero"
                 >
                   Get Started Free
                 </Button>
-                <Button 
+                <Button
                   onClick={handleViewDemo}
                   className="border-2 border-white text-white hover:bg-white/10 px-8 py-4 font-semibold text-lg"
                   variant="outline"
@@ -370,11 +393,11 @@ export default function Home() {
 
       <ErrorModal
         isOpen={!!error}
-        title="Invalid Form URL"
+        title="Couldn't Load Form"
         message={error || ""}
         onClose={() => setError(null)}
       />
-      
+
       {/* Login Required Error Modal */}
       {loginRequiredError && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -388,7 +411,7 @@ export default function Home() {
               <h3 className="text-lg font-semibold text-gray-900 mb-2">Sign-in Required</h3>
               <p className="text-gray-600 text-sm mb-6">{loginRequiredError.message}</p>
             </div>
-            
+
             <div className="mb-6">
               <h4 className="font-medium text-gray-900 mb-3">How to fix this:</h4>
               <ol className="text-sm text-gray-600 space-y-2">
@@ -402,8 +425,8 @@ export default function Home() {
                 ))}
               </ol>
             </div>
-            
-            <Button 
+
+            <Button
               onClick={() => setLoginRequiredError(null)}
               className="w-full"
             >
