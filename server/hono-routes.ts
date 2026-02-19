@@ -147,7 +147,9 @@ const buildParseFailure = (error: unknown) => {
 app.get('/api/debug', async (c) => {
     try {
         const hasUrl = !!process.env.VITE_SUPABASE_URL;
-        const hasKey = !!process.env.VITE_SUPABASE_ANON_KEY;
+        const hasAnonKey = !!process.env.VITE_SUPABASE_ANON_KEY;
+        const hasSecretKey = !!process.env.SUPABASE_SECRET_KEY;
+        const hasServiceKey = !!process.env.SUPABASE_SERVICE_KEY;
 
         let dbStatus = "unchecked";
         let dbError = "none";
@@ -167,7 +169,7 @@ app.get('/api/debug', async (c) => {
 
         return c.json({
             status: "ok",
-            env: { hasUrl, hasKey },
+            env: { hasUrl, hasAnonKey, hasSecretKey, hasServiceKey },
             db: dbStatus,
             dbError: dbError,
             workerTime: new Date().toISOString()
