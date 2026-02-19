@@ -153,6 +153,16 @@ app.get('/api/debug', async (c) => {
 
         let dbStatus = "unchecked";
         let dbError = "none";
+
+        let urlHost = "unknown";
+        try {
+            if (process.env.VITE_SUPABASE_URL) {
+                urlHost = new URL(process.env.VITE_SUPABASE_URL).hostname;
+            }
+        } catch (e) {
+            urlHost = "invalid_url";
+        }
+
         try {
             // Attempt a real simple read to force a network request
             const { data, error } = await supabaseAdmin.from('forms').select('id').limit(1);
@@ -169,7 +179,7 @@ app.get('/api/debug', async (c) => {
 
         return c.json({
             status: "ok",
-            env: { hasUrl, hasAnonKey, hasSecretKey, hasServiceKey },
+            env: { hasUrl, urlHost, hasAnonKey, hasSecretKey, hasServiceKey },
             db: dbStatus,
             dbError: dbError,
             workerTime: new Date().toISOString()
