@@ -281,43 +281,54 @@ app.post('/api/parse', async (c) => {
             formCache.set(formId, formWithIds as any);
         }
 
-        let savedForm = await storage.getForm(formId);
-        if (!savedForm) {
-            savedForm = await storage.createForm({
-                title: formWithIds.title,
-                description: formWithIds.description || undefined,
-                actionUrl: formWithIds.actionUrl,
-                totalQuestions: formWithIds.questions.length,
-                theme: "indigo",
-                sections: formWithIds.sections || null,
-                requiresLogin: false,
-                originalUrl: url
-            });
-        }
-
-        if (clearCache) {
-            try {
-                await storage.deleteQuestionsByFormId(savedForm.id);
-            } catch (delErr) {
-                console.warn('Failed to delete existing questions:', delErr);
+        // Storage operations are non-fatal — return parsed form even if Supabase is unreachable
+        try {
+            let savedForm = await storage.getForm(formId);
+            if (!savedForm) {
+                savedForm = await storage.createForm({
+                    title: formWithIds.title,
+                    description: formWithIds.description || undefined,
+                    actionUrl: formWithIds.actionUrl,
+                    totalQuestions: formWithIds.questions.length,
+                    theme: "indigo",
+                    sections: formWithIds.sections || null,
+                    requiresLogin: false,
+                    originalUrl: url
+                });
             }
+
+            if (clearCache) {
+                try {
+                    await storage.deleteQuestionsByFormId(savedForm.id);
+                } catch (delErr) {
+                    console.warn('Failed to delete existing questions:', delErr);
+                }
+            }
+
+            for (const question of formWithIds.questions) {
+                try {
+                    await storage.createQuestion({
+                        formId: savedForm.id,
+                        fieldName: question.fieldName || undefined,
+                        title: question.text || 'Untitled Question',
+                        description: question.description || null,
+                        type: question.type,
+                        required: question.required,
+                        options: question.options || null,
+                        orderIndex: question.order || 0,
+                        sectionId: question.sectionId || null
+                    });
+                } catch (qErr) {
+                    console.warn(`Failed to save question: ${qErr}`);
+                }
+            }
+
+            formWithIds.id = savedForm.id;
+        } catch (storageErr) {
+            console.warn('Storage operations failed (non-fatal):', storageErr);
+            // Keep formWithIds.id as the Google Form ID — form data is still valid
         }
 
-        for (const question of formWithIds.questions) {
-            await storage.createQuestion({
-                formId: savedForm.id,
-                fieldName: question.fieldName || undefined,
-                title: question.text || 'Untitled Question',
-                description: question.description || null,
-                type: question.type,
-                required: question.required,
-                options: question.options || null,
-                orderIndex: question.order || 0,
-                sectionId: question.sectionId || null
-            });
-        }
-
-        formWithIds.id = savedForm.id;
         log(`Successfully parsed form: ${parsedForm.title}`, 'hono-routes');
 
         return c.json({ success: true, data: formWithIds });
