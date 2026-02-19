@@ -178,6 +178,13 @@ app.get('/api/debug', async (c) => {
 });
 
 /**
+ * Mock /api/auth/user to prevent 404 errors from useAuth hook
+ */
+app.get('/api/auth/user', (c) => {
+    return c.json({ error: 'Unauthorized' }, 401);
+});
+
+/**
  * Parse Google Form URL and extract form structure
  */
 app.post('/api/parse', async (c) => {
@@ -617,11 +624,27 @@ app.post('/api/submit', async (c) => {
 app.get('/api/forms/:id', async (c) => {
     try {
         const id = c.req.param('id');
+
+        // 1. Check in-memory cache first (crucial since Supabase writes are currently failing)
+        let cachedForm: any = formCache.get(id);
+        if (!cachedForm) {
+            cachedForm = formCache.get(`/f/${id}`) || formCache.get(`/form/${id}`);
+        }
+
+        if (cachedForm) {
+            // Reconstruct the response format expected by the frontend
+            const { questions, ...formDetails } = cachedForm;
+            return c.json({ success: true, data: { form: formDetails, questions: questions || [] } });
+        }
+
+        // 2. Fallback to storage
         let form = await storage.getForm(id);
         if (!form) {
             form = await storage.getFormByBeautifiedUrl(`/f/${id}`) || await storage.getFormByBeautifiedUrl(`/form/${id}`);
         }
+
         if (!form) return c.json({ success: false, error: 'Form not found' }, 404);
+
         const questions = await storage.getQuestionsByFormId(form.id);
         return c.json({ success: true, data: { form, questions } });
     } catch (error) {
