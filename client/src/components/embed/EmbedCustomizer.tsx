@@ -47,7 +47,7 @@ export function EmbedCustomizer({ formId, theme, baseUrl, onCopy }: EmbedCustomi
   var script = document.createElement('script');
   script.src = '${baseUrl}/embed.js';
   script.onload = function() {
-    Formskin.embed('${formId}', {
+    Fyll.embed('${formId}', {
       container: '#formskin-${formId}',
       theme: '${theme}',
       width: '${widthValue}',

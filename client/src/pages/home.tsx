@@ -9,6 +9,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { HomeSEO } from "@/components/seo-head";
 import { analytics } from "@/lib/analytics";
+import { Navbar } from "@/components/navbar";
 
 export default function Home() {
   const [, navigate] = useLocation();
@@ -17,7 +18,13 @@ export default function Home() {
   const [loginRequiredError, setLoginRequiredError] = useState<{ message: string; instructions: string[] } | null>(null);
 
   const handleGetStarted = () => navigate("/signup");
-  const handleViewDemo = () => navigate("/how-it-works");
+  const handleViewDemo = () => {
+    // Scroll to how it works section if we're largely on the same page, or navigate if we were elsewhere
+    const element = document.getElementById("how-it-works");
+    if (element) {
+      element.scrollIntoView({ behavior: "smooth" });
+    }
+  };
 
   const parseFormMutation = useMutation({
     mutationFn: async (url: string) => {
@@ -52,31 +59,16 @@ export default function Home() {
         }
       }
 
-      // Log technical details for debugging
-      console.error('Form parse error:', error);
+      analytics.trackFormParsed(false, error.message);
 
-      // Map error messages to user-friendly copy
-      const rawMessage = error.message || '';
-      let userMessage: string;
+      const errorMessage = error.message || "Failed to parse form. Please check the URL and try again.";
 
-      if (rawMessage.includes('DNS') || rawMessage.includes('1016') || rawMessage.includes('Upstream')) {
-        userMessage = "We couldn't reach Google Forms right now. Please try pasting the full Google Forms URL instead of a shortened link.";
-      } else if (rawMessage.includes('not found') || rawMessage.includes('404')) {
-        userMessage = "We couldn't find that form. Please check the URL is correct and the form is still available.";
-      } else if (rawMessage.includes('rate') || rawMessage.includes('429')) {
-        userMessage = "Too many requests — please wait a moment and try again.";
-      } else if (rawMessage.includes('sign-in') || rawMessage.includes('login') || rawMessage.includes('access')) {
-        userMessage = "This form requires sign-in. Please make it public in Google Forms settings and try again.";
-      } else if (rawMessage.includes('schema') || rawMessage.includes('mismatch')) {
-        userMessage = "We had trouble reading this form's structure. Please try again — if the issue persists, the form may use an unsupported format.";
-      } else if (rawMessage.includes('Invalid') || rawMessage.includes('URL')) {
-        userMessage = rawMessage;
+      // If we detect a schema mismatch during parsing, show a friendlier maintenance message
+      if (errorMessage.includes("schema") || errorMessage.includes("FB_PUBLIC_LOAD_DATA")) {
+        setError("We're currently updating our system to support recent Google Forms changes. Please try again later.");
       } else {
-        userMessage = "Something went wrong while loading your form. Please check the URL and try again.";
+        setError(errorMessage);
       }
-
-      analytics.trackFormParsed(false, rawMessage);
-      setError(userMessage);
     }
   });
 
@@ -98,50 +90,23 @@ export default function Home() {
   return (
     <>
       <HomeSEO />
-      {/* Navigation */}
-      <nav className="fixed top-0 w-full bg-white/80 backdrop-blur-sm border-b border-gray-200 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div
-              className="flex items-center space-x-2 cursor-pointer"
-              onClick={() => navigate("/")}
-              data-testid="logo-home"
-            >
-              <div className="w-8 h-8 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-lg flex items-center justify-center">
-                <span className="text-white text-lg font-bold">F</span>
-              </div>
-              <span className="text-xl font-bold text-gray-900">Formskin</span>
-            </div>
-            <div className="hidden md:flex items-center space-x-8">
-              <a href="/features" className="text-gray-600 hover:text-primary transition-colors font-medium">Features</a>
-              <a href="/how-it-works" className="text-gray-600 hover:text-primary transition-colors font-medium">How It Works</a>
-              <a href="/privacy" className="text-gray-600 hover:text-primary transition-colors font-medium">Pricing</a>
-              <Button onClick={() => navigate("/login")} variant="ghost" className="text-gray-600">Sign In</Button>
-              <Button onClick={() => navigate("/signup")} className="bg-primary hover:bg-primary-hover">Get Started</Button>
-            </div>
-            <div className="md:hidden flex items-center space-x-2">
-              <Button onClick={() => navigate("/login")} variant="ghost" size="sm">Sign In</Button>
-              <Button onClick={() => navigate("/signup")} size="sm">Start</Button>
-            </div>
-          </div>
-        </div>
-      </nav>
+      <Navbar />
 
       {/* Main Content */}
-      <section className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50 pt-16">
+      <section className="min-h-screen flex items-center justify-center bg-background pt-32 pb-16">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="mb-12">
             <div className="mb-4 inline-block">
-              <span className="px-4 py-2 bg-indigo-100 text-indigo-700 rounded-full text-sm font-semibold">Free • No Credit Card Required</span>
+              <span className="px-4 py-2 bg-accent text-primary rounded-full text-sm font-semibold">Free • No Credit Card Required</span>
             </div>
-            <h1 className="text-5xl md:text-6xl font-bold text-gray-900 mb-6">
-              Convert boring Google Forms into{" "}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-purple-600">
-                engaging experiences
+            <h1 className="text-5xl md:text-6xl font-bold text-foreground mb-6 font-display tracking-tight leading-[1.1]">
+              Turn Google Forms into{" "}
+              <span className="text-primary font-display">
+                forms people actually complete
               </span>
             </h1>
-            <p className="text-xl md:text-2xl text-gray-600 mb-8 max-w-3xl mx-auto leading-relaxed">
-              Increase form completion rates by up to 86% with beautiful, one-question-per-screen forms. Built for Google Forms. No coding required.
+            <p className="text-xl md:text-2xl text-muted-foreground mb-8 max-w-3xl mx-auto leading-relaxed">
+              86% more responses. One-question-per-screen flow. Shareable fyll.cc links that get filled.
             </p>
           </div>
 
@@ -166,11 +131,11 @@ export default function Home() {
 
                   <Button
                     type="submit"
-                    className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-lg py-6 shadow-lg transform hover:scale-[1.02] transition-all duration-200"
+                    className="w-full btn-primary btn-lg shadow-sm"
                     disabled={parseFormMutation.isPending}
                     data-testid="button-transform-form"
                   >
-                    {parseFormMutation.isPending ? "Analyzing..." : "Transform Form"}
+                    {parseFormMutation.isPending ? "Analyzing..." : "Get More Responses"}
                   </Button>
                 </form>
 
@@ -194,19 +159,19 @@ export default function Home() {
             <p className="text-sm text-gray-600 font-semibold mb-8">Trusted by marketing teams, researchers, and educators</p>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-8 max-w-2xl mx-auto">
               <div className="text-center">
-                <div className="text-3xl font-bold text-indigo-600">86%</div>
-                <p className="text-sm text-gray-600 mt-1">Higher completion rate</p>
+                <div className="text-3xl font-bold text-primary">86%</div>
+                <p className="text-sm text-gray-600 mt-1">More responses</p>
               </div>
               <div className="text-center">
-                <div className="text-3xl font-bold text-indigo-600">2M+</div>
+                <div className="text-3xl font-bold text-primary">2M+</div>
                 <p className="text-sm text-gray-600 mt-1">Forms created</p>
               </div>
               <div className="text-center">
-                <div className="text-3xl font-bold text-indigo-600">5s</div>
+                <div className="text-3xl font-bold text-primary">5s</div>
                 <p className="text-sm text-gray-600 mt-1">Setup time</p>
               </div>
               <div className="text-center">
-                <div className="text-3xl font-bold text-indigo-600">100%</div>
+                <div className="text-3xl font-bold text-primary">100%</div>
                 <p className="text-sm text-gray-600 mt-1">Free forever</p>
               </div>
             </div>
@@ -215,11 +180,11 @@ export default function Home() {
       </section>
 
       {/* Features Section */}
-      <section className="py-24 bg-gray-50">
+      <section id="features" className="py-24 bg-gray-50">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-20">
             <h2 className="text-4xl font-bold text-gray-900 mb-6">
-              Why Teams Love Formskin
+              Why teams get more responses with Fyll
             </h2>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto">
               Designed for modern teams who want professional forms without the headaches of building custom solutions.
@@ -227,9 +192,9 @@ export default function Home() {
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-10">
-            <div className="bg-white p-10 rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow hover:border-indigo-200">
-              <div className="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center mb-6">
-                <svg className="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="feature-card">
+              <div className="w-12 h-12 bg-accent rounded-lg flex items-center justify-center mb-6">
+                <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
               </div>
@@ -239,9 +204,9 @@ export default function Home() {
               </p>
             </div>
 
-            <div className="bg-white p-10 rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow hover:border-indigo-200">
-              <div className="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center mb-6">
-                <svg className="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="feature-card">
+              <div className="w-12 h-12 bg-accent rounded-lg flex items-center justify-center mb-6">
+                <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
                 </svg>
               </div>
@@ -251,9 +216,9 @@ export default function Home() {
               </p>
             </div>
 
-            <div className="bg-white p-10 rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow hover:border-indigo-200">
-              <div className="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center mb-6">
-                <svg className="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="feature-card">
+              <div className="w-12 h-12 bg-accent rounded-lg flex items-center justify-center mb-6">
+                <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               </div>
@@ -263,9 +228,9 @@ export default function Home() {
               </p>
             </div>
 
-            <div className="bg-white p-10 rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow hover:border-indigo-200">
-              <div className="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center mb-6">
-                <svg className="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="feature-card">
+              <div className="w-12 h-12 bg-accent rounded-lg flex items-center justify-center mb-6">
+                <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m7.268-4.268a10 10 0 11-14.536 0M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04" />
                 </svg>
               </div>
@@ -275,21 +240,21 @@ export default function Home() {
               </p>
             </div>
 
-            <div className="bg-white p-10 rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow hover:border-indigo-200">
-              <div className="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center mb-6">
-                <svg className="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="feature-card">
+              <div className="w-12 h-12 bg-accent rounded-lg flex items-center justify-center mb-6">
+                <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h14a2 2 0 002-2v-5a2 2 0 00-2-2h-.5" />
                 </svg>
               </div>
               <h3 className="text-xl font-semibold text-gray-900 mb-4">Beautiful Themes</h3>
               <p className="text-gray-600">
-                6 hand-crafted color themes. Match your brand or stand out with our professional designs.
+                Professional color themes. Match your brand or stand out with our curated designs.
               </p>
             </div>
 
-            <div className="bg-white p-10 rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow hover:border-indigo-200">
-              <div className="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center mb-6">
-                <svg className="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="feature-card">
+              <div className="w-12 h-12 bg-accent rounded-lg flex items-center justify-center mb-6">
+                <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
                 </svg>
               </div>
@@ -303,14 +268,14 @@ export default function Home() {
       </section>
 
       {/* How It Works Section */}
-      <section className="py-24 bg-white">
+      <section id="how-it-works" className="py-24 bg-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-4xl font-bold text-gray-900 mb-6">
               How It Works
             </h2>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              Transform your Google Forms in three simple steps. No technical knowledge required.
+              Get more responses from your Google Forms in three simple steps. No technical knowledge required.
             </p>
           </div>
 
@@ -324,7 +289,7 @@ export default function Home() {
               </div>
               <h3 className="text-2xl font-semibold text-gray-900 mb-6">Paste Your Form URL</h3>
               <p className="text-gray-600 text-lg">
-                Copy the shareable link from your Google Form and paste it into Formskin. We'll automatically detect all your questions and options.
+                Copy the shareable link from your Google Form and paste it into Fyll. We'll automatically detect all your questions and options.
               </p>
             </div>
 
@@ -349,23 +314,23 @@ export default function Home() {
               </div>
               <h3 className="text-2xl font-semibold text-gray-900 mb-4">Share & Collect Responses</h3>
               <p className="text-gray-600 text-lg">
-                Share your beautiful Formskin link with users. All responses are automatically saved to your Google Sheet in real-time.
+                Share your fyll.cc link and watch responses roll in. All data flows directly to your Google Sheet in real-time.
               </p>
             </div>
           </div>
 
-          <div className="mt-16 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl p-8 lg:p-16">
+          <div className="mt-16 bg-primary rounded-2xl p-8 lg:p-16">
             <div className="text-center text-white">
               <h3 className="text-3xl lg:text-4xl font-bold mb-4">
-                Ready to 10x Your Form Completion Rates?
+                Ready to get more responses?
               </h3>
-              <p className="text-lg text-indigo-100 mb-8 max-w-2xl mx-auto">
+              <p className="text-lg text-primary-foreground/90 mb-8 max-w-2xl mx-auto">
                 Join 2M+ forms already transforming how teams collect data. Start free—no credit card needed.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <Button
                   onClick={handleGetStarted}
-                  className="bg-white text-indigo-600 hover:bg-gray-100 px-8 py-4 font-semibold text-lg"
+                  className="bg-white text-primary hover:bg-gray-100 px-8 py-4 font-semibold text-lg"
                   data-testid="button-get-started-hero"
                 >
                   Get Started Free
@@ -379,7 +344,7 @@ export default function Home() {
                   See How It Works
                 </Button>
               </div>
-              <p className="text-indigo-100 text-sm mt-6">No credit card • Free forever plan • 5 minute setup</p>
+              <p className="text-primary-foreground/90 text-sm mt-6">No credit card • Free forever plan • 5 minute setup</p>
             </div>
           </div>
         </div>
@@ -393,7 +358,7 @@ export default function Home() {
 
       <ErrorModal
         isOpen={!!error}
-        title="Couldn't Load Form"
+        title="Invalid Form URL"
         message={error || ""}
         onClose={() => setError(null)}
       />

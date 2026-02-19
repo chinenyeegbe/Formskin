@@ -13,6 +13,56 @@ import { type HonoVariables } from './hono-auth.js';
 
 const app = new Hono<{ Variables: HonoVariables }>();
 
+/**
+ * Robust fetch for Google Forms that works in Cloudflare Workers.
+ * Retries up to 2 times with progressively simpler headers to handle
+ * Cloudflare DNS/1016 errors that occur with outbound Worker fetches.
+ */
+async function fetchGoogleForm(url: string, attempt = 1): Promise<globalThis.Response> {
+    const MAX_ATTEMPTS = 3;
+    const headers: Record<string, string> = attempt <= 2
+        ? {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'Accept-Language': 'en-US,en;q=0.5',
+        }
+        : {
+            // Minimal headers on final attempt
+            'User-Agent': 'Mozilla/5.0',
+        };
+
+    try {
+        const response = await fetch(url, { headers, redirect: 'follow' });
+        // Check if response body is a Cloudflare error page
+        if (response.ok) {
+            return response;
+        }
+        // If non-OK and we have more attempts, retry
+        if (attempt < MAX_ATTEMPTS) {
+            const bodyText = await response.text();
+            if (bodyText.includes('error code: 1016') || bodyText.includes('Error 1016')) {
+                log(`Fetch attempt ${attempt} got 1016, retrying...`, 'hono-routes');
+                await new Promise(r => setTimeout(r, 500 * attempt));
+                return fetchGoogleForm(url, attempt + 1);
+            }
+            // Return a new Response with the text we already consumed
+            return new Response(bodyText, {
+                status: response.status,
+                statusText: response.statusText,
+                headers: response.headers,
+            });
+        }
+        return response;
+    } catch (e) {
+        if (attempt < MAX_ATTEMPTS) {
+            log(`Fetch attempt ${attempt} failed with error, retrying...`, 'hono-routes');
+            await new Promise(r => setTimeout(r, 500 * attempt));
+            return fetchGoogleForm(url, attempt + 1);
+        }
+        throw e;
+    }
+}
+
 const buildFetchFailure = (status: number, statusText: string, bodyText: string | undefined) => {
     const normalizedBody = bodyText?.toLowerCase() || '';
     if (normalizedBody.includes('error code: 1016') || normalizedBody.includes('error 1016')) {
@@ -145,16 +195,7 @@ app.post('/api/parse', async (c) => {
             return c.json({ success: true, data: cachedForm });
         }
 
-        const response = await fetch(url, {
-            headers: {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-                'Accept-Language': 'en-US,en;q=0.5',
-                'Cookie': 'NID=511=...', // Optional: sometimes needed to bypass aggressive consent pages
-                'Cache-Control': 'no-cache',
-                'Pragma': 'no-cache',
-            }
-        });
+        const response = await fetchGoogleForm(url);
 
         if (!response.ok) {
             const responseText = await response.text();

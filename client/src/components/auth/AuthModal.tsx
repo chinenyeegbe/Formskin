@@ -25,15 +25,11 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
     setError(null)
 
     try {
-      const { error } = await signIn(email)
-      
-      if (error) {
-        setError(error.message)
-      } else {
-        setIsEmailSent(true)
-      }
-    } catch (err) {
-      setError('An unexpected error occurred. Please try again.')
+      const { error: signInError } = await signIn(email)
+      if (signInError) throw signInError
+      setIsEmailSent(true)
+    } catch (err: any) {
+      setError(err.message || 'An unexpected error occurred. Please try again.')
     } finally {
       setIsLoading(false)
     }
@@ -50,23 +46,23 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Sign In to Formskin</DialogTitle>
+          <DialogTitle>Sign In to Fyll</DialogTitle>
         </DialogHeader>
-        
+
         <Card className="border-0 shadow-none">
           <CardHeader className="pb-4">
             <CardDescription>
               Sign in to unlock premium features like custom welcome pages and thank you messages.
             </CardDescription>
           </CardHeader>
-          
+
           <CardContent className="space-y-4">
             {isEmailSent ? (
               <div className="text-center py-4">
                 <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-4" />
                 <h3 className="text-lg font-semibold text-gray-900 mb-2">Check your email</h3>
                 <p className="text-sm text-gray-600 mb-4">
-                  We've sent a magic link to <strong>{email}</strong>. 
+                  We've sent a magic link to <strong>{email}</strong>.
                   Click the link in the email to sign in.
                 </p>
                 <Button variant="outline" onClick={handleClose} className="w-full">
@@ -87,13 +83,13 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
                     className="w-full"
                   />
                 </div>
-                
+
                 {error && (
                   <div className="p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded">
                     {error}
                   </div>
                 )}
-                
+
                 <Button
                   type="submit"
                   disabled={isLoading || !email}
@@ -111,7 +107,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
                     </>
                   )}
                 </Button>
-                
+
                 <p className="text-xs text-gray-500 text-center">
                   No password required. We'll send you a secure link to sign in.
                 </p>

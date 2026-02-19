@@ -35,7 +35,7 @@ export async function notifyTeam(message: string, context: Record<string, any> =
     if (process.env.SENDGRID_API_KEY) {
       await sendEmail({
         to: TARGET_EMAIL,
-        subject: `[Formskin CRITICAL] ${message}`,
+        subject: `[Fyll CRITICAL] ${message}`,
         body: JSON.stringify(context, null, 2)
       });
     }

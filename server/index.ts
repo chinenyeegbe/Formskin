@@ -124,7 +124,7 @@ app.use((req, res, next) => {
 });
 
 (async () => {
-  // Import and set up Formskin features
+  // Import and set up Fyll features
   const { setupAuth } = await import('./auth');
   const { setupSupabaseRoutes } = await import('./supabaseRoutes');
   const { handlePaddleWebhook } = await import('./paddleWebhook');
@@ -133,7 +133,7 @@ app.use((req, res, next) => {
   // Set up Supabase authentication
   setupAuth(app);
   
-  // Set up Formskin-specific routes
+  // Set up Fyll-specific routes
   setupSupabaseRoutes(app);
   
   // Paddle webhook is now registered above (before JSON parsing)

@@ -11,17 +11,19 @@ export default function ThankYou() {
   const [showCreatorSignup, setShowCreatorSignup] = useState(!user);
 
   const handleCreateNewForm = () => {
+    console.log('[ThankYou] Navigating to create new form');
     navigate("/");
   };
 
   const handleShareExperience = async () => {
+    console.log('[ThankYou] Share button clicked');
     const shareUrl = window.location.origin;
-    const shareText = "Check out Formskin - transform any Google Form into a beautiful Typeform-style experience!";
+    const shareText = "Check out Fyll - transform any Google Form into a beautiful Typeform-style experience!";
     
     try {
       if (navigator.share) {
         await navigator.share({
-          title: "Formskin - Transform Google Forms",
+          title: "Fyll - Transform Google Forms",
           text: shareText,
           url: shareUrl,
         });
@@ -75,7 +77,7 @@ export default function ThankYou() {
               onClick={handleShareExperience}
               data-testid="button-share-formskin"
             >
-              <span className="text-lg">🔗 Share Formskin</span>
+              <span className="text-lg">🔗 Share Fyll</span>
             </Button>
           </div>
         </div>
