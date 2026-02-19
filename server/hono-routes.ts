@@ -660,6 +660,20 @@ app.patch('/api/forms/:id/theme', async (c) => {
         const id = c.req.param('id');
         const { theme } = await c.req.json();
         if (!theme) return c.json({ success: false, error: 'Missing theme data' }, 400);
+
+        // Update cache if present (crucial for forms that failed to save to Supabase)
+        let cachedForm: any = formCache.get(id) || formCache.get(`/f/${id}`) || formCache.get(`/form/${id}`);
+        if (cachedForm) {
+            cachedForm.theme = theme;
+            formCache.set(id, cachedForm);
+            if (cachedForm.beautified_url) formCache.set(cachedForm.beautified_url, cachedForm);
+
+            // Fire-and-forget update to DB in case it actually exists
+            storage.updateFormTheme(id, theme).catch(() => { });
+
+            return c.json({ success: true, data: cachedForm });
+        }
+
         const updatedForm = await storage.updateFormTheme(id, theme);
         if (!updatedForm) return c.json({ success: false, error: 'Form not found' }, 404);
         return c.json({ success: true, data: updatedForm });
@@ -676,6 +690,28 @@ app.patch('/api/forms/:id/customize', async (c) => {
         const id = c.req.param('id');
         const body = await c.req.json();
         const { theme, introPage, title, description } = body;
+
+        // Update cache if present
+        let cachedForm: any = formCache.get(id) || formCache.get(`/f/${id}`) || formCache.get(`/form/${id}`);
+        if (cachedForm) {
+            cachedForm.theme = theme !== undefined ? theme : cachedForm.theme;
+            cachedForm.intro_page = introPage !== undefined ? introPage : cachedForm.intro_page;
+            cachedForm.title = title !== undefined ? title : cachedForm.title;
+            cachedForm.description = description !== undefined ? description : cachedForm.description;
+            cachedForm.updated_at = new Date().toISOString();
+
+            formCache.set(id, cachedForm);
+            if (cachedForm.beautified_url) formCache.set(cachedForm.beautified_url, cachedForm);
+
+            const updatedFormWithoutQuestions = { ...cachedForm };
+            delete updatedFormWithoutQuestions.questions;
+
+            // Fire-and-forget update to DB in case it actually exists
+            storage.updateForm(id, updatedFormWithoutQuestions).catch(() => { });
+
+            return c.json({ success: true, data: cachedForm });
+        }
+
         const form = await storage.getForm(id);
         if (!form) return c.json({ success: false, error: 'Form not found' }, 404);
 
