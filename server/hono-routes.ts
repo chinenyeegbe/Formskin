@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { GoogleFormParser, extractFormId, FormSchemaMismatchError } from './form-parser.js';
+import { extractFormId, GoogleFormParser, FormSchemaMismatchError } from './form-parser.js';
+import { supabaseAdmin } from './supabase.js';
 import { GoogleFormSubmitter } from './form-submitter.js';
 import { isValidEntryFieldName, normalizeEntryFieldName } from './utils/entries.js';
 import { log } from './utils/log.js';
@@ -41,14 +42,14 @@ async function fetchGoogleForm(url: string): Promise<globalThis.Response> {
         try {
             // Manually follow redirects to avoid Cloudflare DNS issues with Google's redirect chain
             for (let redirectCount = 0; redirectCount < MAX_REDIRECTS; redirectCount++) {
-                log(`Fetch attempt ${retry + 1}, redirect ${redirectCount}: ${currentUrl}`, 'hono-routes');
+                log(`Fetch attempt ${retry + 1}, redirect ${redirectCount}: ${currentUrl} `, 'hono-routes');
 
                 const response = await fetch(currentUrl, {
                     headers,
                     redirect: 'manual'
                 });
 
-                log(`Response: ${response.status} ${response.statusText}`, 'hono-routes');
+                log(`Response: ${response.status} ${response.statusText} `, 'hono-routes');
 
                 // Handle redirects manually
                 if (response.status >= 300 && response.status < 400) {
@@ -61,7 +62,7 @@ async function fetchGoogleForm(url: string): Promise<globalThis.Response> {
                     currentUrl = location.startsWith('http')
                         ? location
                         : new URL(location, currentUrl).toString();
-                    log(`Following redirect to: ${currentUrl}`, 'hono-routes');
+                    log(`Following redirect to: ${currentUrl} `, 'hono-routes');
                     continue;
                 }
 
@@ -71,7 +72,7 @@ async function fetchGoogleForm(url: string): Promise<globalThis.Response> {
                     const isCloudflareErrorPage = bodyText.length < 10000 &&
                         (bodyText.includes('error code: 1016') || bodyText.includes('Error 1016'));
                     if (isCloudflareErrorPage) {
-                        log(`Got Cloudflare 1016 error page on attempt ${retry + 1}, body length: ${bodyText.length}`, 'hono-routes');
+                        log(`Got Cloudflare 1016 error page on attempt ${retry + 1}, body length: ${bodyText.length} `, 'hono-routes');
                         break; // Break inner loop, will retry in outer loop
                     }
                     // Return non-1016 error responses as-is
@@ -86,7 +87,7 @@ async function fetchGoogleForm(url: string): Promise<globalThis.Response> {
                 return response;
             }
         } catch (e) {
-            log(`Fetch attempt ${retry + 1} threw: ${e instanceof Error ? e.message : String(e)}`, 'hono-routes');
+            log(`Fetch attempt ${retry + 1} threw: ${e instanceof Error ? e.message : String(e)} `, 'hono-routes');
         }
 
         // Wait before retrying
@@ -120,7 +121,7 @@ const buildFetchFailure = (status: number, statusText: string, bodyText: string 
     if (status === 429) {
         return { status: 429, body: { success: false, error: 'Google rate-limited this request. Please retry shortly.', code: 'RATE_LIMITED' } };
     }
-    return { status: 502, body: { success: false, error: `Failed to fetch form: ${status} ${statusText}`.trim(), code: 'FETCH_FAILED' } };
+    return { status: 502, body: { success: false, error: `Failed to fetch form: ${status} ${statusText} `.trim(), code: 'FETCH_FAILED' } };
 };
 
 const buildParseFailure = (error: unknown) => {
@@ -149,18 +150,26 @@ app.get('/api/debug', async (c) => {
         const hasKey = !!process.env.VITE_SUPABASE_ANON_KEY;
 
         let dbStatus = "unchecked";
+        let dbError = "none";
         try {
-            // Attempt simple read
-            const forms = await storage.getForm("test");
-            dbStatus = "connected";
+            // Attempt a real simple read to force a network request
+            const { data, error } = await supabaseAdmin.from('forms').select('id').limit(1);
+            if (error) {
+                dbStatus = "failed_with_db_error";
+                dbError = error.message;
+            } else {
+                dbStatus = "connected";
+            }
         } catch (e: any) {
-            dbStatus = `failed: ${e.message}`;
+            dbStatus = `failed_with_exception`;
+            dbError = e.message;
         }
 
         return c.json({
             status: "ok",
             env: { hasUrl, hasKey },
             db: dbStatus,
+            dbError: dbError,
             workerTime: new Date().toISOString()
         });
     } catch (e: any) {
