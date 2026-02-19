@@ -528,150 +528,16 @@ router.get('/api/dev/load-test-form', async (_req, res) => loadLocalTestForm(res
   router.post('/api/submit', async (req, res) => {
     try {
       const { formId, answers } = submitFormRequestSchema.parse(req.body);
-      
-      const form = await storage.getForm(formId);
-      if (!form) {
-        return res.status(404).json({ message: 'Form not found' });
-      }
-      
-      // Store response in our system - store each answer as individual response
-      for (const [fieldName, value] of Object.entries(answers)) {
-        await storage.createResponse({
-          formId,
-          questionId: fieldName, // Use field name as question ID for now
-          value: Array.isArray(value) ? value.join(', ') : String(value)
-        } as any);
-      }
-      
-      // Get questions to properly map field names
-      const questions = await storage.getQuestionsByFormId(formId);
-      
-      // Submit to Google Forms
-      const formData = buildSubmissionFormData(answers, questions);
-      
-      console.log('=== GOOGLE FORMS SUBMISSION DEBUG ===');
-      console.log('Form action URL:', form.action_url);
-      console.log('Answers received:', JSON.stringify(answers, null, 2));
-      console.log('Questions mapping:');
-      questions.forEach(q => {
-        console.log(`  - "${q.title}": (${q.type})`);
-      });
-      
-      // formData constructed via helper
-
-      // Append hidden submission tokens if available
-      try {
-        const tokens = form.original_url ? formCache.get(form.original_url)?.hiddenTokens : undefined;
-        if (tokens) {
-          Object.entries(tokens).forEach(([k, v]) => {
-            if (v !== undefined && v !== null) {
-              formData.append(k, String(v));
-            }
-          });
-          console.log('Included hidden tokens:', tokens);
-        } else {
-          console.log('No hidden tokens available for formId');
-        }
-      } catch (tokenErr) {
-        console.warn('Hidden token append error:', tokenErr);
-      }
-      
-      console.log('Submitting to Google Forms:', form.action_url);
-      console.log('Form data being submitted:', Object.fromEntries(formData.entries()));
-      
-      // Security: Validate action_url before submission
-      if (!form.action_url) {
-        throw new Error('Form has no action URL');
-      }
-      
-      let submitUrl;
-      try {
-        submitUrl = new URL(form.action_url);
-      } catch {
-        throw new Error('Invalid form action URL');
-      }
-      
-      // Only allow HTTPS URLs from Google Forms domains
-      const allowedHosts = ['docs.google.com'];
-      if (submitUrl.protocol !== 'https:' || !allowedHosts.includes(submitUrl.hostname)) {
-        throw new Error('Invalid form action URL - must be from docs.google.com');
-      }
-      
-      // Ensure it's a form response endpoint
-      if (!submitUrl.pathname.includes('/formResponse')) {
-        throw new Error('Invalid form action URL - must be a formResponse endpoint');
-      }
-      
-      // Enhanced headers to better mimic a real browser request
-      // Note: Content-Type is automatically set by fetch when using URLSearchParams
-      const response = await fetch(form.action_url, {
-        method: 'POST',
-        body: formData,
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
-          'Accept-Language': 'en-US,en;q=0.5',
-          'Accept-Encoding': 'gzip, deflate, br',
-          'Origin': 'https://docs.google.com',
-          'Referer': (form.action_url || '').replace('/formResponse', '/viewform'),
-          'Upgrade-Insecure-Requests': '1'
-        },
-        redirect: 'manual' // Don't follow redirects automatically
-      });
-      
-      console.log('Google Forms response status:', response.status);
-      console.log('Google Forms response headers:', Object.fromEntries(response.headers.entries()));
-      
-      // Google Forms returns different status codes on success:
-      // - 200: Success with confirmation page (HTML content)
-      // - 302: Redirect to confirmation page
-      // - 307: Temporary redirect
-      if (response.status === 200 || response.status === 302 || response.status === 307) {
-        console.log('Form submission appears successful');
-        
-        // For status 200, Google Forms returns HTML confirmation page
-        if (response.status === 200) {
-          const responseText = await response.text();
-          
-          // Check for explicit error indicators in the HTML
-          if (responseText.includes('There was an error') || 
-              responseText.includes('Form not found') ||
-              responseText.includes('Access denied') ||
-              responseText.includes('Permission denied')) {
-            console.error('Google Forms returned an error in HTML response');
-            throw new Error('Google Forms submission failed - form may be restricted or invalid');
-          }
-          
-          // If we get HTML content without error indicators, consider it successful
-          // Google Forms typically returns HTML confirmation pages on successful submission
-          if (responseText.includes('<html') || responseText.includes('<!DOCTYPE')) {
-            console.log('Confirmed: Google Forms returned HTML confirmation page (success)');
-          } else {
-            console.log('Google Forms returned non-HTML response, assuming success');
-          }
-        }
-      } else if (response.status === 400) {
-        // Status 400 typically indicates invalid form data or field names
-        const errorText = await response.text();
-        console.error('Google Forms returned 400 - likely invalid field names or data');
-        console.error('Error response:', errorText.substring(0, 500));
-        throw new Error('Form submission failed - invalid field names or data format');
-      } else {
-        console.error(`Google Forms submission failed with status: ${response.status}`);
-        const errorText = await response.text();
-        console.error('Error response:', errorText.substring(0, 500));
-        throw new Error(`Google Forms submission failed: ${response.status} - ${errorText.substring(0, 100)}`);
-      }
-      
-      res.json({ success: true });
+      await processFormSubmission(res, formId, answers);
     } catch (error) {
-      console.error('Submit form error:', error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: 'Invalid request data' });
       }
-      res.status(500).json({ 
-        message: error instanceof Error ? error.message : 'Failed to submit form' 
-      });
+      console.error('Route handler error:', error);
+      // If headers already sent, don't try to send error
+      if (!res.headersSent) {
+        res.status(500).json({ message: 'Internal server error' });
+      }
     }
   });
 
@@ -691,132 +557,158 @@ router.get('/api/dev/load-test-form', async (_req, res) => loadLocalTestForm(res
       // Reuse existing schema to validate shape
       const { formId: validatedFormId, answers: validatedAnswers } = submitFormRequestSchema.parse({ formId, answers });
 
-      // Delegate by constructing a synthetic request body and reusing the same logic via fetch to local app
-      // Instead of an internal HTTP call, inline the submission logic to avoid network overhead
-
-      const form = await storage.getForm(validatedFormId);
-      if (!form) {
-        return res.status(404).json({ message: 'Form not found' });
-      }
-
-      // Store response in our system - store each answer as individual response
-      for (const [fieldName, value] of Object.entries(validatedAnswers)) {
-        await storage.createResponse({
-          formId: validatedFormId,
-          questionId: fieldName,
-          value: Array.isArray(value) ? value.join(', ') : String(value)
-        } as any);
-      }
-
-      const questions = await storage.getQuestionsByFormId(validatedFormId);
-
-      const formData = buildSubmissionFormData(validatedAnswers, questions);
-      console.log('=== GOOGLE FORMS SUBMISSION DEBUG (compat route) ===');
-      console.log('Form action URL:', form.action_url);
-      console.log('Answers received:', JSON.stringify(validatedAnswers, null, 2));
-      console.log('Questions mapping:');
-      questions.forEach(q => {
-        console.log(`  - "${q.title}": (${q.type})`);
-      });
-
-      // formData constructed via helper
-
-      // Append hidden submission tokens if available (compat route)
-      try {
-        const tokens = form.original_url ? formCache.get(form.original_url)?.hiddenTokens : undefined;
-        if (tokens) {
-          Object.entries(tokens).forEach(([k, v]) => {
-            if (v !== undefined && v !== null) {
-              formData.append(k, String(v));
-            }
-          });
-          console.log('Included hidden tokens (compat route):', tokens);
-        } else {
-          console.log('No hidden tokens available for formId (compat route)');
-        }
-      } catch (tokenErr) {
-        console.warn('Hidden token append error (compat route):', tokenErr);
-      }
-
-      if (!form.action_url) {
-        throw new Error('Form has no action URL');
-      }
-      
-      console.log('Submitting to Google Forms:', form.action_url);
-      console.log('Form data being submitted:', Object.fromEntries(formData.entries()));
-
-      let submitUrl;
-      try {
-        submitUrl = new URL(form.action_url);
-      } catch {
-        throw new Error('Invalid form action URL');
-      }
-
-      const allowedHosts = ['docs.google.com'];
-      if (submitUrl.protocol !== 'https:' || !allowedHosts.includes(submitUrl.hostname)) {
-        throw new Error('Invalid form action URL - must be from docs.google.com');
-      }
-
-      if (!submitUrl.pathname.includes('/formResponse')) {
-        throw new Error('Invalid form action URL - must be a formResponse endpoint');
-      }
-
-      const response = await fetch(form.action_url, {
-        method: 'POST',
-        body: formData,
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
-          'Accept-Language': 'en-US,en;q=0.5',
-          'Accept-Encoding': 'gzip, deflate, br',
-          'Origin': 'https://docs.google.com',
-          'Referer': (form.action_url || '').replace('/formResponse', '/viewform'),
-          'Upgrade-Insecure-Requests': '1'
-        },
-        redirect: 'manual'
-      });
-
-      console.log('Google Forms response status:', response.status);
-      console.log('Google Forms response headers:', Object.fromEntries(response.headers.entries()));
-
-      if (response.status === 200 || response.status === 302 || response.status === 307) {
-        if (response.status === 200) {
-          const responseText = await response.text();
-          if (responseText.includes('There was an error') || 
-              responseText.includes('Form not found') ||
-              responseText.includes('Access denied') ||
-              responseText.includes('Permission denied')) {
-            console.error('Google Forms returned an error in HTML response');
-            throw new Error('Google Forms submission failed - form may be restricted or invalid');
-          }
-          console.log('Form submission appears successful (compat route)');
-          console.log('Confirmed: Google Forms returned HTML confirmation page (success)');
-        } else {
-          console.log(`Form submission successful with redirect status: ${response.status} (compat route)`);
-        }
-      } else if (response.status === 400) {
-        const errorText = await response.text();
-        console.error('Google Forms returned 400 - likely invalid field names or data');
-        console.error('Error response:', errorText.substring(0, 500));
-        throw new Error('Form submission failed - invalid field names or data format');
-      } else {
-        console.error(`Google Forms submission failed with status: ${response.status}`);
-        const errorText = await response.text();
-        console.error('Error response:', errorText.substring(0, 500));
-        throw new Error(`Google Forms submission failed: ${response.status} - ${errorText.substring(0, 100)}`);
-      }
-
-      res.json({ success: true });
+      await processFormSubmission(res, validatedFormId, validatedAnswers);
     } catch (error) {
-      console.error('Submit form (compat route) error:', error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: 'Invalid request data' });
       }
-      res.status(500).json({ 
-        message: error instanceof Error ? error.message : 'Failed to submit form' 
-      });
+      console.error('Route handler error:', error);
+      if (!res.headersSent) {
+        res.status(500).json({ message: 'Internal server error' });
+      }
     }
   });
+
+/**
+ * Core logic for handling form submissions
+ * Shared by /api/submit and /api/forms/:id/submit
+ */
+async function processFormSubmission(res: express.Response, formId: string, answers: Record<string, any>) {
+  try {
+    const form = await storage.getForm(formId);
+    if (!form) {
+      return res.status(404).json({ message: 'Form not found' });
+    }
+    
+    // Store response in our system - store each answer as individual response
+    for (const [fieldName, value] of Object.entries(answers)) {
+      await storage.createResponse({
+        formId,
+        questionId: fieldName, // Use field name as question ID for now
+        value: Array.isArray(value) ? value.join(', ') : String(value)
+      } as any);
+    }
+    
+    // Get questions to properly map field names
+    const questions = await storage.getQuestionsByFormId(formId);
+    
+    // Submit to Google Forms
+    const formData = buildSubmissionFormData(answers, questions);
+    
+    console.log('=== GOOGLE FORMS SUBMISSION DEBUG ===');
+    console.log('Form action URL:', form.action_url);
+    console.log('Answers received:', JSON.stringify(answers, null, 2));
+    console.log('Questions mapping:');
+    questions.forEach(q => {
+      console.log(`  - "${q.title}": (${q.type})`);
+    });
+    
+    // Append hidden submission tokens if available
+    try {
+      const tokens = form.original_url ? formCache.get(form.original_url)?.hiddenTokens : undefined;
+      if (tokens) {
+        Object.entries(tokens).forEach(([k, v]) => {
+          if (v !== undefined && v !== null) {
+            formData.append(k, String(v));
+          }
+        });
+        console.log('Included hidden tokens:', tokens);
+      } else {
+        console.log('No hidden tokens available for formId');
+      }
+    } catch (tokenErr) {
+      console.warn('Hidden token append error:', tokenErr);
+    }
+    
+    console.log('Submitting to Google Forms:', form.action_url);
+    console.log('Form data being submitted:', Object.fromEntries(formData.entries()));
+    
+    // Security: Validate action_url before submission
+    if (!form.action_url) {
+      throw new Error('Form has no action URL');
+    }
+    
+    let submitUrl;
+    try {
+      submitUrl = new URL(form.action_url);
+    } catch {
+      throw new Error('Invalid form action URL');
+    }
+    
+    // Only allow HTTPS URLs from Google Forms domains
+    const allowedHosts = ['docs.google.com'];
+    if (submitUrl.protocol !== 'https:' || !allowedHosts.includes(submitUrl.hostname)) {
+      throw new Error('Invalid form action URL - must be from docs.google.com');
+    }
+    
+    // Ensure it's a form response endpoint
+    if (!submitUrl.pathname.includes('/formResponse')) {
+      throw new Error('Invalid form action URL - must be a formResponse endpoint');
+    }
+    
+    // Enhanced headers to better mimic a real browser request
+    const response = await fetch(form.action_url, {
+      method: 'POST',
+      body: formData,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.5',
+        'Accept-Encoding': 'gzip, deflate, br',
+        'Origin': 'https://docs.google.com',
+        'Referer': (form.action_url || '').replace('/formResponse', '/viewform'),
+        'Upgrade-Insecure-Requests': '1'
+      },
+      redirect: 'manual' // Don't follow redirects automatically
+    });
+    
+    console.log('Google Forms response status:', response.status);
+    console.log('Google Forms response headers:', Object.fromEntries(response.headers.entries()));
+    
+    if (response.status === 200 || response.status === 302 || response.status === 307) {
+      console.log('Form submission appears successful');
+      
+      if (response.status === 200) {
+        const responseText = await response.text();
+        
+        if (responseText.includes('There was an error') || 
+            responseText.includes('Form not found') ||
+            responseText.includes('Access denied') ||
+            responseText.includes('Permission denied')) {
+          console.error('Google Forms returned an error in HTML response');
+          throw new Error('Google Forms submission failed - form may be restricted or invalid');
+        }
+        
+        if (responseText.includes('<html') || responseText.includes('<!DOCTYPE')) {
+          console.log('Confirmed: Google Forms returned HTML confirmation page (success)');
+        } else {
+          console.log('Google Forms returned non-HTML response, assuming success');
+        }
+      }
+    } else if (response.status === 400) {
+      const errorText = await response.text();
+      console.error('Google Forms returned 400 - likely invalid field names or data');
+      console.error('Error response:', errorText.substring(0, 500));
+      throw new Error('Form submission failed - invalid field names or data format');
+    } else {
+      console.error(`Google Forms submission failed with status: ${response.status}`);
+      const errorText = await response.text();
+      console.error('Error response:', errorText.substring(0, 500));
+      throw new Error(`Google Forms submission failed: ${response.status} - ${errorText.substring(0, 100)}`);
+    }
+    
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Submit form error:', error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: 'Invalid request data' });
+    }
+    res.status(500).json({ 
+      message: error instanceof Error ? error.message : 'Failed to submit form' 
+    });
+  }
+}
+
 
 export function registerRoutes(app: express.Application) {
   app.use(router);
