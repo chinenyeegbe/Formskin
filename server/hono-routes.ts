@@ -15,52 +15,90 @@ const app = new Hono<{ Variables: HonoVariables }>();
 
 /**
  * Robust fetch for Google Forms that works in Cloudflare Workers.
- * Retries up to 2 times with progressively simpler headers to handle
- * Cloudflare DNS/1016 errors that occur with outbound Worker fetches.
+ * 
+ * Cloudflare Workers sometimes get DNS error 1016 when following
+ * Google's redirect chain automatically. We handle redirects manually
+ * and retry with progressively simpler headers.
  */
-async function fetchGoogleForm(url: string, attempt = 1): Promise<globalThis.Response> {
-    const MAX_ATTEMPTS = 3;
-    const headers: Record<string, string> = attempt <= 2
-        ? {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-            'Accept-Language': 'en-US,en;q=0.5',
-        }
-        : {
-            // Minimal headers on final attempt
-            'User-Agent': 'Mozilla/5.0',
-        };
+async function fetchGoogleForm(url: string): Promise<globalThis.Response> {
+    const MAX_REDIRECTS = 5;
+    const MAX_RETRIES = 2;
 
-    try {
-        const response = await fetch(url, { headers, redirect: 'follow' });
-        // Check if response body is a Cloudflare error page
-        if (response.ok) {
-            return response;
-        }
-        // If non-OK and we have more attempts, retry
-        if (attempt < MAX_ATTEMPTS) {
-            const bodyText = await response.text();
-            if (bodyText.includes('error code: 1016') || bodyText.includes('Error 1016')) {
-                log(`Fetch attempt ${attempt} got 1016, retrying...`, 'hono-routes');
-                await new Promise(r => setTimeout(r, 500 * attempt));
-                return fetchGoogleForm(url, attempt + 1);
+    for (let retry = 0; retry <= MAX_RETRIES; retry++) {
+        let currentUrl = url;
+
+        // Use simpler headers on retries
+        const headers: Record<string, string> = retry === 0
+            ? {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                'Accept-Language': 'en-US,en;q=0.5',
             }
-            // Return a new Response with the text we already consumed
-            return new Response(bodyText, {
-                status: response.status,
-                statusText: response.statusText,
-                headers: response.headers,
-            });
+            : {
+                'User-Agent': 'Mozilla/5.0',
+            };
+
+        try {
+            // Manually follow redirects to avoid Cloudflare DNS issues with Google's redirect chain
+            for (let redirectCount = 0; redirectCount < MAX_REDIRECTS; redirectCount++) {
+                log(`Fetch attempt ${retry + 1}, redirect ${redirectCount}: ${currentUrl}`, 'hono-routes');
+
+                const response = await fetch(currentUrl, {
+                    headers,
+                    redirect: 'manual'
+                });
+
+                log(`Response: ${response.status} ${response.statusText}`, 'hono-routes');
+
+                // Handle redirects manually
+                if (response.status >= 300 && response.status < 400) {
+                    const location = response.headers.get('location');
+                    if (!location) {
+                        log('Redirect without Location header, using current URL', 'hono-routes');
+                        break;
+                    }
+                    // Resolve relative URLs
+                    currentUrl = location.startsWith('http')
+                        ? location
+                        : new URL(location, currentUrl).toString();
+                    log(`Following redirect to: ${currentUrl}`, 'hono-routes');
+                    continue;
+                }
+
+                // Check for Cloudflare 1016 error in response body
+                if (!response.ok) {
+                    const bodyText = await response.text();
+                    if (bodyText.includes('error code: 1016') || bodyText.includes('Error 1016')) {
+                        log(`Got 1016 error on attempt ${retry + 1}, body length: ${bodyText.length}`, 'hono-routes');
+                        break; // Break inner loop, will retry in outer loop
+                    }
+                    // Return non-1016 error responses as-is
+                    return new Response(bodyText, {
+                        status: response.status,
+                        statusText: response.statusText,
+                        headers: response.headers,
+                    });
+                }
+
+                // Success!
+                return response;
+            }
+        } catch (e) {
+            log(`Fetch attempt ${retry + 1} threw: ${e instanceof Error ? e.message : String(e)}`, 'hono-routes');
         }
-        return response;
-    } catch (e) {
-        if (attempt < MAX_ATTEMPTS) {
-            log(`Fetch attempt ${attempt} failed with error, retrying...`, 'hono-routes');
-            await new Promise(r => setTimeout(r, 500 * attempt));
-            return fetchGoogleForm(url, attempt + 1);
+
+        // Wait before retrying
+        if (retry < MAX_RETRIES) {
+            await new Promise(r => setTimeout(r, 1000 * (retry + 1)));
         }
-        throw e;
     }
+
+    // All retries exhausted — return a synthetic error response
+    log('All fetch attempts exhausted, returning error', 'hono-routes');
+    return new Response(
+        JSON.stringify({ error: 'error code: 1016' }),
+        { status: 502, statusText: 'Bad Gateway' }
+    );
 }
 
 const buildFetchFailure = (status: number, statusText: string, bodyText: string | undefined) => {
@@ -695,6 +733,63 @@ app.get('/api/health', (c) => {
         timestamp: new Date().toISOString(),
         cache: formCache.getStats()
     });
+});
+
+/**
+ * Temporary diagnostic endpoint to test Worker outbound fetch
+ * Remove after debugging 502 issue
+ */
+app.get('/api/debug-fetch', async (c) => {
+    const testUrl = c.req.query('url') || 'https://docs.google.com/forms/d/e/1FAIpQLSdvjHDjbO4KdMV20I-_9PmGEByAPyBhD7SERnXFoCVxh7oJYg/viewform';
+    const results: any[] = [];
+
+    try {
+        // Test 1: Simple fetch with redirect manual
+        const res1 = await fetch(testUrl, { redirect: 'manual' });
+        results.push({
+            test: 'manual_redirect',
+            status: res1.status,
+            statusText: res1.statusText,
+            location: res1.headers.get('location'),
+            contentType: res1.headers.get('content-type'),
+            bodyPreview: res1.status >= 200 && res1.status < 300
+                ? (await res1.text()).substring(0, 500)
+                : `(status ${res1.status})`
+        });
+    } catch (e) {
+        results.push({ test: 'manual_redirect', error: String(e) });
+    }
+
+    try {
+        // Test 2: Simple fetch with redirect follow
+        const res2 = await fetch(testUrl, { redirect: 'follow' });
+        const body2 = await res2.text();
+        results.push({
+            test: 'auto_redirect',
+            status: res2.status,
+            statusText: res2.statusText,
+            contentType: res2.headers.get('content-type'),
+            bodyLength: body2.length,
+            has1016: body2.includes('1016'),
+            bodyPreview: body2.substring(0, 500)
+        });
+    } catch (e) {
+        results.push({ test: 'auto_redirect', error: String(e) });
+    }
+
+    try {
+        // Test 3: Fetch a simple known URL
+        const res3 = await fetch('https://httpbin.org/get', { redirect: 'follow' });
+        results.push({
+            test: 'httpbin_control',
+            status: res3.status,
+            statusText: res3.statusText,
+        });
+    } catch (e) {
+        results.push({ test: 'httpbin_control', error: String(e) });
+    }
+
+    return c.json({ success: true, results });
 });
 
 export default app;
