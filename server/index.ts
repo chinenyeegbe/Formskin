@@ -9,6 +9,7 @@ import * as Sentry from "@sentry/node";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { formCache } from "./cache";
+import { initializeStorage } from "./storage";
 
 // Cleanup cache periodically in Node.js environment
 setInterval(() => {
@@ -47,11 +48,11 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://static.cloudflareinsights.com"], // Needed for Vite in dev and Cloudflare Analytics
+      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://static.cloudflareinsights.com", "https://*.paddle.com"], // Needed for Vite in dev, Cloudflare Analytics, and Paddle
       scriptSrcAttr: ["'unsafe-inline'"], // Allow inline event handlers for embed testing
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       imgSrc: ["'self'", "data:", "https:"],
-      connectSrc: ["'self'", "ws:", "wss:", "https://fyll.cc", "https://*.fyll.cc", "https://static.cloudflareinsights.com"], // Allow analytics and api calls
+      connectSrc: ["'self'", "ws:", "wss:", "https://fyll.cc", "https://*.fyll.cc", "https://static.cloudflareinsights.com", "https://*.paddle.com", "https://dmtpjcsncsxcbfboentj.supabase.co", "https://*.supabase.co"], // Allow analytics, api calls, Paddle, and Supabase
       fontSrc: ["'self'", "data:", "https://fonts.gstatic.com"],
       frameSrc: ["'self'"], // Allow same-origin iframe embedding for forms
     },
@@ -129,18 +130,21 @@ app.use((req, res, next) => {
   const { setupSupabaseRoutes } = await import('./supabaseRoutes');
   const { handlePaddleWebhook } = await import('./paddleWebhook');
   const { startCronJobs } = await import('./cronJobs');
-  
+
+  // Initialize storage (connects to Supabase if environment variable is present)
+  await initializeStorage();
+
   // Set up Supabase authentication
   setupAuth(app);
-  
+
   // Set up Fyll-specific routes
   setupSupabaseRoutes(app);
-  
+
   // Paddle webhook is now registered above (before JSON parsing)
-  
+
   // Register legacy routes
   const server = await registerRoutes(app);
-  
+
   // Start cron jobs for form archiving and discovery
   if (process.env.NODE_ENV === 'production') {
     startCronJobs();

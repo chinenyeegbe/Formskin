@@ -1,24 +1,21 @@
 import fs from 'fs';
+import { GoogleFormParser } from './server/form-parser.js';
 
-// Read the test form HTML
-const html = fs.readFileSync('./test-form.html', 'utf8');
+const html = fs.readFileSync('test-form.html', 'utf8');
+const parser = new GoogleFormParser(html, 'test-id');
+const parsed = parser.parse();
 
-// Send to test endpoint
-const testData = {
-  html: html
-};
+const allTempQuestions = parsed.questions.filter(q => q.text.includes('Temp'));
+console.log('Total Temp Questions found:', allTempQuestions.length);
+console.log(JSON.stringify(allTempQuestions, null, 2));
 
-fetch('http://localhost:3000/api/test-parse', {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/json'
-  },
-  body: JSON.stringify(testData)
-})
-.then(response => response.json())
-.then(data => {
-  console.log('Test result:', JSON.stringify(data, null, 2));
-})
-.catch(error => {
-  console.error('Error:', error);
-});
+// Log all question lengths to make sure we didn't drop questions
+console.log('Total questions parsed:', parsed.questions.length);
+
+const rawJs = parser.jsFormData;
+if (rawJs) {
+    const jsQuestions = rawJs[1][1];
+    console.log('Total JS Questions:', jsQuestions.length);
+    const jsTemp = jsQuestions.filter(q => q[1].includes('Temp'));
+    console.log('JS Temp Questions:', jsTemp.map(q => ({ id: q[0], title: q[1] })));
+}

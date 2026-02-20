@@ -31,14 +31,15 @@ export default function Home() {
       const response = await apiRequest("POST", "/api/parse", { url, clearCache: true });
       return response.json();
     },
-    onSuccess: (data) => {
+    onSuccess: (data: any) => {
       analytics.trackFormParsed(true);
+      const formId = data.data.form.id;
       try {
-        sessionStorage.setItem(`draft_form_${data.data.id}`, JSON.stringify(data.data));
+        sessionStorage.setItem(`draft_form_${formId}`, JSON.stringify(data.data));
       } catch (e) {
         console.warn('Failed to save form to sessionStorage:', e);
       }
-      navigate(`/customize/${data.data.id}`);
+      navigate(`/customize/${formId}`);
     },
     onError: (error: any) => {
       // Clear previous errors

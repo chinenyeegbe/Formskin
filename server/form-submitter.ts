@@ -190,8 +190,20 @@ export class GoogleFormSubmitter {
       }
 
       if (question.required) {
-        const sectionId = question.sectionId ? String(question.sectionId) : undefined;
-        const isSkipped = (sectionId ? this.skippedSectionIds.has(sectionId) : false) || this.skippedFieldNames.has(question.fieldName);
+        const sectionIdStr = question.sectionId ? String(question.sectionId) : undefined;
+        let isSkipped = false;
+
+        if (sectionIdStr) {
+          isSkipped = this.skippedSectionIds instanceof Set
+            ? this.skippedSectionIds.has(sectionIdStr)
+            : Array.isArray(this.skippedSectionIds) && (this.skippedSectionIds as string[]).includes(sectionIdStr);
+        }
+
+        const isFieldSkipped = this.skippedFieldNames instanceof Set
+          ? this.skippedFieldNames.has(question.fieldName)
+          : Array.isArray(this.skippedFieldNames) && (this.skippedFieldNames as string[]).includes(question.fieldName);
+
+        isSkipped = isSkipped || isFieldSkipped;
 
         const present = hasAnswerForField(normalizedField, question.fieldName, question.type);
         if (!present) {

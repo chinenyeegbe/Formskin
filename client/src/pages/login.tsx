@@ -5,29 +5,27 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Mail, Lock, Chrome } from 'lucide-react';
+import { Mail, Chrome } from 'lucide-react';
 
 export default function Login() {
   const [, navigate] = useLocation();
-  const { signIn, signInWithGoogle } = useSupabaseAuth();
+  const { signInWithOtp, signInWithGoogle } = useSupabaseAuth();
   const { toast } = useToast();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
 
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    
+
     try {
-      await signIn(email, password);
-      toast({ title: 'Success', description: 'Logged in successfully!' });
-      navigate('/dashboard');
+      await signInWithOtp(email);
+      setEmailSent(true);
+      toast({ title: 'Check your email', description: 'We sent you a magic link to log in.' });
     } catch (error: any) {
-      toast({ 
-        title: 'Error', 
-        description: error.message || 'Failed to log in',
-        variant: 'destructive' 
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to send login link',
+        variant: 'destructive'
       });
     } finally {
       setLoading(false);
@@ -39,10 +37,10 @@ export default function Login() {
     try {
       await signInWithGoogle();
     } catch (error: any) {
-      toast({ 
-        title: 'Error', 
+      toast({
+        title: 'Error',
         description: error.message || 'Failed to log in with Google',
-        variant: 'destructive' 
+        variant: 'destructive'
       });
       setLoading(false);
     }
@@ -75,32 +73,20 @@ export default function Login() {
             </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Password
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-              <Input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="pl-10"
-                required
-                data-testid="input-password"
-              />
+          {emailSent ? (
+            <div className="bg-indigo-50 text-indigo-800 p-4 rounded-md text-sm mb-4">
+              A login link has been sent to <strong>{email}</strong>. Please check your inbox and click the link to sign in.
             </div>
-          </div>
-
-          <Button 
-            type="submit" 
-            className="w-full" 
-            disabled={loading}
-            data-testid="button-login"
-          >
-            {loading ? 'Logging in...' : 'Log In'}
-          </Button>
+          ) : (
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={loading}
+              data-testid="button-login"
+            >
+              {loading ? 'Sending link...' : 'Send Magic Link'}
+            </Button>
+          )}
         </form>
 
         <div className="relative my-6">
@@ -112,10 +98,10 @@ export default function Login() {
           </div>
         </div>
 
-        <Button 
+        <Button
           type="button"
-          variant="outline" 
-          className="w-full" 
+          variant="outline"
+          className="w-full"
           onClick={handleGoogleLogin}
           disabled={loading}
           data-testid="button-google-login"

@@ -5,32 +5,32 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Mail, Lock, Chrome } from 'lucide-react';
+import { Mail, Chrome } from 'lucide-react';
 
 export default function Signup() {
   const [, navigate] = useLocation();
-  const { signUp, signInWithGoogle } = useSupabaseAuth();
+  const { signInWithOtp, signInWithGoogle } = useSupabaseAuth();
   const { toast } = useToast();
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
 
   const handleEmailSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    
+
     try {
-      await signUp(email, password);
-      toast({ 
-        title: 'Success', 
-        description: 'Account created! Please check your email to verify your account.',
+      await signInWithOtp(email);
+      setEmailSent(true);
+      toast({
+        title: 'Check your email',
+        description: 'We sent you a magic link to create your account and log in.',
       });
-      navigate('/login');
     } catch (error: any) {
-      toast({ 
-        title: 'Error', 
-        description: error.message || 'Failed to create account',
-        variant: 'destructive' 
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to send signup link',
+        variant: 'destructive'
       });
     } finally {
       setLoading(false);
@@ -42,10 +42,10 @@ export default function Signup() {
     try {
       await signInWithGoogle();
     } catch (error: any) {
-      toast({ 
-        title: 'Error', 
+      toast({
+        title: 'Error',
         description: error.message || 'Failed to sign up with Google',
-        variant: 'destructive' 
+        variant: 'destructive'
       });
       setLoading(false);
     }
@@ -78,34 +78,20 @@ export default function Signup() {
             </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Password
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-              <Input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="pl-10"
-                required
-                minLength={6}
-                data-testid="input-password"
-              />
+          {emailSent ? (
+            <div className="bg-indigo-50 text-indigo-800 p-4 rounded-md text-sm mb-4">
+              A magic link has been sent to <strong>{email}</strong>. Please check your inbox and click the link to create your account and log in.
             </div>
-            <p className="text-xs text-gray-500 mt-1">Must be at least 6 characters</p>
-          </div>
-
-          <Button 
-            type="submit" 
-            className="w-full" 
-            disabled={loading}
-            data-testid="button-signup"
-          >
-            {loading ? 'Creating account...' : 'Create Account'}
-          </Button>
+          ) : (
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={loading}
+              data-testid="button-signup"
+            >
+              {loading ? 'Sending link...' : 'Send Magic Link'}
+            </Button>
+          )}
         </form>
 
         <div className="relative my-6">
@@ -117,10 +103,10 @@ export default function Signup() {
           </div>
         </div>
 
-        <Button 
+        <Button
           type="button"
-          variant="outline" 
-          className="w-full" 
+          variant="outline"
+          className="w-full"
           onClick={handleGoogleSignup}
           disabled={loading}
           data-testid="button-google-signup"

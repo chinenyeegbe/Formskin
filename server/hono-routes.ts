@@ -21,7 +21,7 @@ const app = new Hono<{ Variables: HonoVariables }>();
  * Google's redirect chain automatically. We handle redirects manually
  * and retry with progressively simpler headers.
  */
-async function fetchGoogleForm(url: string): Promise<globalThis.Response> {
+async function fetchGoogleForm(url: string): Promise<{ response: globalThis.Response, finalUrl: string }> {
     const MAX_REDIRECTS = 5;
     const MAX_RETRIES = 2;
 
@@ -49,7 +49,7 @@ async function fetchGoogleForm(url: string): Promise<globalThis.Response> {
                     redirect: 'manual'
                 });
 
-                log(`Response: ${response.status} ${response.statusText} `, 'hono-routes');
+                log(`Response: ${response.status} ${response.statusText} for URL ${currentUrl}`, 'hono-routes');
 
                 // Handle redirects manually
                 if (response.status >= 300 && response.status < 400) {
@@ -76,15 +76,35 @@ async function fetchGoogleForm(url: string): Promise<globalThis.Response> {
                         break; // Break inner loop, will retry in outer loop
                     }
                     // Return non-1016 error responses as-is
-                    return new Response(bodyText, {
-                        status: response.status,
-                        statusText: response.statusText,
-                        headers: response.headers,
-                    });
+                    return {
+                        response: new Response(bodyText, {
+                            status: response.status,
+                            statusText: response.statusText,
+                            headers: response.headers,
+                        }),
+                        finalUrl: currentUrl
+                    };
                 }
 
-                // Success!
-                return response;
+                // If 200 OK, check if it's actually a meta-refresh redirect page (common for forms.gle with modern user-agents)
+                const bodyText = await response.text();
+                const metaRefreshMatch = bodyText.match(/<meta\s+http-equiv="refresh"\s+content="[^;]+;url=([^"]+)"/i)
+                    || bodyText.match(/<meta\s+http-equiv=["']refresh["']\s+content=["'][^;]+;url=([^"']+)["']/i);
+
+                if (metaRefreshMatch && metaRefreshMatch[1]) {
+                    let refreshUrl = metaRefreshMatch[1].replace(/&amp;/g, '&');
+                    currentUrl = refreshUrl.startsWith('http') ? refreshUrl : new URL(refreshUrl, currentUrl).toString();
+                    log(`Followed meta-refresh redirect to: ${currentUrl}`, 'hono-routes');
+                    continue;
+                }
+
+                // If no meta refresh, this is the real page!
+                // We need to return a new Response because we already consumed the body text
+                log(`Success! Returning finalUrl: ${currentUrl}`, 'hono-routes');
+                return {
+                    response: new Response(bodyText, { status: response.status, statusText: response.statusText, headers: response.headers }),
+                    finalUrl: currentUrl
+                };
             }
         } catch (e) {
             log(`Fetch attempt ${retry + 1} threw: ${e instanceof Error ? e.message : String(e)} `, 'hono-routes');
@@ -98,10 +118,13 @@ async function fetchGoogleForm(url: string): Promise<globalThis.Response> {
 
     // All retries exhausted — return a synthetic error response
     log('All fetch attempts exhausted, returning error', 'hono-routes');
-    return new Response(
-        JSON.stringify({ error: 'error code: 1016' }),
-        { status: 502, statusText: 'Bad Gateway' }
-    );
+    return {
+        response: new Response(
+            JSON.stringify({ error: 'error code: 1016' }),
+            { status: 502, statusText: 'Bad Gateway' }
+        ),
+        finalUrl: url
+    };
 }
 
 const buildFetchFailure = (status: number, statusText: string, bodyText: string | undefined) => {
@@ -250,7 +273,9 @@ app.post('/api/parse', async (c) => {
             return c.json({ success: true, data: cachedForm });
         }
 
-        const response = await fetchGoogleForm(url);
+        const fetchResult = await fetchGoogleForm(url);
+        const response = fetchResult.response;
+        const resolvedUrl = fetchResult.finalUrl;
 
         if (!response.ok) {
             const responseText = await response.text();
@@ -260,16 +285,11 @@ app.post('/api/parse', async (c) => {
         }
 
         const html = await response.text();
-        const resolvedUrl = response.url || url;
         let formId: string;
         try {
             formId = extractFormId(resolvedUrl);
         } catch {
-            try {
-                formId = extractFormId(url);
-            } catch {
-                return c.json({ success: false, error: 'Invalid Google Form URL. Use a public Google Forms link.', code: 'INVALID_URL' }, 400);
-            }
+            return c.json({ success: false, error: 'Invalid Google Form URL. Use a public Google Forms link.', code: 'INVALID_URL' }, 400);
         }
         const parser = new GoogleFormParser(html, formId);
         const parsedForm = parser.parse();
@@ -287,13 +307,17 @@ app.post('/api/parse', async (c) => {
             questions: questionsWithIds
         };
 
-        formCache.set(cacheKey, formWithIds as any);
+        const { questions, ...formDetails } = formWithIds;
+
+        // Store in the nested { form, questions } format expected by frontend and api/publish
+        formCache.set(cacheKey, { form: formDetails, questions } as any);
         if (formId) {
-            formCache.set(formId, formWithIds as any);
+            formCache.set(formId, { form: formDetails, questions } as any);
         }
+
         log(`Successfully parsed form: ${parsedForm.title}`, 'hono-routes');
 
-        return c.json({ success: true, data: formWithIds });
+        return c.json({ success: true, data: { form: formDetails, questions } });
     } catch (error) {
         console.error('Error parsing form:', error);
         const failure = buildParseFailure(error);
@@ -501,8 +525,8 @@ app.post('/api/submit', async (c) => {
                 cachedForm.actionUrl,
                 cachedForm.hiddenTokens,
                 submitQuestions,
-                skippedSectionIds,
-                skippedFieldNames,
+                new Set(skippedSectionIds || []),
+                new Set(skippedFieldNames || []),
                 cachedForm.sections || []
             );
             const mappedAnswers = mapAnswersToEntryIds(answers, cachedForm.questions.filter(q => q.text && q.fieldName).map(q => ({ text: q.text!, fieldName: q.fieldName || '' })));
@@ -609,7 +633,7 @@ app.post('/api/submit', async (c) => {
                 console.warn('Error retrieving hidden tokens:', tokenErr);
             }
 
-            const submitter = new GoogleFormSubmitter(actionUrl || '', hiddenTokens, submitQuestions, skippedSectionIds, skippedFieldNames, submitSections);
+            const submitter = new GoogleFormSubmitter(actionUrl || '', hiddenTokens, submitQuestions, new Set(skippedSectionIds || []), new Set(skippedFieldNames || []), submitSections);
             const mappedAnswers = mapAnswersToEntryIds(answers, mappingQuestions);
             const expandedAnswers = expandGridAnswers(mappedAnswers, expansionQuestions as any);
             result = await submitter.submit(expandedAnswers);
@@ -835,12 +859,14 @@ app.get('/api/health', (c) => {
 });
 
 app.get('/api/debug-parse', async (c) => {
-    const testUrl = c.req.query('url') || 'https://docs.google.com/forms/d/e/1FAIpQLSdvjHDjbO4KdMV20I-_9PmGEByAPyBhD7SERnXFoCVxh7oJYg/viewform';
+    let testUrl = c.req.query('url') || 'https://docs.google.com/forms/d/e/1FAIpQLSdvjHDjbO4KdMV20I-_9PmGEByAPyBhD7SERnXFoCVxh7oJYg/viewform';
     const steps: any[] = [];
     let html = '';
     try {
-        const response = await fetchGoogleForm(testUrl);
-        steps.push({ step: 'fetch', status: response.status, ok: response.ok });
+        const fetchResult = await fetchGoogleForm(testUrl);
+        const response = fetchResult.response;
+        testUrl = fetchResult.finalUrl;
+        steps.push({ step: 'fetch', status: response.status, url: testUrl, ok: response.ok });
         if (!response.ok) {
             const t = await response.text();
             steps.push({ step: 'fetch_body', len: t.length, preview: t.substring(0, 300), has1016: t.includes('error code: 1016') });

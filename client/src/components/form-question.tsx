@@ -40,23 +40,23 @@ export function FormQuestion({
   isLastQuestion
 }: FormQuestionProps) {
   const [validationError, setValidationError] = useState<string | null>(null);
-  
+
   const handleNext = () => {
     // Clear previous validation error
     setValidationError(null);
-    
+
     // Validate if question is required
     if (question.required) {
-      const isEmpty = !value || 
+      const isEmpty = !value ||
         (typeof value === 'string' && value.trim() === '') ||
         (Array.isArray(value) && value.length === 0);
-      
+
       if (isEmpty) {
         setValidationError('This question is required. Please provide an answer before continuing.');
         return;
       }
     }
-    
+
     // Call the original onNext function
     onNext();
   };
@@ -184,7 +184,7 @@ export function FormQuestion({
         const scaleOptions = question.options?.filter((opt: any) => opt.value !== 'scale_labels') || [];
         const scaleLabelsOption = question.options?.find((opt: any) => opt.value === 'scale_labels');
         const [startLabel, endLabel] = scaleLabelsOption?.text.split(' ... ') || ['', ''];
-        
+
         return (
           <div className="space-y-6">
             <div className="flex flex-wrap gap-3 justify-center max-w-md mx-auto">
@@ -193,17 +193,16 @@ export function FormQuestion({
                   key={`${question.id}-${option.value}`}
                   type="button"
                   onClick={() => onChange(option.value)}
-                  className={`w-12 h-12 rounded-full border-2 transition-all duration-200 flex items-center justify-center text-lg font-semibold ${
-                    value === option.value
+                  className={`w-12 h-12 rounded-full border-2 transition-all duration-200 flex items-center justify-center text-lg font-semibold ${value === option.value
                       ? 'border-primary bg-primary text-white shadow-lg transform scale-110'
                       : 'border-gray-300 bg-white text-gray-600 hover:border-primary hover:bg-primary/10'
-                  }`}
+                    }`}
                 >
                   {option.text}
                 </button>
               ))}
             </div>
-            
+
             {(startLabel || endLabel) && (
               <div className="flex justify-between text-sm text-gray-600 px-4 max-w-md mx-auto">
                 <span className="text-center">{startLabel}</span>
@@ -222,11 +221,10 @@ export function FormQuestion({
                   key={`${question.id}-${option.value}`}
                   type="button"
                   onClick={() => onChange(option.value)}
-                  className={`text-3xl transition-all duration-200 ${
-                    value === option.value
+                  className={`text-3xl transition-all duration-200 ${value === option.value
                       ? 'text-yellow-400 transform scale-125'
                       : 'text-gray-300 hover:text-yellow-300'
-                  }`}
+                    }`}
                 >
                   ⭐
                 </button>
@@ -250,9 +248,9 @@ export function FormQuestion({
                 File uploads require a Google account and must be completed on the original Google Form.
               </div>
               {question.fieldName && (
-                <a 
+                <a
                   href={`https://docs.google.com/forms/d/e/${question.fieldName}/viewform`}
-                  target="_blank" 
+                  target="_blank"
                   rel="noopener noreferrer"
                   className="inline-block px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
                 >
@@ -273,13 +271,13 @@ export function FormQuestion({
                 Grid Question Type
               </div>
               <div className="text-yellow-700 mb-4">
-                Grid questions ({question.type.replace('_', ' ')}) are not supported in the one-question-at-a-time interface. 
+                Grid questions ({question.type.replace('_', ' ')}) are not supported in the one-question-at-a-time interface.
                 Please complete this on the original Google Form.
               </div>
               {question.fieldName && (
-                <a 
+                <a
                   href={`https://docs.google.com/forms/d/e/${question.fieldName}/viewform`}
-                  target="_blank" 
+                  target="_blank"
                   rel="noopener noreferrer"
                   className="inline-block px-6 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors"
                 >
@@ -308,17 +306,17 @@ export function FormQuestion({
       <CardContent className="p-8 md:p-12">
         <div className="mb-8">
           <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4 leading-tight">
-            {question.text}
+            {(question as any).text || (question as any).title}
           </h2>
           {question.description && (
             <p className="text-gray-600 text-lg">
               {question.description}
             </p>
           )}
-          
+
           {/* Debug info to show question type distinction */}
           <div className="mt-2 text-xs text-gray-400 bg-gray-50 px-2 py-1 rounded">
-            Type: {question.type} 
+            Type: {question.type}
             {question.type === 'multiple_choice' && ' (single selection)'}
             {question.type === 'checkboxes' && ' (multiple selection)'}
             {question.options && ` • ${question.options.length} options`}
@@ -327,7 +325,7 @@ export function FormQuestion({
 
         <div className="mb-8">
           {renderInput()}
-          
+
           {/* Validation Error */}
           {validationError && (
             <Alert variant="destructive" className="mt-4">

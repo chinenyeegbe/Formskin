@@ -22,7 +22,6 @@ interface CustomizationSidebarProps {
   onIntroPageChange: (enabled: boolean, data?: any) => void
   onEndPageChange: (enabled: boolean, data?: any) => void
   onFormDetailsChange: (data: { title?: string; description?: string }) => void
-  onPreview: () => void
   onPublishShare: () => void
 }
 
@@ -44,7 +43,6 @@ export function CustomizationSidebar({
   onIntroPageChange,
   onEndPageChange,
   onFormDetailsChange,
-  onPreview,
   onPublishShare
 }: CustomizationSidebarProps) {
   const { user } = useAuth()
@@ -289,13 +287,8 @@ export function CustomizationSidebar({
         </div>
       </div>
 
-      {/* Footer Actions */}
       <div className="p-6 border-t border-gray-100">
         <div className="space-y-3">
-          <Button onClick={onPreview} variant="outline" className="w-full">
-            <Eye className="w-4 h-4 mr-2" />
-            Preview Form
-          </Button>
           <Button onClick={onPublishShare} className="w-full bg-primary hover:bg-primary/90">
             <Share2 className="w-4 h-4 mr-2" />
             Publish & Share

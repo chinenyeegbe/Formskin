@@ -1,0 +1,504 @@
+{
+  "title": "test this form",
+  "actionUrl": "https://docs.google.com/forms/d/e/1FAIpQLSdvjHDjbO4KdMV20I-_9PmGEByAPyBhD7SERnXFoCVxh7oJYg/formResponse",
+  "questions": [
+    {
+      "text": "Email *",
+      "type": "short_answer",
+      "required": false,
+      "fieldName": "question_0",
+      "order": 0,
+      "sectionId": "default"
+    },
+    {
+      "text": "What is NOT a benefit of creating a content rich landing page? *",
+      "type": "multiple_choice",
+      "required": true,
+      "options": [
+        {
+          "value": "Quality Score for Adwords",
+          "text": "Quality Score for Adwords"
+        },
+        {
+          "value": "Rank high in search engines for a keyword phrase",
+          "text": "Rank high in search engines for a keyword phrase"
+        },
+        {
+          "value": "Better user experience",
+          "text": "Better user experience"
+        },
+        {
+          "value": "Higher leads and sales",
+          "text": "Higher leads and sales"
+        }
+      ],
+      "fieldName": "entry.958243196",
+      "order": 1,
+      "sectionId": "default"
+    },
+    {
+      "text": "Which of the following is a content *",
+      "type": "multiple_choice",
+      "required": true,
+      "options": [
+        {
+          "value": "All of these",
+          "text": "All of these"
+        },
+        {
+          "value": "eBook",
+          "text": "eBook"
+        },
+        {
+          "value": "A and E only",
+          "text": "A and E only"
+        },
+        {
+          "value": "Instagram Story",
+          "text": "Instagram Story"
+        },
+        {
+          "value": "Twitter Thread",
+          "text": "Twitter Thread"
+        }
+      ],
+      "fieldName": "entry.401071316",
+      "order": 2,
+      "sectionId": "default"
+    },
+    {
+      "text": "If you had come earlier, we would go to see the movie. Correct the sentence *",
+      "type": "multiple_choice",
+      "required": true,
+      "options": [
+        {
+          "value": "Will have gone",
+          "text": "Will have gone"
+        },
+        {
+          "value": "Would go",
+          "text": "Would go"
+        },
+        {
+          "value": "Would have gone",
+          "text": "Would have gone"
+        },
+        {
+          "value": "Would be going",
+          "text": "Would be going"
+        }
+      ],
+      "fieldName": "entry.607714524",
+      "order": 3,
+      "sectionId": "default"
+    },
+    {
+      "text": "Which of the following explains the best use for website testing and experimentation? *",
+      "type": "multiple_choice",
+      "required": true,
+      "options": [
+        {
+          "value": "It allows the web oversight committee to influence the background color",
+          "text": "It allows the web oversight committee to influence the background color"
+        },
+        {
+          "value": "None of the above",
+          "text": "None of the above"
+        },
+        {
+          "value": "It gives customers a voice to decide what goes on your website",
+          "text": "It gives customers a voice to decide what goes on your website"
+        },
+        {
+          "value": "It enables the company CEO to justify his decisions for what goes on the website",
+          "text": "It enables the company CEO to justify his decisions for what goes on the website"
+        },
+        {
+          "value": "It enables multiple versions of the website to exist simultaneously",
+          "text": "It enables multiple versions of the website to exist simultaneously"
+        }
+      ],
+      "fieldName": "entry.1846632834",
+      "order": 4,
+      "sectionId": "default"
+    },
+    {
+      "text": "Which of the following testing methods is most often used for improving conversions? *",
+      "type": "multiple_choice",
+      "required": true,
+      "options": [
+        {
+          "value": "Preference Testing",
+          "text": "Preference Testing"
+        },
+        {
+          "value": "Analytical Testing",
+          "text": "Analytical Testing"
+        },
+        {
+          "value": "A/B testing",
+          "text": "A/B testing"
+        },
+        {
+          "value": "Cohort Analysis",
+          "text": "Cohort Analysis"
+        },
+        {
+          "value": "Multivariate testing",
+          "text": "Multivariate testing"
+        }
+      ],
+      "fieldName": "entry.1229223794",
+      "order": 5,
+      "sectionId": "default"
+    },
+    {
+      "text": "What is an impression? *",
+      "type": "multiple_choice",
+      "required": true,
+      "options": [
+        {
+          "value": "Engaging with an ad",
+          "text": "Engaging with an ad"
+        },
+        {
+          "value": "Number of people who see an ad",
+          "text": "Number of people who see an ad"
+        },
+        {
+          "value": "What people think of your ad",
+          "text": "What people think of your ad"
+        },
+        {
+          "value": "The viewing of an ad",
+          "text": "The viewing of an ad"
+        },
+        {
+          "value": "The viewing of a story",
+          "text": "The viewing of a story"
+        }
+      ],
+      "fieldName": "entry.394087265",
+      "order": 6,
+      "sectionId": "default"
+    },
+    {
+      "text": "Employee relations is the interplay that takes place between ___________ and employers about working conditions. *",
+      "type": "short_answer",
+      "required": false,
+      "fieldName": "entry.1891668469",
+      "order": 7,
+      "sectionId": "default"
+    },
+    {
+      "text": "Temp *",
+      "type": "multiple_choice",
+      "required": true,
+      "options": [
+        {
+          "value": "Responsive design means mobile-first thinking",
+          "text": "Responsive design means mobile-first thinking"
+        },
+        {
+          "value": "People open emails on smartphones more than any other device.",
+          "text": "People open emails on smartphones more than any other device."
+        },
+        {
+          "value": "Responsive design means designing for iPhones",
+          "text": "Responsive design means designing for iPhones"
+        },
+        {
+          "value": "People open emails multiple times on a variety of devices. So, the email needs to render properly regardless",
+          "text": "People open emails multiple times on a variety of devices. So, the email needs to render properly regardless"
+        }
+      ],
+      "fieldName": "entry.1198864658",
+      "order": 8,
+      "sectionId": "default"
+    },
+    {
+      "text": "What shows you the parts of a web page that are getting the most attention from your visitors? *",
+      "type": "short_answer",
+      "required": false,
+      "fieldName": "entry.1265632789",
+      "order": 9,
+      "sectionId": "default"
+    },
+    {
+      "text": "___ is the most common public relations activity performed by in-house public relations teams? *",
+      "type": "multiple_choice",
+      "required": true,
+      "options": [
+        {
+          "value": "Measurement and analysis",
+          "text": "Measurement and analysis"
+        },
+        {
+          "value": "Product/brand advertising",
+          "text": "Product/brand advertising"
+        },
+        {
+          "value": "Media relations",
+          "text": "Media relations"
+        },
+        {
+          "value": "Special events",
+          "text": "Special events"
+        }
+      ],
+      "fieldName": "entry.1633344348",
+      "order": 10,
+      "sectionId": "default"
+    },
+    {
+      "text": "Which of the following is NOT likely to be a benefit of having a blog? *",
+      "type": "multiple_choice",
+      "required": true,
+      "options": [
+        {
+          "value": "Thought leadership",
+          "text": "Thought leadership"
+        },
+        {
+          "value": "Content for social media",
+          "text": "Content for social media"
+        },
+        {
+          "value": "Targeted digital ads",
+          "text": "Targeted digital ads"
+        },
+        {
+          "value": "SEO",
+          "text": "SEO"
+        },
+        {
+          "value": "Website traffic",
+          "text": "Website traffic"
+        }
+      ],
+      "fieldName": "entry.1658779134",
+      "order": 11,
+      "sectionId": "default"
+    },
+    {
+      "text": "What does it mean to be an effective communicator? *",
+      "type": "multiple_choice",
+      "required": true,
+      "options": [
+        {
+          "value": "Understanding when to talk and when to listen",
+          "text": "Understanding when to talk and when to listen"
+        },
+        {
+          "value": "Knowing what to say, how to say it, when to say it and who to say it to",
+          "text": "Knowing what to say, how to say it, when to say it and who to say it to"
+        },
+        {
+          "value": "A good talker",
+          "text": "A good talker"
+        },
+        {
+          "value": "A good writer",
+          "text": "A good writer"
+        }
+      ],
+      "fieldName": "entry.1191727981",
+      "order": 12,
+      "sectionId": "default"
+    },
+    {
+      "text": "Your content calendar detailing when you deliver content (frequency, subject matter) need not be set in stone. The consistency of your delivery schedule has little bearing on the success of your efforts *",
+      "type": "multiple_choice",
+      "required": true,
+      "options": [
+        {
+          "value": "True",
+          "text": "True"
+        },
+        {
+          "value": "False",
+          "text": "False"
+        }
+      ],
+      "fieldName": "entry.351543767",
+      "order": 13,
+      "sectionId": "default"
+    },
+    {
+      "text": "What is the difference between a “reach” and an “impression”? *",
+      "type": "multiple_choice",
+      "required": true,
+      "options": [
+        {
+          "value": "Impressions are engagements",
+          "text": "Impressions are engagements"
+        },
+        {
+          "value": "Impression is a unique person",
+          "text": "Impression is a unique person"
+        },
+        {
+          "value": "Impressions can’t be counted",
+          "text": "Impressions can’t be counted"
+        },
+        {
+          "value": "Reach is a unique person",
+          "text": "Reach is a unique person"
+        },
+        {
+          "value": "Impressions are usually lower than reach",
+          "text": "Impressions are usually lower than reach"
+        }
+      ],
+      "fieldName": "entry.12930708",
+      "order": 14,
+      "sectionId": "default"
+    },
+    {
+      "text": "Which of the following is incorrect? *",
+      "type": "multiple_choice",
+      "required": true,
+      "options": [
+        {
+          "value": "A content writer creates inclination with the audience about certain products or services and their benefits",
+          "text": "A content writer creates inclination with the audience about certain products or services and their benefits"
+        },
+        {
+          "value": "Content writer describes any business with its modules, services and the historical background",
+          "text": "Content writer describes any business with its modules, services and the historical background"
+        },
+        {
+          "value": "A content writer helps people get a better and an overall picture of the product/service or subject matter",
+          "text": "A content writer helps people get a better and an overall picture of the product/service or subject matter"
+        },
+        {
+          "value": "A content writer helps in facilitating further information about a certain product/service",
+          "text": "A content writer helps in facilitating further information about a certain product/service"
+        }
+      ],
+      "fieldName": "entry.298295166",
+      "order": 15,
+      "sectionId": "default"
+    },
+    {
+      "text": "Why is website usability important? *",
+      "type": "multiple_choice",
+      "required": true,
+      "options": [
+        {
+          "value": "It is not that important",
+          "text": "It is not that important"
+        },
+        {
+          "value": "It makes your site easier for people to navigate",
+          "text": "It makes your site easier for people to navigate"
+        },
+        {
+          "value": "All of the above",
+          "text": "All of the above"
+        },
+        {
+          "value": "It improves SEO",
+          "text": "It improves SEO"
+        },
+        {
+          "value": "It improves user experience on your site",
+          "text": "It improves user experience on your site"
+        }
+      ],
+      "fieldName": "entry.469947228",
+      "order": 16,
+      "sectionId": "default"
+    },
+    {
+      "text": "What does CTA stand for in marketing? *",
+      "type": "multiple_choice",
+      "required": true,
+      "options": [
+        {
+          "value": "Call to Action",
+          "text": "Call to Action"
+        },
+        {
+          "value": "Click to accept",
+          "text": "Click to accept"
+        },
+        {
+          "value": "Call to Asset",
+          "text": "Call to Asset"
+        },
+        {
+          "value": "Click to Advance",
+          "text": "Click to Advance"
+        }
+      ],
+      "fieldName": "entry.1214335368",
+      "order": 17,
+      "sectionId": "default"
+    },
+    {
+      "text": "You ran an Instagram ad to raise awareness about a new product launch. Which metric is best used as a KPI to measure your success? *",
+      "type": "multiple_choice",
+      "required": true,
+      "options": [
+        {
+          "value": "Shares of the ad",
+          "text": "Shares of the ad"
+        },
+        {
+          "value": "Clicks on the ad",
+          "text": "Clicks on the ad"
+        },
+        {
+          "value": "Traffic to the website",
+          "text": "Traffic to the website"
+        },
+        {
+          "value": "Engagements with an ad",
+          "text": "Engagements with an ad"
+        },
+        {
+          "value": "Impressions and reach",
+          "text": "Impressions and reach"
+        }
+      ],
+      "fieldName": "entry.1753141610",
+      "order": 18,
+      "sectionId": "default"
+    },
+    {
+      "text": "sample 1st",
+      "type": "short_answer",
+      "required": false,
+      "fieldName": "entry.1874363591",
+      "order": 19,
+      "sectionId": "default"
+    }
+  ],
+  "requiresLogin": false,
+  "hiddenTokens": {
+    "fvv": "1",
+    "partialResponse": "[null,null,\"1354687101884892872\"]",
+    "pageHistory": "0",
+    "fbzx": "1354687101884892872",
+    "submissionTimestamp": "-1",
+    "entry.958243196_sentinel": "",
+    "entry.401071316_sentinel": "",
+    "entry.607714524_sentinel": "",
+    "entry.1846632834_sentinel": "",
+    "entry.1229223794_sentinel": "",
+    "entry.394087265_sentinel": "",
+    "entry.1198864658_sentinel": "",
+    "entry.2037808477_sentinel": "",
+    "entry.1633344348_sentinel": "",
+    "entry.1658779134_sentinel": "",
+    "entry.1191727981_sentinel": "",
+    "entry.351543767_sentinel": "",
+    "entry.12930708_sentinel": "",
+    "entry.298295166_sentinel": "",
+    "entry.469947228_sentinel": "",
+    "entry.672990653_sentinel": "",
+    "entry.1214335368_sentinel": "",
+    "entry.1753141610_sentinel": ""
+  }
+}
