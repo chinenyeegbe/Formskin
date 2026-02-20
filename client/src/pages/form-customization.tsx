@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth-context";
 import { FormPreview } from "@/components/form-preview/FormPreview";
 import { CustomizationSidebar } from "@/components/customization/CustomizationSidebar";
 import { CreatorSignupModal } from "@/components/creator-signup-modal";
+import { PublishModal } from "@/components/publish-modal";
 import { ArrowLeft, Settings, Clock } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import type { Form, Question } from "@shared/schema";
@@ -21,7 +22,8 @@ export default function FormCustomization() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const [showCreatorSignup, setShowCreatorSignup] = useState(false);
-  
+  const [showPublishModal, setShowPublishModal] = useState(false);
+
   // Extract theme from URL parameters or default to indigo
   const urlParams = new URLSearchParams(window.location.search);
   const themeParam = urlParams.get('theme');
@@ -31,6 +33,22 @@ export default function FormCustomization() {
 
   const { data, isLoading } = useQuery<{ success: boolean; data: { form: Form; questions: Question[] } }>({
     queryKey: ["/api/forms", formId],
+    queryFn: async () => {
+      // Check sessionStorage first for drafts
+      const draft = sessionStorage.getItem(`draft_form_${formId}`);
+      if (draft) {
+        try {
+          const parsed = JSON.parse(draft);
+          return { success: true, data: parsed };
+        } catch (e) {
+          console.error("Failed to parse draft form", e);
+        }
+      }
+
+      // Fallback to API
+      const res = await apiRequest("GET", `/api/forms/${formId}`);
+      return res.json();
+    },
     enabled: !!formId,
   });
 
@@ -48,6 +66,23 @@ export default function FormCustomization() {
 
   const updateFormMutation = useMutation({
     mutationFn: async (updates: { theme?: string; introPage?: any; title?: string; description?: string }) => {
+      const draftKey = `draft_form_${formId}`;
+      const draft = sessionStorage.getItem(draftKey);
+
+      if (draft) {
+        // Update in sessionStorage instead of API
+        const parsed = JSON.parse(draft);
+
+        // Apply updates
+        if (updates.theme) parsed.form.theme = updates.theme;
+        if (updates.introPage !== undefined) parsed.form.intro_page = updates.introPage;
+        if (updates.title !== undefined) parsed.form.title = updates.title;
+        if (updates.description !== undefined) parsed.form.description = updates.description;
+
+        sessionStorage.setItem(draftKey, JSON.stringify(parsed));
+        return { success: true, data: parsed };
+      }
+
       const response = await apiRequest("PATCH", `/api/forms/${formId}/customize`, updates);
       return response.json();
     },
@@ -75,53 +110,7 @@ export default function FormCustomization() {
     }
   };
 
-  const handleShareLinkCopy = (link: string) => {
-    navigator.clipboard.writeText(link);
-    toast({
-      title: "Link copied",
-      description: "Share link has been copied to your clipboard."
-    });
-    analytics.trackFormShared();
-  };
-
-  const handleEmbedCodeCopy = (code: string) => {
-    navigator.clipboard.writeText(code);
-    toast({
-      title: "Code copied",
-      description: "Embed code has been copied to your clipboard."
-    });
-  };
-
-  // Generate a guest link via API and copy to clipboard
-  const generateGuestLinkMutation = useMutation({
-    mutationFn: async () => {
-      const response = await apiRequest("POST", `/api/forms/${formId}/guest-link`);
-      return response.json();
-    },
-    onSuccess: (result: any) => {
-      const token = result?.data?.token;
-      const expiresAt = result?.data?.expiresAt;
-      if (!token) {
-        toast({ title: "Failed to create guest link", description: "No token returned." });
-        return;
-      }
-      const origin = typeof window !== 'undefined' ? window.location.origin : '';
-      const guestUrl = `${origin}/guest/${encodeURIComponent(token)}${selectedTheme ? `?theme=${encodeURIComponent(selectedTheme)}` : ''}`;
-      navigator.clipboard.writeText(guestUrl);
-      toast({
-        title: "Guest link copied",
-        description: expiresAt ? `Expires ${new Date(expiresAt).toLocaleString()}` : "Share this temporary link"
-      });
-      analytics.trackFormShared();
-    },
-    onError: (err: any) => {
-      toast({ title: "Error", description: err?.message || "Failed to create guest link." });
-    }
-  });
-
-  const handleGenerateGuestLink = () => {
-    generateGuestLinkMutation.mutate();
-  };
+  // Generate guest link removed (now handled in publish modal)
 
   const handleFormDetailsChange = (details: { title?: string; description?: string }) => {
     updateFormMutation.mutate({
@@ -248,23 +237,21 @@ export default function FormCustomization() {
             form={form}
             selectedTheme={selectedTheme}
             onThemeChange={handleThemeChange}
-            onShareLinkCopy={handleShareLinkCopy}
-            onEmbedCodeCopy={handleEmbedCodeCopy}
             onIntroPageChange={handleIntroPageChange}
             onEndPageChange={handleEndPageChange}
             onFormDetailsChange={handleFormDetailsChange}
-            onStartForm={handleStartForm}
-            onGenerateGuestLink={handleGenerateGuestLink}
+            onPreview={handleStartForm}
+            onPublishShare={() => setShowPublishModal(true)}
           />
         </div>
       </div>
-      
+
       {/* Mobile Customization Sheet */}
       <div className="md:hidden fixed bottom-6 right-6 z-50">
         <Sheet>
           <SheetTrigger asChild>
-            <Button 
-              size="lg" 
+            <Button
+              size="lg"
               className="rounded-full shadow-lg hover:shadow-xl transition-shadow"
               data-testid="button-mobile-customize"
             >
@@ -277,13 +264,11 @@ export default function FormCustomization() {
               form={form}
               selectedTheme={selectedTheme}
               onThemeChange={handleThemeChange}
-              onShareLinkCopy={handleShareLinkCopy}
-              onEmbedCodeCopy={handleEmbedCodeCopy}
               onIntroPageChange={handleIntroPageChange}
               onEndPageChange={handleEndPageChange}
               onFormDetailsChange={handleFormDetailsChange}
-              onStartForm={handleStartForm}
-              onGenerateGuestLink={handleGenerateGuestLink}
+              onPreview={handleStartForm}
+              onPublishShare={() => setShowPublishModal(true)}
             />
           </SheetContent>
         </Sheet>
@@ -295,6 +280,15 @@ export default function FormCustomization() {
         onClose={() => setShowCreatorSignup(false)}
         context="beforeSharing"
         formTitle={form.title}
+      />
+
+      <PublishModal
+        isOpen={showPublishModal}
+        onClose={() => setShowPublishModal(false)}
+        formId={form.id}
+        formTitle={form.title}
+        selectedTheme={selectedTheme}
+        draftPayload={{ form, questions }}
       />
     </div>
   );

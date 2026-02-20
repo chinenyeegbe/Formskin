@@ -193,7 +193,7 @@ app.get('/api/debug', async (c) => {
  * Mock /api/auth/user to prevent 404 errors from useAuth hook
  */
 app.get('/api/auth/user', (c) => {
-    return c.json({ error: 'Unauthorized' }, 401);
+    return c.json({ user: null }, 200);
 });
 
 /**
@@ -247,23 +247,6 @@ app.post('/api/parse', async (c) => {
 
         if (cachedForm) {
             log('Returning cached form data', 'hono-routes');
-            const formId = extractFormId(url);
-            if (formId) {
-                const existingForm = await storage.getForm(formId);
-                if (!existingForm) {
-                    await storage.createForm({
-                        title: cachedForm.title,
-                        description: cachedForm.description || undefined,
-                        actionUrl: cachedForm.actionUrl,
-                        totalQuestions: cachedForm.questions.length,
-                        theme: "indigo",
-                        sections: cachedForm.sections || null,
-                        requiresLogin: cachedForm.requiresLogin || false,
-                        introPage: null,
-                        originalUrl: url
-                    });
-                }
-            }
             return c.json({ success: true, data: cachedForm });
         }
 
@@ -308,55 +291,6 @@ app.post('/api/parse', async (c) => {
         if (formId) {
             formCache.set(formId, formWithIds as any);
         }
-
-        // Storage operations are non-fatal — return parsed form even if Supabase is unreachable
-        try {
-            let savedForm = await storage.getForm(formId);
-            if (!savedForm) {
-                savedForm = await storage.createForm({
-                    title: formWithIds.title,
-                    description: formWithIds.description || undefined,
-                    actionUrl: formWithIds.actionUrl,
-                    totalQuestions: formWithIds.questions.length,
-                    theme: "indigo",
-                    sections: formWithIds.sections || null,
-                    requiresLogin: false,
-                    originalUrl: url
-                });
-            }
-
-            if (clearCache) {
-                try {
-                    await storage.deleteQuestionsByFormId(savedForm.id);
-                } catch (delErr) {
-                    console.warn('Failed to delete existing questions:', delErr);
-                }
-            }
-
-            for (const question of formWithIds.questions) {
-                try {
-                    await storage.createQuestion({
-                        formId: savedForm.id,
-                        fieldName: question.fieldName || undefined,
-                        title: question.text || 'Untitled Question',
-                        description: question.description || null,
-                        type: question.type,
-                        required: question.required,
-                        options: question.options || null,
-                        orderIndex: question.order || 0,
-                        sectionId: question.sectionId || null
-                    });
-                } catch (qErr) {
-                    console.warn(`Failed to save question: ${qErr}`);
-                }
-            }
-
-            formWithIds.id = savedForm.id;
-        } catch (storageErr) {
-            console.warn('Storage operations failed (non-fatal):', storageErr);
-            // Keep formWithIds.id as the Google Form ID — form data is still valid
-        }
-
         log(`Successfully parsed form: ${parsedForm.title}`, 'hono-routes');
 
         return c.json({ success: true, data: formWithIds });
@@ -364,6 +298,74 @@ app.post('/api/parse', async (c) => {
         console.error('Error parsing form:', error);
         const failure = buildParseFailure(error);
         return c.json(failure.body, failure.status as any);
+    }
+});
+
+/**
+ * Publish form to database
+ */
+app.post('/api/publish', async (c) => {
+    try {
+        const body = await c.req.json();
+        const { form, questions } = body;
+
+        if (!form || !questions) {
+            return c.json({ success: false, error: 'Missing form or questions data' }, 400);
+        }
+
+        log(`Publishing form: ${form.title}`, 'hono-routes');
+
+        let savedForm = await storage.getForm(form.id);
+
+        // If it doesn't exist by uuid, try by external_form_id
+        if (!savedForm) {
+            savedForm = await storage.getFormByGoogleId(form.id);
+        }
+
+        if (!savedForm) {
+            savedForm = await storage.createForm({
+                title: form.title,
+                description: form.description || undefined,
+                actionUrl: form.actionUrl,
+                totalQuestions: questions.length,
+                theme: form.theme || "indigo",
+                sections: form.sections || null,
+                requiresLogin: form.requiresLogin || false,
+                originalUrl: form.original_url || form.originalUrl || form.actionUrl
+            });
+
+            // Generate form ID mapping for questions
+            for (const question of questions) {
+                try {
+                    await storage.createQuestion({
+                        formId: savedForm.id,
+                        fieldName: question.fieldName || question.field_name || undefined,
+                        title: question.text || question.title || 'Untitled Question',
+                        description: question.description || null,
+                        type: question.type,
+                        required: question.required,
+                        options: question.options || null,
+                        orderIndex: question.order || question.order_index || 0,
+                        sectionId: question.sectionId || question.section_id || null
+                    });
+                } catch (qErr) {
+                    console.warn(`Failed to save question: ${qErr}`);
+                }
+            }
+        }
+
+        // Generate return links
+        const baseUrl = c.req.header('origin') || 'https://fyll.cc';
+        const shareLink = `${baseUrl}${savedForm.beautified_url}`;
+
+        return c.json({
+            success: true,
+            data: savedForm,
+            shareLink
+        });
+    } catch (error: any) {
+        console.error('Error publishing form:', error);
+        return c.json({ success: false, error: error.message || 'Failed to publish form' }, 500);
     }
 });
 

@@ -19,13 +19,11 @@ interface CustomizationSidebarProps {
   form: Form
   selectedTheme: string
   onThemeChange: (theme: string) => void
-  onShareLinkCopy: (link: string) => void
-  onEmbedCodeCopy: (code: string) => void
   onIntroPageChange: (enabled: boolean, data?: any) => void
   onEndPageChange: (enabled: boolean, data?: any) => void
   onFormDetailsChange: (data: { title?: string; description?: string }) => void
-  onStartForm: () => void
-  onGenerateGuestLink?: () => void
+  onPreview: () => void
+  onPublishShare: () => void
 }
 
 const themes = [
@@ -43,20 +41,18 @@ export function CustomizationSidebar({
   form,
   selectedTheme,
   onThemeChange,
-  onShareLinkCopy,
-  onEmbedCodeCopy,
   onIntroPageChange,
   onEndPageChange,
   onFormDetailsChange,
-  onStartForm,
-  onGenerateGuestLink
+  onPreview,
+  onPublishShare
 }: CustomizationSidebarProps) {
   const { user } = useAuth()
   const [showAuthModal, setShowAuthModal] = useState(false)
   const [showEmbedOptions, setShowEmbedOptions] = useState(false)
   const [introPageOpen, setIntroPageOpen] = useState(false)
   const [endPageOpen, setEndPageOpen] = useState(false)
-  
+
   // Custom color state
   const [customColor, setCustomColor] = useState('#6366f1')
   const [isCustomColorActive, setIsCustomColorActive] = useState(false)
@@ -73,8 +69,6 @@ export function CustomizationSidebar({
   // Form details state
   const [formTitle, setFormTitle] = useState(form.title || '')
   const [formDescription, setFormDescription] = useState(form.description || '')
-
-  const shareLink = `${window.location.origin}/form/${form.id}?theme=${selectedTheme}&embed=true`
 
   const handleIntroPageSave = () => {
     onIntroPageChange(introEnabled, {
@@ -167,7 +161,7 @@ export function CustomizationSidebar({
       {/* Content */}
       <div className="flex-1 overflow-y-auto">
         <div className="p-6 space-y-6">
-          
+
           {/* Form Details */}
           <Card>
             <CardHeader className="pb-3">
@@ -222,11 +216,10 @@ export function CustomizationSidebar({
                   {themes.map((theme) => (
                     <button
                       key={theme.name}
-                      className={`aspect-square rounded-lg border-2 transition-all ${
-                        selectedTheme === theme.name && !isCustomColorActive
-                          ? 'border-gray-900 scale-110'
-                          : 'border-gray-200 hover:border-gray-300'
-                      }`}
+                      className={`aspect-square rounded-lg border-2 transition-all ${selectedTheme === theme.name && !isCustomColorActive
+                        ? 'border-gray-900 scale-110'
+                        : 'border-gray-200 hover:border-gray-300'
+                        }`}
                       onClick={() => handlePresetThemeSelect(theme.name)}
                       title={theme.label}
                     >
@@ -277,7 +270,7 @@ export function CustomizationSidebar({
                 </Badge>
                 {isCustomColorActive && (
                   <div className="flex items-center justify-center gap-2 mt-2">
-                    <div 
+                    <div
                       className="w-4 h-4 rounded border border-gray-300"
                       style={{ backgroundColor: customColor }}
                     />
@@ -288,52 +281,7 @@ export function CustomizationSidebar({
             </CardContent>
           </Card>
 
-          {/* Share Options */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Share2 className="w-4 h-4" />
-                Share Form
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-          {/* Direct Link */}
-          <div className="space-y-2">
-            <Label className="text-xs font-medium">Share Link</Label>
-            <div className="flex gap-2">
-              <Input
-                value={shareLink}
-                readOnly
-                className="text-xs"
-              />
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => onShareLinkCopy(shareLink)}
-              >
-                Copy
-              </Button>
-            </div>
-          </div>
 
-          {/* Guest Link */}
-          <div className="space-y-2">
-            <Label className="text-xs font-medium">Guest Link</Label>
-            <p className="text-xs text-gray-600">Generate a temporary link for quick sharing without login.</p>
-            <div className="flex gap-2">
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => onGenerateGuestLink && onGenerateGuestLink()}
-                className="flex-1"
-              >
-                Create Guest Link
-              </Button>
-            </div>
-          </div>
-
-        </CardContent>
-      </Card>
 
           {/* Welcome Page and Thank You Page sections hidden for now */}
 
@@ -344,9 +292,13 @@ export function CustomizationSidebar({
       {/* Footer Actions */}
       <div className="p-6 border-t border-gray-100">
         <div className="space-y-3">
-          <Button onClick={onStartForm} className="w-full">
+          <Button onClick={onPreview} variant="outline" className="w-full">
             <Eye className="w-4 h-4 mr-2" />
-            Share Form
+            Preview Form
+          </Button>
+          <Button onClick={onPublishShare} className="w-full bg-primary hover:bg-primary/90">
+            <Share2 className="w-4 h-4 mr-2" />
+            Publish & Share
           </Button>
         </div>
       </div>

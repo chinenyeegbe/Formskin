@@ -33,6 +33,11 @@ export default function Home() {
     },
     onSuccess: (data) => {
       analytics.trackFormParsed(true);
+      try {
+        sessionStorage.setItem(`draft_form_${data.data.id}`, JSON.stringify(data.data));
+      } catch (e) {
+        console.warn('Failed to save form to sessionStorage:', e);
+      }
       navigate(`/customize/${data.data.id}`);
     },
     onError: (error: any) => {

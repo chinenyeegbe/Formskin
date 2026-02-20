@@ -12,7 +12,7 @@ export function buildSubmissionFormData(
     // Find the question corresponding to this key
     // We check both fieldName (Google Entry ID) and id (our internal ID)
     const question = questions.find(q => q.fieldName === key || q.id === key);
-    
+
     if (question && question.fieldName) {
       if (Array.isArray(value)) {
         value.forEach(v => formData.append(question.fieldName!, v));
@@ -21,7 +21,7 @@ export function buildSubmissionFormData(
       }
     }
   }
-  
+
   return formData;
 }
 
@@ -46,15 +46,15 @@ export interface SubmissionResult {
 export class GoogleFormSubmitter {
   private actionUrl: string;
   private hiddenTokens: Record<string, string>;
-  private questions: Array<{ fieldName: string; type: QuestionType; required: boolean }>;
+  private questions: Array<{ fieldName: string; type: QuestionType; required: boolean; sectionId?: string | null }>;
   private cookieHeader?: string;
 
   constructor(
     actionUrl: string,
     hiddenTokens: Record<string, string> = {},
-    questions: Array<{ fieldName: string; type: QuestionType; required: boolean }> = [],
-    skippedSectionIds: string[] = [],
-    skippedFieldNames: string[] = [],
+    questions: Array<{ fieldName: string; type: QuestionType; required: boolean; sectionId?: string | null }> = [],
+    public skippedSectionIds: Set<string> = new Set(),
+    public skippedFieldNames: Set<string> = new Set(),
     sections: any[] = []
   ) {
     this.actionUrl = actionUrl;
@@ -71,12 +71,11 @@ export class GoogleFormSubmitter {
     try {
       // Attempt to ensure required tokens (like ifkv) are present
       await this.ensureIfkv();
-      // Validate required fields
       const validation = this.validateAnswers(answers);
       if (!validation.valid) {
         return {
           success: false,
-          error: `Missing required fields: ${validation.missingFields.join(', ')}`
+          error: `Missing required fields: ${validation.missingFields.join(', ')} (Debug skipped: ${validation.skippedMissingFields.join(', ')})`
         };
       }
 
@@ -91,8 +90,8 @@ export class GoogleFormSubmitter {
         debugLog(`[DEBUG] FormData keys: ${JSON.stringify(keys)}`, 'submitter');
         debugLog(`[DEBUG] FormData object: ${JSON.stringify(Object.fromEntries(entries))}`, 'submitter');
         debugLog(`[DEBUG] Sample FormData entries: ${JSON.stringify(entries.slice(0, 10))}`, 'submitter');
-      } catch {}
-      
+      } catch { }
+
       // Submit to Google Forms
       // Derive a reasonable Referer from the action URL (helps Google Forms accept submissions)
       let referer = this.actionUrl;
@@ -103,7 +102,7 @@ export class GoogleFormSubmitter {
           urlObj.pathname = urlObj.pathname.replace('/formResponse', '/viewform');
           referer = urlObj.toString();
         }
-      } catch {}
+      } catch { }
 
       const response = await fetch(this.actionUrl, {
         method: 'POST',
@@ -143,8 +142,10 @@ export class GoogleFormSubmitter {
   private validateAnswers(answers: Record<string, string | string[]>): {
     valid: boolean;
     missingFields: string[];
+    skippedMissingFields: string[];
   } {
     const missingFields: string[] = [];
+    const skippedMissingFields: string[] = [];
 
     // Helper to check if an answer value is non-empty
     const hasValue = (val: string | string[] | undefined): boolean => {
@@ -189,16 +190,24 @@ export class GoogleFormSubmitter {
       }
 
       if (question.required) {
+        const sectionId = question.sectionId ? String(question.sectionId) : undefined;
+        const isSkipped = (sectionId ? this.skippedSectionIds.has(sectionId) : false) || this.skippedFieldNames.has(question.fieldName);
+
         const present = hasAnswerForField(normalizedField, question.fieldName, question.type);
         if (!present) {
-          missingFields.push(question.fieldName);
+          if (isSkipped) {
+            skippedMissingFields.push(question.fieldName);
+          } else {
+            missingFields.push(question.fieldName);
+          }
         }
       }
     }
 
     return {
       valid: missingFields.length === 0,
-      missingFields
+      missingFields,
+      skippedMissingFields
     };
   }
 
@@ -234,7 +243,7 @@ export class GoogleFormSubmitter {
         formData.append('pageHistory', '0');
       }
       // Do not append a draftResponse placeholder; Google may reject stale placeholders
-    } catch {}
+    } catch { }
 
     // Ensure critical actionUrl query tokens are present (notably ifkv)
     try {
@@ -243,7 +252,7 @@ export class GoogleFormSubmitter {
       if (ifkv && !formData.has('ifkv')) {
         formData.append('ifkv', ifkv);
       }
-    } catch {}
+    } catch { }
 
     // Process each answer based on question type
     for (const [fieldName, answer] of Object.entries(answers)) {
@@ -271,7 +280,7 @@ export class GoogleFormSubmitter {
           urlObj.pathname = urlObj.pathname.replace('/formResponse', '/viewform');
           referer = urlObj.toString();
         }
-      } catch {}
+      } catch { }
 
       const res = await fetch(referer, {
         method: 'GET',
@@ -294,7 +303,7 @@ export class GoogleFormSubmitter {
             .join('; ');
           if (cookiePairs) this.cookieHeader = cookiePairs;
         }
-      } catch {}
+      } catch { }
       const html = await res.text();
       // Try common patterns
       const matchQuery = html.match(/[?&]ifkv=([^&"'\s]+)/);
@@ -304,7 +313,7 @@ export class GoogleFormSubmitter {
       if (token && !this.hiddenTokens['ifkv']) {
         this.hiddenTokens['ifkv'] = token;
       }
-    } catch {}
+    } catch { }
   }
 
   /**
@@ -466,7 +475,7 @@ export class GoogleFormSubmitter {
     try {
       // Handle various input formats
       let date: Date;
-      
+
       if (dateString.includes('-')) {
         // Handle YYYY-MM-DD format
         const [year, month, day] = dateString.split('-');
@@ -487,7 +496,7 @@ export class GoogleFormSubmitter {
       const month = (date.getMonth() + 1).toString().padStart(2, '0');
       const day = date.getDate().toString().padStart(2, '0');
       const year = date.getFullYear();
-      
+
       return `${month}/${day}/${year}`;
     } catch {
       return dateString; // Return original if any error occurs
@@ -572,7 +581,7 @@ export class GoogleFormSubmitter {
 
     // Handle error responses
     let errorMessage = `Submission failed with status ${status}`;
-    
+
     try {
       const responseText = await response.text();
       if (responseText) {
