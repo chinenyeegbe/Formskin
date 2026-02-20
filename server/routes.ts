@@ -547,15 +547,20 @@ router.get('/api/forms/:id', async (req, res) => {
   try {
     const { id } = req.params;
 
-    const form = await storage.getForm(id);
+    let form = await storage.getForm(id);
 
     if (!form) {
-      // Try to find by beautified URL or other means if UUID lookup fails
-      // implementation omitted for brevity as it's handled in logic elsewhere or simple ID lookup is sufficient
-      return res.status(404).json({
-        success: false,
-        error: 'Form not found'
-      });
+      // Try to find by beautified URL or external ID
+      form = await storage.getFormByBeautifiedUrl(`/f/${id}`) ||
+        await storage.getFormByBeautifiedUrl(`/form/${id}`) ||
+        await storage.getFormByGoogleId(id);
+
+      if (!form) {
+        return res.status(404).json({
+          success: false,
+          error: 'Form not found'
+        });
+      }
     }
 
     // Get questions for the form

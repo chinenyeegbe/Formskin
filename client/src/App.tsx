@@ -34,6 +34,7 @@ function Router() {
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/customize/:formId" component={FormCustomization} />
           <Route path="/form/:formId" component={FormDisplay} />
+          <Route path="/f/:formId" component={FormDisplay} />
           <Route path="/guest/:token" component={GuestFormDisplay} />
           <Route path="/thank-you" component={ThankYou} />
           <Route path="/privacy" component={Privacy} />
