@@ -93,7 +93,7 @@ export class SupabaseStorage implements IStorage {
             // Compatibility aliases
             introPage: structure.intro_page || structure.introPage || null,
             actionUrl: structure.action_url || structure.actionUrl || null,
-            
+
             // New fields from actual DB schema
             external_provider: dbForm.external_provider,
             external_form_id: dbForm.external_form_id,
@@ -109,7 +109,7 @@ export class SupabaseStorage implements IStorage {
         // Generate a random short code (8 chars) for the beautified URL
         const shortCode = Math.random().toString(36).substring(2, 10);
         const beautifiedUrl = `/f/${shortCode}`;
-        
+
         // Extract Google Form ID
         let externalFormId = "unknown";
         try {
@@ -136,7 +136,7 @@ export class SupabaseStorage implements IStorage {
         const payload = {
             id,
             external_provider: 'google_forms',
-            external_form_id: externalFormId,
+            external_form_id: `${externalFormId}_${shortCode}`,
             original_form_url: insertForm.originalUrl,
             structure: structure,
             created_at: new Date(),
@@ -206,7 +206,7 @@ export class SupabaseStorage implements IStorage {
         // Search inside the structure JSONB column
         // Note: beautified_url in structure might be stored as 'beautified_url' or 'beautifiedUrl' depending on how it was saved.
         // We search for both just in case, or standardize. We standardized on 'beautified_url' in createForm.
-        
+
         const { data, error } = await supabaseAdmin
             .from('forms')
             .select('*')
@@ -354,7 +354,7 @@ export class SupabaseStorage implements IStorage {
         // If responses table does not exist or has different schema, this will fail.
         // Assuming 'responses' table from reference schema:
         // id, form_id, question_id, value (text), submitted_at
-        
+
         const { data, error } = await supabaseAdmin
             .from('responses')
             .insert({
@@ -428,7 +428,7 @@ export class SupabaseStorage implements IStorage {
             .order('timestamp', { ascending: false });
 
         if (error || !data) {
-             const legacy = await supabaseAdmin
+            const legacy = await supabaseAdmin
                 .from('analytics')
                 .select('*')
                 .eq('form_id', formId)
@@ -445,7 +445,7 @@ export class SupabaseStorage implements IStorage {
                 timestamp: e.created_at
             })) as AnalyticsEvent[];
         }
-        
+
         return data.map((e: any) => ({
             id: e.id,
             formId: e.form_id,

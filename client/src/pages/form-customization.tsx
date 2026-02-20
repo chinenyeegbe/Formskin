@@ -240,7 +240,6 @@ export default function FormCustomization() {
             onIntroPageChange={handleIntroPageChange}
             onEndPageChange={handleEndPageChange}
             onFormDetailsChange={handleFormDetailsChange}
-            onPreview={handleStartForm}
             onPublishShare={() => setShowPublishModal(true)}
           />
         </div>
@@ -267,7 +266,6 @@ export default function FormCustomization() {
               onIntroPageChange={handleIntroPageChange}
               onEndPageChange={handleEndPageChange}
               onFormDetailsChange={handleFormDetailsChange}
-              onPreview={handleStartForm}
               onPublishShare={() => setShowPublishModal(true)}
             />
           </SheetContent>
@@ -288,6 +286,7 @@ export default function FormCustomization() {
         formId={form.id}
         formTitle={form.title}
         selectedTheme={selectedTheme}
+        beautifiedUrl={(form as any)?.beautified_url || (form as any)?.beautifiedUrl}
         draftPayload={{ form, questions }}
       />
     </div>

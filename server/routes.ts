@@ -226,11 +226,6 @@ router.post('/api/publish', async (req, res) => {
       // Ignore if ID format is invalid
     }
 
-    // Try finding it by Google Form ID to prevent duplicate constraints
-    if (!savedForm) {
-      savedForm = await storage.getFormByGoogleId(form.id);
-    }
-
     if (!savedForm) {
       savedForm = await storage.createForm({
         title: form.title,

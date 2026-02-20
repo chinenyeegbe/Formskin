@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Check, Copy, Twitter, Facebook, Linkedin, AlertTriangle, ExternalLink } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useLocation } from 'wouter'
 import { apiRequest } from '@/lib/queryClient'
 import { useToast } from '@/hooks/use-toast'
 import { analytics } from '@/lib/analytics'
@@ -16,11 +17,13 @@ interface PublishModalProps {
     formTitle: string
     selectedTheme?: string
     draftPayload?: { form: any, questions: any[] }
+    beautifiedUrl?: string | null
 }
 
-export function PublishModal({ isOpen, onClose, formId, formTitle, selectedTheme, draftPayload }: PublishModalProps) {
+export function PublishModal({ isOpen, onClose, formId, formTitle, selectedTheme, draftPayload, beautifiedUrl }: PublishModalProps) {
     const { toast } = useToast()
     const queryClient = useQueryClient()
+    const [, navigate] = useLocation()
     const [copiedLink, setCopiedLink] = useState(false)
 
     const isDraft = typeof sessionStorage !== 'undefined' && !!sessionStorage.getItem(`draft_form_${formId}`)
@@ -40,9 +43,16 @@ export function PublishModal({ isOpen, onClose, formId, formTitle, selectedTheme
             }
             return response.json()
         },
-        onSuccess: () => {
+        onSuccess: (data: any) => {
             sessionStorage.removeItem(`draft_form_${formId}`)
             queryClient.invalidateQueries({ queryKey: ["/api/forms", formId] })
+
+            // If the URL is still pointing to the Google Form ID, redirect to the new Fyll UUID
+            // so subsequent edits update THIS specific beautiful form instead of creating more duplicates!
+            if (data?.data?.id && data.data.id !== formId) {
+                const newUrl = `/customize/${data.data.id}${window.location.search}`;
+                navigate(newUrl, { replace: true });
+            }
         },
         onError: (err: any) => {
             console.error("Background publish failed:", err)
@@ -51,8 +61,10 @@ export function PublishModal({ isOpen, onClose, formId, formTitle, selectedTheme
 
     const publishedForm = publishMutation.data?.data
     const finalFormId = publishedForm?.id || formId
-    const shareLink = publishedForm?.beautified_url
-        ? `${origin}${publishedForm.beautified_url}?embed=false`
+    const finalBeautifiedUrl = publishedForm?.beautified_url || beautifiedUrl
+
+    const shareLink = finalBeautifiedUrl
+        ? `${origin}${finalBeautifiedUrl}?embed=false`
         : `${origin}/form/${finalFormId}?theme=${selectedTheme || 'indigo'}&embed=false`
 
     const isPublishing = publishMutation.isPending || (isDraft && !publishMutation.isSuccess && !publishMutation.isError)

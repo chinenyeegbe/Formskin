@@ -294,13 +294,55 @@ export default function FormDisplay() {
       if (currentQuestionIndex < sectionQuestions.length - 1) {
         // Move to next question in current section
         setCurrentQuestionIndex(prev => prev + 1);
-      } else if (currentSectionIndex < sections.length - 1) {
-        // Move to next section
-        setCurrentSectionIndex(prev => prev + 1);
-        setCurrentQuestionIndex(0);
       } else {
-        // Last question in last section - submit form
-        submitMutation.mutate(answers);
+        // Evaluate conditional routing from 'goToSection' keys
+        let targetSectionId: string | null = null;
+        let shouldSubmit = false;
+
+        for (const q of sectionQuestions) {
+          if (q.type === 'multiple_choice' || q.type === 'dropdown') {
+            const fieldNameVal = q.field_name || q.fieldName || q.id;
+            const answer = answers[fieldNameVal];
+            if (answer && Array.isArray(q.options)) {
+              const selectedOpt = q.options.find((o: any) => o.value === answer || o.text === answer);
+              if (selectedOpt && selectedOpt.goToSection) {
+                if (selectedOpt.goToSection === "1") {
+                  shouldSubmit = true;
+                  targetSectionId = null;
+                } else if (selectedOpt.goToSection === "2") {
+                  // "2" usually means continue to next section, so we just let default logic run
+                  targetSectionId = null;
+                } else {
+                  // A specific section ID to jump to
+                  targetSectionId = selectedOpt.goToSection;
+                }
+              }
+            }
+          }
+        }
+
+        if (shouldSubmit) {
+          submitMutation.mutate(answers);
+          return;
+        }
+
+        if (targetSectionId) {
+          const foundIndex = sections.findIndex(s => getSectionId(s) === targetSectionId);
+          if (foundIndex !== -1) {
+            setCurrentSectionIndex(foundIndex);
+            setCurrentQuestionIndex(0);
+            return;
+          }
+        }
+
+        if (currentSectionIndex < sections.length - 1) {
+          // Standard: Move to next sequential section
+          setCurrentSectionIndex(prev => prev + 1);
+          setCurrentQuestionIndex(0);
+        } else {
+          // Last question in last section - submit form
+          submitMutation.mutate(answers);
+        }
       }
     } else {
       // Traditional single-section navigation
