@@ -593,7 +593,13 @@ export class GoogleFormParser {
       if (optionsArray && (type === 'multiple_choice' || type === 'dropdown' || type === 'checkboxes' || type === 'linear_scale')) {
         options = optionsArray.map((opt: any) => {
           const optVal = opt[0];
-          const goToSection = typeof opt[5] !== 'undefined' && opt[5] !== null ? opt[5].toString() : undefined;
+          // Google Forms stores the routing destination in opt[2]. This could be a section ID, or a special action like -3 for "Submit form"
+          let goToSection = typeof opt[2] !== 'undefined' && opt[2] !== null ? opt[2].toString() : undefined;
+
+          if (goToSection === "") {
+            goToSection = undefined;
+          }
+
           return {
             value: optVal,
             text: optVal,

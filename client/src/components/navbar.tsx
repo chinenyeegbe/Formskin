@@ -60,9 +60,7 @@ export function Navbar() {
                         onClick={() => handleNavClick("/")}
                         data-testid="logo-home"
                     >
-                        <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                            <span className="text-white text-lg font-bold">F</span>
-                        </div>
+                        <img src="/logo.svg" className="w-8 h-8 object-contain" alt="Fyll Logo" />
                         <span className="text-xl font-bold text-gray-900">Fyll</span>
                     </div>
 
@@ -148,11 +146,8 @@ export function Navbar() {
                                 >
                                     Pricing
                                 </button>
-                                <Button onClick={() => handleNavClick("/login")} variant="ghost" className="text-gray-600">
-                                    Sign In
-                                </Button>
                                 <Button onClick={() => handleNavClick("/signup")} className="bg-primary hover:bg-primary-hover">
-                                    Get Started
+                                    Log In / Sign Up
                                 </Button>
                             </>
                         )}
@@ -231,11 +226,8 @@ export function Navbar() {
                                 Pricing
                             </button>
                             <div className="pt-4 flex flex-col space-y-3">
-                                <Button onClick={() => handleNavClick("/login")} variant="outline" className="w-full justify-center">
-                                    Sign In
-                                </Button>
                                 <Button onClick={() => handleNavClick("/signup")} className="w-full justify-center">
-                                    Get Started
+                                    Log In / Sign Up
                                 </Button>
                             </div>
                         </>

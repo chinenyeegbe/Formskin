@@ -8,7 +8,6 @@ interface AuthContextType {
   loading: boolean;
   signInWithOtp: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
-  signInWithGoogle: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -53,18 +52,10 @@ export function SupabaseAuthProvider({ children }: { children: React.ReactNode }
     if (error) throw error;
   };
 
-  const signInWithGoogle = async () => {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}/dashboard`,
-      },
-    });
-    if (error) throw error;
-  };
+
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, signInWithOtp, signOut, signInWithGoogle }}>
+    <AuthContext.Provider value={{ user, session, loading, signInWithOtp, signOut }}>
       {children}
     </AuthContext.Provider>
   );

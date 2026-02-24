@@ -309,6 +309,10 @@ export default function FormDisplay() {
                 if (selectedOpt.goToSection === "1") {
                   shouldSubmit = true;
                   targetSectionId = null;
+                } else if (selectedOpt.goToSection === "-3") {
+                  // "-3" in Google Forms means "Submit form"
+                  shouldSubmit = true;
+                  targetSectionId = null;
                 } else if (selectedOpt.goToSection === "2") {
                   // "2" usually means continue to next section, so we just let default logic run
                   targetSectionId = null;
@@ -546,6 +550,8 @@ export default function FormDisplay() {
                 question={currentQuestion}
                 value={answers[currentQuestion.field_name || currentQuestion.fieldName || currentQuestion.id] || (currentQuestion.type === 'checkboxes' ? [] : '')}
                 onChange={(value) => handleAnswerChange(currentQuestion.field_name || currentQuestion.fieldName || currentQuestion.id, value)}
+                onGridChange={(rowEntryId, value) => handleAnswerChange(rowEntryId, value)}
+                gridValues={answers}
                 onNext={handleNext}
                 onPrevious={handlePrevious}
                 canGoBack={currentQuestionIndex > 0 || currentSectionIndex > 0}

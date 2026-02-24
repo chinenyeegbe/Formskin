@@ -18,12 +18,12 @@ export function SignupNudgeModal({ isOpen, onClose, context, expiresAt }: Signup
 
   const handleSignup = () => {
     setIsLoading(true);
-    navigate("/auth/signup");
+    navigate("/signup");
   };
 
   const handleLogin = () => {
     setIsLoading(true);
-    navigate("/auth/login");
+    navigate("/signup");
   };
 
   // Calculate time until expiry
@@ -33,7 +33,7 @@ export function SignupNudgeModal({ isOpen, onClose, context, expiresAt }: Signup
     const diff = expiresAt.getTime() - now.getTime();
     const hours = Math.floor(diff / (1000 * 60 * 60));
     const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-    
+
     if (hours > 0) return `${hours}h ${minutes}m`;
     if (minutes > 0) return `${minutes}m`;
     return "Expiring now";
@@ -131,7 +131,7 @@ export function SignupNudgeModal({ isOpen, onClose, context, expiresAt }: Signup
           >
             Create Free Account
           </Button>
-          
+
           <div className="flex gap-2">
             <Button
               onClick={handleLogin}
@@ -141,7 +141,7 @@ export function SignupNudgeModal({ isOpen, onClose, context, expiresAt }: Signup
             >
               Sign In
             </Button>
-            
+
             {context !== "expired" && (
               <Button
                 onClick={onClose}

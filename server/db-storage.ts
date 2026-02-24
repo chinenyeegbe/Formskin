@@ -13,6 +13,8 @@ export class DbStorage implements IStorage {
 
   async upsertUser(userData: UpsertUser): Promise<User> {
     if (!userData.id) throw new Error("User ID is required for upsert");
+    const existingUser = await this.getUser(userData.id);
+    const isNewUser = !existingUser;
     const [user] = await db
       .insert(users)
       .values({
@@ -33,6 +35,13 @@ export class DbStorage implements IStorage {
         },
       })
       .returning();
+
+    if (isNewUser && userData.email) {
+      import('./utils/email')
+        .then(m => m.sendWelcomeEmail(userData.firstName || '', userData.email!))
+        .catch(err => console.error('Error importing email utility:', err));
+    }
+
     return user;
   }
 
@@ -75,7 +84,7 @@ export class DbStorage implements IStorage {
     };
 
     await db.insert(forms).values([formData as any]);
-    
+
     // Return the created form
     const createdForm = await db.select().from(forms).where(eq(forms.id, id)).limit(1);
     return this.mapToForm(createdForm[0]);
@@ -144,7 +153,7 @@ export class DbStorage implements IStorage {
     } as any;
 
     await db.insert(questions).values([questionData as any]);
-    
+
     // Return the created question
     const createdQuestion = await db.select().from(questions).where(eq(questions.id, id)).limit(1);
     return createdQuestion[0] as unknown as Question;
@@ -165,7 +174,7 @@ export class DbStorage implements IStorage {
     const id = globalThis.crypto.randomUUID();
     // InsertResponse from shared/schema might be inferred differently, but here we expect single answer
     // based on usage in server/routes.ts and MemStorage implementation.
-    
+
     const responseData = {
       id,
       formId: insertResponse.formId,
@@ -175,7 +184,7 @@ export class DbStorage implements IStorage {
     };
 
     await db.insert(responses).values([responseData]);
-    
+
     // Return the created response
     const createdResponse = await db.select().from(responses).where(eq(responses.id, id)).limit(1);
     return createdResponse[0] as unknown as Response;
@@ -203,10 +212,10 @@ export class DbStorage implements IStorage {
     };
 
     await db.insert(analyticsEvents).values([eventData]);
-    
+
     // Return the created event
     const createdEvent = await db.select().from(analyticsEvents).where(eq(analyticsEvents.id, id)).limit(1);
-    
+
     // Map date to string for AnalyticsEvent interface compliance if needed, but Drizzle usually returns Date objects
     // The interface expects string for timestamp, so we map it.
     const e = createdEvent[0];
@@ -220,7 +229,7 @@ export class DbStorage implements IStorage {
     const result = await db.select().from(analyticsEvents)
       .where(eq(analyticsEvents.formId, formId))
       .orderBy(desc(analyticsEvents.timestamp));
-      
+
     return result.map(e => ({
       ...e,
       timestamp: e.timestamp.toISOString()
@@ -237,7 +246,7 @@ export class DbStorage implements IStorage {
     };
 
     await db.insert(guestLinks).values([guestLinkData]);
-    
+
     // Return the created guest link
     const createdLink = await db.select().from(guestLinks).where(eq(guestLinks.id, id)).limit(1);
     return createdLink[0] as GuestLink;
@@ -247,16 +256,16 @@ export class DbStorage implements IStorage {
     const result = await db.select().from(guestLinks)
       .where(eq(guestLinks.token, token))
       .limit(1);
-    
+
     const link = result[0] as GuestLink | undefined;
     if (!link) return undefined;
-    
+
     // Check if expired
     if (link.expiresAt < new Date()) {
       await db.delete(guestLinks).where(eq(guestLinks.token, token));
       return undefined;
     }
-    
+
     return link;
   }
 

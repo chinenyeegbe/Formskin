@@ -91,7 +91,7 @@ export default function Settings() {
     });
 
     if (!user) {
-        navigate('/login');
+        navigate('/signup');
         return null;
     }
 

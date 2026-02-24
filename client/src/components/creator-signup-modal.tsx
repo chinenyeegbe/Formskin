@@ -18,12 +18,12 @@ export function CreatorSignupModal({ isOpen, onClose, context, formTitle }: Crea
 
   const handleSignup = () => {
     setIsLoading(true);
-    navigate("/auth/signup");
+    navigate("/signup");
   };
 
   const handleLogin = () => {
     setIsLoading(true);
-    navigate("/auth/login");
+    navigate("/signup");
   };
 
   const getTitleAndMessage = () => {
@@ -118,7 +118,7 @@ export function CreatorSignupModal({ isOpen, onClose, context, formTitle }: Crea
           >
             {primaryCTA}
           </Button>
-          
+
           <div className="flex gap-2">
             <Button
               onClick={handleLogin}
@@ -128,7 +128,7 @@ export function CreatorSignupModal({ isOpen, onClose, context, formTitle }: Crea
             >
               Sign In
             </Button>
-            
+
             <Button
               onClick={onClose}
               disabled={isLoading}

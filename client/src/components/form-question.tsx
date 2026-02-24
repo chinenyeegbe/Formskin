@@ -24,6 +24,8 @@ interface FormQuestionProps {
   question: Question;
   value: string | string[];
   onChange: (value: string | string[]) => void;
+  onGridChange?: (rowEntryId: string, value: string) => void;
+  gridValues?: Record<string, any>;
   onNext: () => void;
   onPrevious: () => void;
   canGoBack: boolean;
@@ -34,6 +36,8 @@ export function FormQuestion({
   question,
   value,
   onChange,
+  onGridChange,
+  gridValues,
   onNext,
   onPrevious,
   canGoBack,
@@ -47,13 +51,25 @@ export function FormQuestion({
 
     // Validate if question is required
     if (question.required) {
-      const isEmpty = !value ||
-        (typeof value === 'string' && value.trim() === '') ||
-        (Array.isArray(value) && value.length === 0);
+      if (question.type === 'grid' || question.type === 'multiple_choice_grid') {
+        // For grids, "required" means all rows must have an answer
+        const allRowsAnswered = question.options?.every((row: any) => {
+          const entryId = row.goToSection;
+          return gridValues && gridValues[entryId];
+        });
+        if (!allRowsAnswered) {
+          setValidationError('This question requires one response per row.');
+          return;
+        }
+      } else {
+        const isEmpty = !value ||
+          (typeof value === 'string' && value.trim() === '') ||
+          (Array.isArray(value) && value.length === 0);
 
-      if (isEmpty) {
-        setValidationError('This question is required. Please provide an answer before continuing.');
-        return;
+        if (isEmpty) {
+          setValidationError('This question is required. Please provide an answer before continuing.');
+          return;
+        }
       }
     }
 
@@ -194,8 +210,8 @@ export function FormQuestion({
                   type="button"
                   onClick={() => onChange(option.value)}
                   className={`w-12 h-12 rounded-full border-2 transition-all duration-200 flex items-center justify-center text-lg font-semibold ${value === option.value
-                      ? 'border-primary bg-primary text-white shadow-lg transform scale-110'
-                      : 'border-gray-300 bg-white text-gray-600 hover:border-primary hover:bg-primary/10'
+                    ? 'border-primary bg-primary text-white shadow-lg transform scale-110'
+                    : 'border-gray-300 bg-white text-gray-600 hover:border-primary hover:bg-primary/10'
                     }`}
                 >
                   {option.text}
@@ -222,8 +238,8 @@ export function FormQuestion({
                   type="button"
                   onClick={() => onChange(option.value)}
                   className={`text-3xl transition-all duration-200 ${value === option.value
-                      ? 'text-yellow-400 transform scale-125'
-                      : 'text-gray-300 hover:text-yellow-300'
+                    ? 'text-yellow-400 transform scale-125'
+                    : 'text-gray-300 hover:text-yellow-300'
                     }`}
                 >
                   ⭐
@@ -261,32 +277,54 @@ export function FormQuestion({
           </div>
         );
 
+      case 'grid':
       case 'multiple_choice_grid':
-      case 'checkbox_grid':
+        if (!question.options || !question.options[0]?.gridColumns) return null;
         return (
-          <div className="p-6 bg-yellow-50 border-2 border-yellow-200 rounded-lg">
-            <div className="text-center">
-              <div className="text-4xl mb-4">📊</div>
-              <div className="text-lg font-medium text-yellow-800 mb-2">
-                Grid Question Type
-              </div>
-              <div className="text-yellow-700 mb-4">
-                Grid questions ({question.type.replace('_', ' ')}) are not supported in the one-question-at-a-time interface.
-                Please complete this on the original Google Form.
-              </div>
-              {question.fieldName && (
-                <a
-                  href={`https://docs.google.com/forms/d/e/${question.fieldName}/viewform`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-block px-6 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors"
-                >
-                  Complete on Google Forms →
-                </a>
-              )}
-            </div>
+          <div className="space-y-6 overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[500px]">
+              <thead>
+                <tr>
+                  <th className="p-3 border-b-2 border-gray-200 w-1/3"></th>
+                  {question.options[0].gridColumns.map((col: string, i: number) => (
+                    <th key={i} className="p-3 border-b-2 border-gray-200 text-center font-medium text-gray-700">
+                      {col}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {question.options.map((row: any, i: number) => {
+                  const entryIdWithPrefix = row.goToSection; // Used as entry ID for grid rows
+                  const selectedValue = gridValues ? gridValues[entryIdWithPrefix] : undefined;
+
+                  return (
+                    <tr key={i} className="hover:bg-indigo-50/50 transition-colors">
+                      <td className="p-4 border-b border-gray-100 font-medium text-gray-800">
+                        {row.text}
+                      </td>
+                      {row.gridColumns.map((col: string, j: number) => (
+                        <td key={j} className="p-4 border-b border-gray-100 text-center">
+                          <RadioGroup
+                            value={selectedValue === col ? col : ''}
+                            onValueChange={(val) => onGridChange?.(entryIdWithPrefix, val)}
+                            className="flex justify-center"
+                          >
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value={col} id={`${entryIdWithPrefix}-${j}`} />
+                            </div>
+                          </RadioGroup>
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         );
+
+      case 'checkbox_grid':
 
       default:
         return (

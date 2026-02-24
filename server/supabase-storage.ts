@@ -46,6 +46,10 @@ export class SupabaseStorage implements IStorage {
     async upsertUser(userData: UpsertUser): Promise<User> {
         // userData might vary based on caller, Replit Auth vs Supabase Auth keys.
         // Assuming userData matches UpsertUser interface: id, email, firstName, lastName, profileImageUrl
+        if (!userData.id) throw new Error("User ID is required for upsert");
+        const existingUser = await this.getUser(userData.id);
+        const isNewUser = !existingUser;
+
         const { data, error } = await supabaseAdmin
             .from('users')
             .upsert({
@@ -65,6 +69,13 @@ export class SupabaseStorage implements IStorage {
             .single();
 
         if (error) throw new Error(`Failed to upsert user: ${error.message}`);
+
+        if (isNewUser && userData.email) {
+            import('./utils/email')
+                .then(m => m.sendWelcomeEmail(userData.firstName || '', userData.email!))
+                .catch(err => console.error('Error importing email utility:', err));
+        }
+
         return data as unknown as User;
     }
 
