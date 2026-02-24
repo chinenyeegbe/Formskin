@@ -161,7 +161,7 @@ export function PublishModal({ isOpen, onClose, formId, formTitle, selectedTheme
                 </div>
 
                 <DialogFooter className="sm:justify-between">
-                    <Button variant="ghost" onClick={() => window.open(shareLink, '_blank')} disabled={isPublishing || !publishedForm}>
+                    <Button variant="ghost" onClick={() => window.open(shareLink, '_blank')} disabled={isPublishing}>
                         <ExternalLink className="h-4 w-4 mr-2" />
                         Preview
                     </Button>

@@ -57,10 +57,11 @@ export default function FormCustomization() {
 
   // Apply theme from URL when page loads
   useEffect(() => {
-    if (themeParam) {
-      applyTheme(themeParam);
+    let themeToApply = themeParam || selectedTheme;
+    if (themeToApply.startsWith('custom_')) {
+      applyTheme('custom', `#${themeToApply.slice(7)}`);
     } else {
-      applyTheme(selectedTheme);
+      applyTheme(themeToApply);
     }
   }, [themeParam, selectedTheme, applyTheme]);
 
@@ -99,13 +100,14 @@ export default function FormCustomization() {
   });
 
   const handleThemeChange = (theme: string) => {
-    setSelectedTheme(theme);
     if (theme === 'custom') {
       // Get the custom color from the CustomizationSidebar component
       const customColorInput = document.querySelector('input[type="color"]') as HTMLInputElement;
       const customColor = customColorInput?.value || '#6366f1';
-      applyTheme(theme, customColor);
+      setSelectedTheme(`custom_${customColor.replace('#', '')}`);
+      applyTheme('custom', customColor);
     } else {
+      setSelectedTheme(theme);
       applyTheme(theme);
     }
   };

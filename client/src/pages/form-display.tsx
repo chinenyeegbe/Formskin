@@ -21,6 +21,7 @@ export default function FormDisplay() {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [currentSectionIndex, setCurrentSectionIndex] = useState(0);
   const [visitedSections, setVisitedSections] = useState<Set<string>>(new Set());
+  const [historyStack, setHistoryStack] = useState<{ sectionIndex: number, questionIndex: number }[]>([]);
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
   const [error, setError] = useState<string | null>(null);
   const [showSignupModal, setShowSignupModal] = useState(false);
@@ -170,12 +171,13 @@ export default function FormDisplay() {
 
   // Apply theme with priority: URL parameter > form stored theme
   useEffect(() => {
-    if (themeParam) {
-      // Apply theme from URL parameter (highest priority for shared links)
-      applyTheme(themeParam);
-    } else if (form?.theme) {
-      // Fallback to stored form theme
-      applyTheme(form.theme);
+    const themeToApply = themeParam || form?.theme;
+    if (themeToApply) {
+      if (themeToApply.startsWith('custom_')) {
+        applyTheme('custom', `#${themeToApply.slice(7)}`);
+      } else {
+        applyTheme(themeToApply);
+      }
     }
   }, [themeParam, form?.theme, applyTheme]);
 
@@ -289,6 +291,9 @@ export default function FormDisplay() {
 
     setError(null);
 
+    // Save current position to history stack before navigating forward
+    setHistoryStack(prev => [...prev, { sectionIndex: currentSectionIndex, questionIndex: currentQuestionIndex }]);
+
     if (hasMultipleSections && currentSection) {
       // Section-based navigation
       if (currentQuestionIndex < sectionQuestions.length - 1) {
@@ -362,6 +367,16 @@ export default function FormDisplay() {
   const handlePrevious = () => {
     setError(null);
 
+    // If we have history, pop it to go exactly exactly back to the originator
+    if (historyStack.length > 0) {
+      const prevState = historyStack[historyStack.length - 1];
+      setHistoryStack(prev => prev.slice(0, -1));
+      setCurrentSectionIndex(prevState.sectionIndex);
+      setCurrentQuestionIndex(prevState.questionIndex);
+      return;
+    }
+
+    // Fallback linearly if stack is somehow empty
     if (hasMultipleSections && currentSection) {
       // Section-based navigation
       if (currentQuestionIndex > 0) {
