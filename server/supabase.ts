@@ -8,11 +8,11 @@ let _supabaseAdmin: SupabaseClient | null = null;
 export const supabaseAdmin = new Proxy({} as SupabaseClient, {
   get: (_target, prop) => {
     if (!_supabaseAdmin) {
-      const supabaseUrl = process.env.VITE_SUPABASE_URL!;
-      const supabaseServiceKey = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SECRET_KEY || process.env.VITE_SUPABASE_ANON_KEY!;
+      const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
+      const supabaseServiceKey = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SECRET_KEY || process.env.VITE_SUPABASE_ANON_KEY!
 
       if (!supabaseUrl) {
-        throw new Error('Missing VITE_SUPABASE_URL environment variable');
+        throw new Error('Missing VITE_SUPABASE_URL or SUPABASE_URL environment variable');
       }
 
       if (!supabaseServiceKey) {
@@ -26,7 +26,7 @@ export const supabaseAdmin = new Proxy({} as SupabaseClient, {
         }
       });
     }
-    
+
     // @ts-ignore
     return _supabaseAdmin[prop];
   }
@@ -34,9 +34,9 @@ export const supabaseAdmin = new Proxy({} as SupabaseClient, {
 
 // Client for user-scoped operations (pass user token)
 export function getSupabaseClient(token?: string) {
-  const supabaseUrl = process.env.VITE_SUPABASE_URL!;
+  const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
   if (!supabaseUrl) {
-    throw new Error('Missing VITE_SUPABASE_URL environment variable');
+    throw new Error('Missing VITE_SUPABASE_URL or SUPABASE_URL environment variable');
   }
 
   return createClient(supabaseUrl, process.env.VITE_SUPABASE_ANON_KEY!, {

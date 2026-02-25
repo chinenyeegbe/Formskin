@@ -5,7 +5,7 @@ export interface IStorage {
   // User operations (IMPORTANT: mandatory for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
-  
+
   // Form operations
   createForm(form: InsertForm, customId?: string): Promise<Form>;
   getForm(id: string): Promise<Form | undefined>;
@@ -13,12 +13,12 @@ export interface IStorage {
   getFormByGoogleId(googleId: string): Promise<Form | undefined>;
   updateForm(id: string, form: Form): Promise<Form | undefined>;
   updateFormTheme(id: string, theme: string): Promise<Form | undefined>;
-  
+
   // Question operations
   createQuestion(question: InsertQuestion): Promise<Question>;
   getQuestionsByFormId(formId: string): Promise<Question[]>;
   deleteQuestionsByFormId(formId: string): Promise<void>;
-  
+
   // Response operations
   createResponse(response: InsertResponse): Promise<Response>;
   getResponsesByFormId(formId: string): Promise<Response[]>;
@@ -26,7 +26,7 @@ export interface IStorage {
   // Analytics operations
   createAnalyticsEvent(event: InsertAnalyticsEvent): Promise<AnalyticsEvent>;
   getAnalyticsEvents(formId: string): Promise<AnalyticsEvent[]>;
-  
+
   // Guest link operations
   createGuestLink(guestLink: InsertGuestLink): Promise<GuestLink>;
   getGuestLink(token: string): Promise<GuestLink | undefined>;
@@ -72,7 +72,7 @@ export class MemStorage implements IStorage {
 
   async createForm(insertForm: InsertForm, customId?: string): Promise<Form> {
     const id = customId || globalThis.crypto.randomUUID();
-    const form: Form = { 
+    const form: Form = {
       ...insertForm as any,
       original_url: (insertForm as any).originalUrl,
       beautified_url: null,
@@ -105,15 +105,15 @@ export class MemStorage implements IStorage {
 
   async getFormByGoogleId(googleId: string): Promise<Form | undefined> {
     // In memory implementation, check if original_url contains the ID or if we have an external_form_id field
-    return Array.from(this.forms.values()).find(form => 
-      form.external_form_id === googleId || 
+    return Array.from(this.forms.values()).find(form =>
+      form.external_form_id === googleId ||
       (form.original_url && form.original_url.includes(googleId))
     );
   }
 
   async updateForm(id: string, updatedForm: Form): Promise<Form | undefined> {
     if (!this.forms.has(id)) return undefined;
-    
+
     this.forms.set(id, updatedForm);
     return updatedForm;
   }
@@ -121,7 +121,7 @@ export class MemStorage implements IStorage {
   async updateFormTheme(id: string, theme: string): Promise<Form | undefined> {
     const form = this.forms.get(id);
     if (!form) return undefined;
-    
+
     const updatedForm = { ...form, theme };
     this.forms.set(id, updatedForm);
     return updatedForm;
@@ -129,7 +129,7 @@ export class MemStorage implements IStorage {
 
   async createQuestion(insertQuestion: InsertQuestion): Promise<Question> {
     const id = globalThis.crypto.randomUUID();
-    const question: Question = { 
+    const question: Question = {
       id,
       form_id: (insertQuestion as any).formId,
       title: insertQuestion.title,
@@ -163,7 +163,7 @@ export class MemStorage implements IStorage {
 
   async createResponse(insertResponse: InsertResponse): Promise<Response> {
     const id = globalThis.crypto.randomUUID();
-    const response: Response = { 
+    const response: Response = {
       id,
       form_id: (insertResponse as any).formId,
       question_id: (insertResponse as any).questionId,
@@ -221,13 +221,13 @@ export class MemStorage implements IStorage {
   async getGuestLink(token: string): Promise<GuestLink | undefined> {
     const link = this.guestLinks.get(token);
     if (!link) return undefined;
-    
+
     // Check if expired
     if (link.expiresAt < new Date()) {
       this.guestLinks.delete(token);
       return undefined;
     }
-    
+
     return link;
   }
 
@@ -247,8 +247,8 @@ let storage: IStorage = new MemStorage();
 export async function initializeStorage(env?: any) {
   // If env is provided, we can use it to check for variables
   // Or assume process.env is populated by middleware
-  
-  const supabaseUrl = process.env.VITE_SUPABASE_URL || env?.VITE_SUPABASE_URL;
+
+  const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || env?.VITE_SUPABASE_URL || env?.SUPABASE_URL;
 
   if (storage instanceof MemStorage && supabaseUrl) {
     console.log(`[storage] Upgrading to Supabase storage`);
