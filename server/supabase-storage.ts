@@ -86,7 +86,7 @@ export class SupabaseStorage implements IStorage {
             id: dbForm.id,
             user_id: dbForm.user_id || null, // Removed from DB schema but required by type
             original_url: dbForm.original_form_url || structure.originalUrl,
-            beautified_url: dbForm.beautified_url || structure.beautified_url || structure.beautifiedUrl || null,
+            beautified_url: dbForm.beautified_url || structure.beautified_url || structure.beautifiedUrl || `/f/${dbForm.id.replace(/-/g, '').substring(0, 8)}`,
             title: dbForm.title || structure.title || "Untitled Form",
             description: dbForm.description || structure.description || null,
             action_url: dbForm.action_url || structure.action_url || structure.actionUrl || null,
@@ -170,6 +170,9 @@ export class SupabaseStorage implements IStorage {
             throw new Error(`Failed to create form: ${error.message}`);
         }
 
+        // Fire-and-forget: Ensure beautified_url is stored in the column (defensive against silent column insert failures)
+        void Promise.resolve(supabaseAdmin.from('forms').update({ beautified_url: beautifiedUrl }).eq('id', data.id));
+
         return this.mapDatabaseFormToAppForm(data);
     }
 
@@ -214,10 +217,18 @@ export class SupabaseStorage implements IStorage {
     }
 
     async getFormByBeautifiedUrl(beautifiedUrl: string): Promise<Form | undefined> {
-        // Search inside the structure JSONB column
-        // Note: beautified_url in structure might be stored as 'beautified_url' or 'beautifiedUrl' depending on how it was saved.
-        // We search for both just in case, or standardize. We standardized on 'beautified_url' in createForm.
+        // 1. Search by the direct beautified_url column first
+        const { data: directData } = await supabaseAdmin
+            .from('forms')
+            .select('*')
+            .eq('beautified_url', beautifiedUrl)
+            .maybeSingle();
 
+        if (directData) {
+            return this.mapDatabaseFormToAppForm(directData);
+        }
+
+        // 2. Search inside structure JSONB column
         const { data, error } = await supabaseAdmin
             .from('forms')
             .select('*')
@@ -226,6 +237,23 @@ export class SupabaseStorage implements IStorage {
 
         if (data) {
             return this.mapDatabaseFormToAppForm(data);
+        }
+
+        // 3. Try to find by the deterministic ID-based short code (/f/XXXXXXXX)
+        // The short code is the first 8 chars of the UUID with dashes removed
+        const shortCodeMatch = beautifiedUrl.match(/\/f\/([a-f0-9]{8})$/i);
+        if (shortCodeMatch) {
+            const shortCode = shortCodeMatch[1];
+            // Search for forms whose uuid starts with the matching pattern
+            const { data: idData } = await supabaseAdmin
+                .from('forms')
+                .select('*')
+                .ilike('id', `${shortCode.substring(0, 8)}%`)
+                .maybeSingle();
+
+            if (idData) {
+                return this.mapDatabaseFormToAppForm(idData);
+            }
         }
 
         return undefined;
