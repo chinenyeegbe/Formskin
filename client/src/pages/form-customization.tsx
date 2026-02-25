@@ -100,16 +100,21 @@ export default function FormCustomization() {
   });
 
   const handleThemeChange = (theme: string) => {
+    let finalTheme = theme;
     if (theme === 'custom') {
       // Get the custom color from the CustomizationSidebar component
       const customColorInput = document.querySelector('input[type="color"]') as HTMLInputElement;
       const customColor = customColorInput?.value || '#6366f1';
-      setSelectedTheme(`custom_${customColor.replace('#', '')}`);
+      finalTheme = `custom_${customColor.replace('#', '')}`;
+      setSelectedTheme(finalTheme);
       applyTheme('custom', customColor);
     } else {
       setSelectedTheme(theme);
       applyTheme(theme);
     }
+
+    // Actually save the theme so it persists on shared/published links
+    updateFormMutation.mutate({ theme: finalTheme });
   };
 
   // Generate guest link removed (now handled in publish modal)

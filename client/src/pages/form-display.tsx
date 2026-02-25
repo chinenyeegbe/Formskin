@@ -304,6 +304,7 @@ export default function FormDisplay() {
         let targetSectionId: string | null = null;
         let shouldSubmit = false;
 
+        // 1. Check for question-level conditional routing
         for (const q of sectionQuestions) {
           if (q.type === 'multiple_choice' || q.type === 'dropdown') {
             const fieldNameVal = q.field_name || q.fieldName || q.id;
@@ -327,6 +328,18 @@ export default function FormDisplay() {
                 }
               }
             }
+          }
+        }
+
+        // 2. Fallback to section-level routing if no question-level logic triggered a route choice
+        if (!targetSectionId && !shouldSubmit && (currentSection as any).goToSection) {
+          const sectionRoute = (currentSection as any).goToSection;
+          if (sectionRoute === "1") {
+            shouldSubmit = true;
+          } else if (sectionRoute === "-3") {
+            shouldSubmit = true;
+          } else if (sectionRoute !== "2") {
+            targetSectionId = sectionRoute;
           }
         }
 

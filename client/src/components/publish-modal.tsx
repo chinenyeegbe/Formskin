@@ -35,6 +35,11 @@ export function PublishModal({ isOpen, onClose, formId, formTitle, selectedTheme
             const payload = draftPayload || JSON.parse(sessionStorage.getItem(`draft_form_${formId}`) || '{}')
             if (!payload.form) throw new Error("No draft data found")
 
+            // Ensure the currently selected theme is injected into the payload
+            if (selectedTheme) {
+                payload.form.theme = selectedTheme;
+            }
+
             // The exact endpoint added to routes.ts
             const response = await apiRequest("POST", "/api/publish", payload)
             if (!response.ok) {

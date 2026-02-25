@@ -116,7 +116,7 @@ export interface Question {
   section_id?: string | null;
   description?: string | null;
   grid_columns?: any | null;
-  
+
   // CamelCase aliases
   formId?: string;
   orderIndex?: number;
@@ -259,6 +259,7 @@ export interface FormSection {
   id: string;
   title: string;
   description?: string;
+  goToSection?: string;
 }
 
 // Type aliases for insert operations

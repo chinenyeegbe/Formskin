@@ -536,7 +536,8 @@ export class GoogleFormParser {
           title: item[1] || '',
           description: item[2] || undefined,
           order: sectionOrder++,
-          questionIds: []
+          questionIds: [],
+          goToSection: typeof item[5] !== 'undefined' && item[5] !== null ? item[5].toString() : undefined
         });
       }
     });
