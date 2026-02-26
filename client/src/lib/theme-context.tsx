@@ -56,30 +56,49 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [customColor, setCustomColor] = useState('#6366f1');
 
   const applyTheme = (themeName: string, customColorValue?: string) => {
-    if (themeName === 'custom') {
-      const colorToUse = customColorValue || customColor;
+    if (themeName === 'custom' || themeName.startsWith('custom_')) {
+      const colorToUse = themeName.startsWith('custom_')
+        ? `#${themeName.slice(7)}`
+        : (customColorValue || customColor);
       const hsl = hexToHsl(colorToUse);
-      
+
       // Apply custom color
       document.documentElement.style.setProperty('--primary', `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`);
       document.documentElement.style.setProperty('--primary-hover', `hsl(${hsl.h}, ${hsl.s}%, ${Math.max(hsl.l - 10, 0)}%)`);
       document.documentElement.style.setProperty('--ring', `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`);
-      
-      if (customColorValue) {
-        setCustomColor(customColorValue);
+
+      // Light variants for background
+      document.documentElement.style.setProperty('--primary-50', `hsl(${hsl.h}, ${hsl.s}%, 95%)`);
+      document.documentElement.style.setProperty('--primary-100', `hsl(${hsl.h}, ${hsl.s}%, 90%)`);
+
+      if (themeName.startsWith('custom_')) {
+        setCustomColor(colorToUse);
+        setTheme('custom');
+      } else {
+        if (customColorValue) {
+          setCustomColor(customColorValue);
+        }
+        setTheme('custom');
       }
     } else {
       const colors = themeColors[themeName as keyof typeof themeColors] || themeColors.indigo;
-      
+
       // Update CSS custom properties
       document.documentElement.style.setProperty('--primary', colors.primary);
       document.documentElement.style.setProperty('--primary-hover', colors.primaryHover);
-      
+
       // Update ring color for focus states
       document.documentElement.style.setProperty('--ring', colors.primary);
+
+      // Light variants for background
+      const match = colors.primary.match(/hsl\(([^,]+),\s*([^,]+),\s*([^)]+)\)/);
+      if (match) {
+        document.documentElement.style.setProperty('--primary-50', `hsl(${match[1]}, ${match[2]}, 95%)`);
+        document.documentElement.style.setProperty('--primary-100', `hsl(${match[1]}, ${match[2]}, 90%)`);
+      }
+
+      setTheme(themeName);
     }
-    
-    setTheme(themeName);
   };
 
   useEffect(() => {

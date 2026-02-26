@@ -29,6 +29,8 @@ export default function FormCustomization() {
   const themeParam = urlParams.get('theme');
   const [selectedTheme, setSelectedTheme] = useState(themeParam || "indigo");
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [liveTitle, setLiveTitle] = useState<string | null>(null);
+  const [liveDescription, setLiveDescription] = useState<string | null>(null);
   const { applyTheme } = useTheme();
 
   const { data, isLoading } = useQuery<{ success: boolean; data: { form: Form; questions: Question[] } }>({
@@ -230,7 +232,7 @@ export default function FormCustomization() {
         {/* Preview Section */}
         <div className="flex-1 p-6 overflow-y-auto">
           <FormPreview
-            form={form}
+            form={{ ...form, title: liveTitle ?? form.title, description: liveDescription ?? form.description } as Form}
             questions={questions}
             theme={selectedTheme}
             currentQuestionIndex={currentQuestionIndex}
@@ -247,6 +249,10 @@ export default function FormCustomization() {
             onIntroPageChange={handleIntroPageChange}
             onEndPageChange={handleEndPageChange}
             onFormDetailsChange={handleFormDetailsChange}
+            onLiveDetailsChange={(details) => {
+              if (details.title !== undefined) setLiveTitle(details.title);
+              if (details.description !== undefined) setLiveDescription(details.description);
+            }}
             onPublishShare={() => setShowPublishModal(true)}
           />
         </div>
@@ -273,6 +279,10 @@ export default function FormCustomization() {
               onIntroPageChange={handleIntroPageChange}
               onEndPageChange={handleEndPageChange}
               onFormDetailsChange={handleFormDetailsChange}
+              onLiveDetailsChange={(details) => {
+                if (details.title !== undefined) setLiveTitle(details.title);
+                if (details.description !== undefined) setLiveDescription(details.description);
+              }}
               onPublishShare={() => setShowPublishModal(true)}
             />
           </SheetContent>

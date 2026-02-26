@@ -33,10 +33,10 @@ app.use("*", async (c, next) => {
             }
         }
     }
-    
+
     // Initialize storage with the environment variables
     await initializeStorage(c.env);
-    
+
     await next();
 });
 
@@ -85,8 +85,8 @@ app.post("/api/webhooks/paddle", async (c) => {
 });
 
 // Mount routes
-app.route("/", honoRoutes);
 app.route("/", supabaseRoutes);
+app.route("/", honoRoutes);
 
 // Auth session endpoint
 import { requireAuth } from "./hono-auth.js";
@@ -117,7 +117,7 @@ app.get("*", async (c) => {
     if (path.startsWith('/api/')) {
         return c.notFound();
     }
-    
+
     // Prevent access to internal worker files
     if (path === '/_worker.js' || path.endsWith('.map')) {
         return c.notFound();
@@ -171,7 +171,7 @@ export default {
                 }
             }
         }
-        
+
         // Ensure storage is initialized with correct environment variables
         await initializeStorage();
 

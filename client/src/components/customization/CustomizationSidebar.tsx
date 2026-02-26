@@ -22,6 +22,7 @@ interface CustomizationSidebarProps {
   onIntroPageChange: (enabled: boolean, data?: any) => void
   onEndPageChange: (enabled: boolean, data?: any) => void
   onFormDetailsChange: (data: { title?: string; description?: string }) => void
+  onLiveDetailsChange?: (data: { title?: string; description?: string }) => void
   onPublishShare: () => void
 }
 
@@ -43,6 +44,7 @@ export function CustomizationSidebar({
   onIntroPageChange,
   onEndPageChange,
   onFormDetailsChange,
+  onLiveDetailsChange,
   onPublishShare
 }: CustomizationSidebarProps) {
   const { user } = useAuth()
@@ -173,7 +175,10 @@ export function CustomizationSidebar({
                 <Label className="text-xs font-medium">Form Title</Label>
                 <Input
                   value={formTitle}
-                  onChange={(e) => setFormTitle(e.target.value)}
+                  onChange={(e) => {
+                    setFormTitle(e.target.value);
+                    if (onLiveDetailsChange) onLiveDetailsChange({ title: e.target.value });
+                  }}
                   placeholder="Enter form title"
                   className="text-sm"
                 />
@@ -182,7 +187,10 @@ export function CustomizationSidebar({
                 <Label className="text-xs font-medium">Form Description</Label>
                 <Textarea
                   value={formDescription}
-                  onChange={(e) => setFormDescription(e.target.value)}
+                  onChange={(e) => {
+                    setFormDescription(e.target.value);
+                    if (onLiveDetailsChange) onLiveDetailsChange({ description: e.target.value });
+                  }}
                   placeholder="Enter form description (optional)"
                   className="text-sm min-h-[80px] resize-none"
                 />

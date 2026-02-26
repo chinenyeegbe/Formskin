@@ -61,7 +61,7 @@ export function FormPreview({ form, questions, theme, currentQuestionIndex, onQu
 
         {/* Actual Interactive Form Preview */}
         {showActualPreview && currentQuestion ? (
-          <div className="border rounded-lg bg-gradient-to-br from-indigo-50 via-white to-purple-50 min-h-[500px] overflow-hidden">
+          <div className="border rounded-lg bg-[linear-gradient(to_bottom_right,var(--primary-50),#ffffff,var(--primary-100))] min-h-[500px] overflow-hidden">
             <div className="h-full flex flex-col">
               {/* Preview Progress Bar */}
               <div className="p-4 border-b bg-white/80">

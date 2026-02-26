@@ -21,6 +21,7 @@ import Terms from "@/pages/terms";
 import Cookies from "@/pages/cookies";
 import HowItWorks from "@/pages/how-it-works";
 import Features from "@/pages/features";
+import Settings from "@/pages/settings";
 import { AuthCallback } from "@/pages/auth-callback";
 
 function Router() {
@@ -42,6 +43,7 @@ function Router() {
           <Route path="/cookies" component={Cookies} />
           <Route path="/how-it-works" component={HowItWorks} />
           <Route path="/features" component={Features} />
+          <Route path="/settings" component={Settings} />
           <Route path="/auth/callback" component={AuthCallback} />
           <Route component={NotFound} />
         </Switch>

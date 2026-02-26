@@ -150,7 +150,7 @@ export default function GuestFormDisplay() {
     const errorMsg = queryError as any;
     const isExpired = errorMsg?.message?.includes('expired') || errorMsg?.message?.includes('not found');
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50">
+      <div className="min-h-screen flex items-center justify-center bg-[linear-gradient(to_bottom_right,var(--primary-50),#ffffff,var(--primary-100))]">
         <div className="max-w-md w-full mx-4 text-center">
           <div className="bg-white rounded-2xl shadow-xl p-8">
             <Clock className="w-16 h-16 text-gray-400 mx-auto mb-4" />
@@ -181,7 +181,7 @@ export default function GuestFormDisplay() {
   // Show intro page
   if (showIntroPage && form.introPage?.enabled) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50">
+      <div className="min-h-screen flex items-center justify-center bg-[linear-gradient(to_bottom_right,var(--primary-50),#ffffff,var(--primary-100))]">
         <div className="max-w-2xl w-full mx-4">
           <div className="bg-white rounded-2xl shadow-xl p-8 md:p-12">
             <div className="mb-6">
@@ -216,7 +216,7 @@ export default function GuestFormDisplay() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 py-12 px-4">
+    <div className="min-h-screen bg-[linear-gradient(to_bottom_right,var(--primary-50),#ffffff,var(--primary-100))] py-12 px-4">
       <div className="max-w-2xl mx-auto">
         {expiresAt && (
           <div className="flex items-center gap-2 text-sm text-gray-600 mb-4 bg-blue-50 p-3 rounded-lg">

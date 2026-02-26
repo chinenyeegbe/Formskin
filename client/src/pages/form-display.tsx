@@ -173,11 +173,7 @@ export default function FormDisplay() {
   useEffect(() => {
     const themeToApply = themeParam || form?.theme;
     if (themeToApply) {
-      if (themeToApply.startsWith('custom_')) {
-        applyTheme('custom', `#${themeToApply.slice(7)}`);
-      } else {
-        applyTheme(themeToApply);
-      }
+      applyTheme(themeToApply);
     }
   }, [themeParam, form?.theme, applyTheme]);
 
@@ -420,7 +416,7 @@ export default function FormDisplay() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50">
+      <div className="min-h-screen flex items-center justify-center bg-[linear-gradient(to_bottom_right,var(--primary-50),#ffffff,var(--primary-100))]">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-4 border-primary border-t-transparent mx-auto mb-4"></div>
           <p className="text-gray-600">Loading form...</p>
@@ -433,7 +429,7 @@ export default function FormDisplay() {
   if (isFormExpired && signupModalContext === "expired") {
     return (
       <>
-        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50">
+        <div className="min-h-screen flex items-center justify-center bg-[linear-gradient(to_bottom_right,var(--primary-50),#ffffff,var(--primary-100))]">
           <div className="text-center">
             <p className="text-gray-600 mb-4">This form link has expired.</p>
             <Button onClick={() => navigate("/")}>Go Home</Button>
@@ -450,7 +446,7 @@ export default function FormDisplay() {
 
   if (!form || questions.length === 0) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50">
+      <div className="min-h-screen flex items-center justify-center bg-[linear-gradient(to_bottom_right,var(--primary-50),#ffffff,var(--primary-100))]">
         <div className="text-center">
           <p className="text-gray-600 mb-4">Form not found or has no questions</p>
           <Button onClick={() => navigate("/")}>Go Home</Button>
@@ -462,7 +458,7 @@ export default function FormDisplay() {
   // Introduction page component
   if (shouldShowIntroPage) {
     return (
-      <section className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50">
+      <section className="min-h-screen flex items-center justify-center bg-[linear-gradient(to_bottom_right,var(--primary-50),#ffffff,var(--primary-100))]">
         <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 w-full text-center">
           <div className="bg-white rounded-2xl shadow-xl p-8 md:p-12 border border-gray-100">
             <div className="mb-8">
@@ -498,7 +494,7 @@ export default function FormDisplay() {
   // Success state for embed mode
   if (currentQuestionIndex === -1 && isEmbedMode) {
     return (
-      <section className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50">
+      <section className="min-h-screen flex items-center justify-center bg-[linear-gradient(to_bottom_right,var(--primary-50),#ffffff,var(--primary-100))]">
         <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 w-full text-center">
           <div className="bg-white rounded-2xl shadow-xl p-8 md:p-12 border border-gray-100">
             <div className="mb-8">
@@ -523,7 +519,7 @@ export default function FormDisplay() {
 
   return (
     <>
-      <section className={`min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50 ${isEmbedMode ? '' : 'pt-16'}`}>
+      <section className={`min-h-screen flex items-center justify-center bg-[linear-gradient(to_bottom_right,var(--primary-50),#ffffff,var(--primary-100))] ${isEmbedMode ? '' : 'pt-16'}`}>
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
 
           {/* Touchpoint 2: Banner for expiring forms */}

@@ -19,6 +19,8 @@
   --popover-foreground: hsl(225, 12%, 6%);
 
   /* Deep Teal #0F766E - HSL(175, 76, 26) */
+  --primary-50: hsl(175, 76%, 95%);
+  --primary-100: hsl(175, 76%, 90%);
   --primary: hsl(175, 76%, 26%);
   --primary-hover: hsl(175, 76%, 22%);
   /* Darker shade */
@@ -69,6 +71,8 @@
   --popover-foreground: hsl(60, 10%, 95%);
 
   /* Same Deep Teal, slightly lighter */
+  --primary-50: hsl(175, 76%, 15%);
+  --primary-100: hsl(175, 76%, 20%);
   --primary: hsl(175, 76%, 30%);
   --primary-hover: hsl(175, 76%, 26%);
   --primary-foreground: hsl(0, 0%, 100%);

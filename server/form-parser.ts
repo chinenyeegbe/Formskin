@@ -413,10 +413,16 @@ export class GoogleFormParser {
     return 'Untitled Form';
   }
 
-  /**
-   * Extract form description
-   */
   private extractDescription(): string | undefined {
+    // 1. First try pulling directly from the embedded javascript payload
+    if (this.jsFormData && Array.isArray(this.jsFormData[1])) {
+      const parsedDescription = this.jsFormData[1][0];
+      if (typeof parsedDescription === 'string' && parsedDescription.trim()) {
+        return parsedDescription.trim();
+      }
+    }
+
+    // 2. Fallback to DOM selectors
     const descriptionSelectors = [
       '.freebirdFormviewerViewHeaderDescription',
       '.freebirdFormviewerViewHeaderDescriptionText',
