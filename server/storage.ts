@@ -1,4 +1,4 @@
-import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse, type User, type UpsertUser, type GuestLink, type InsertGuestLink, type Payment, type DiscoverForm, type AnalyticsEvent, type InsertAnalyticsEvent } from "@shared/schema";
+import { type Form, type Question, type InsertForm, type InsertQuestion, type User, type UpsertUser, type GuestLink, type InsertGuestLink, type AnalyticsEvent, type InsertAnalyticsEvent } from "@shared/schema";
 import { log } from "./utils/log";
 
 export interface IStorage {
@@ -19,9 +19,8 @@ export interface IStorage {
   getQuestionsByFormId(formId: string): Promise<Question[]>;
   deleteQuestionsByFormId(formId: string): Promise<void>;
 
-  // Response operations
-  createResponse(response: InsertResponse): Promise<Response>;
-  getResponsesByFormId(formId: string): Promise<Response[]>;
+  // Form claim operations
+  createFormClaim(formId: string, userId: string | null): Promise<void>;
 
   // Analytics operations
   createAnalyticsEvent(event: InsertAnalyticsEvent): Promise<AnalyticsEvent>;
@@ -37,7 +36,6 @@ export class MemStorage implements IStorage {
   private users: Map<string, User>;
   private forms: Map<string, Form>;
   private questions: Map<string, Question>;
-  private responses: Map<string, Response>;
   private analyticsEvents: Map<string, AnalyticsEvent>;
   private guestLinks: Map<string, GuestLink>;
 
@@ -45,7 +43,6 @@ export class MemStorage implements IStorage {
     this.users = new Map();
     this.forms = new Map();
     this.questions = new Map();
-    this.responses = new Map();
     this.analyticsEvents = new Map();
     this.guestLinks = new Map();
   }
@@ -161,23 +158,9 @@ export class MemStorage implements IStorage {
     }
   }
 
-  async createResponse(insertResponse: InsertResponse): Promise<Response> {
-    const id = globalThis.crypto.randomUUID();
-    const response: Response = {
-      id,
-      form_id: (insertResponse as any).formId,
-      question_id: (insertResponse as any).questionId,
-      value: (insertResponse as any).value,
-      created_at: new Date().toISOString()
-    };
-    this.responses.set(id, response);
-    return response;
-  }
-
-  async getResponsesByFormId(formId: string): Promise<Response[]> {
-    return Array.from(this.responses.values())
-      .filter(response => response.form_id === formId)
-      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  // Form claims (no-op in memory storage)
+  async createFormClaim(formId: string, userId: string | null): Promise<void> {
+    log(`[MemStorage] Form claim created for form ${formId} (user: ${userId})`);
   }
 
   // Analytics operations

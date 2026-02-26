@@ -376,6 +376,51 @@ app.post('/api/publish', async (c) => {
                     console.warn(`Failed to save question: ${qErr}`);
                 }
             }
+
+            // Create form claim for ownership attribution
+            try {
+                await storage.createFormClaim(savedForm.id, null);
+            } catch (claimErr) {
+                console.warn('Failed to create form claim:', claimErr);
+            }
+        } else {
+            // Form already exists — apply any customization updates from the payload
+            const needsUpdate =
+                (form.theme && form.theme !== savedForm.theme) ||
+                (form.title && form.title !== savedForm.title) ||
+                (form.description !== undefined && form.description !== savedForm.description);
+
+            if (needsUpdate) {
+                const updatedForm = {
+                    ...savedForm,
+                    theme: form.theme || savedForm.theme,
+                    title: form.title || savedForm.title,
+                    description: form.description !== undefined ? form.description : savedForm.description,
+                };
+                const result = await storage.updateForm(savedForm.id, updatedForm);
+                if (result) savedForm = result;
+                log(`Updated existing form ${savedForm.id} with new customizations`, 'hono-routes');
+            }
+
+            // Re-sync questions in case parsing has improved
+            try {
+                await storage.deleteQuestionsByFormId(savedForm.id);
+                for (const question of questions) {
+                    await storage.createQuestion({
+                        formId: savedForm.id,
+                        fieldName: question.fieldName || question.field_name || undefined,
+                        title: question.text || question.title || 'Untitled Question',
+                        description: question.description || null,
+                        type: question.type,
+                        required: question.required,
+                        options: question.options || null,
+                        orderIndex: question.order || question.order_index || 0,
+                        sectionId: question.sectionId || question.section_id || null
+                    });
+                }
+            } catch (qErr) {
+                console.warn('Failed to re-sync questions:', qErr);
+            }
         }
 
         // Generate return links

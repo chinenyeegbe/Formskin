@@ -51,13 +51,8 @@ export const questions = pgTable("questions", {
   gridColumns: jsonb("grid_columns"),
 });
 
-export const responses = pgTable("responses", {
-  id: text("id").primaryKey(),
-  formId: text("form_id").notNull(),
-  questionId: text("question_id").notNull(),
-  value: text("value"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+
+
 
 export const guestLinks = pgTable("guest_links", {
   id: text("id").primaryKey(),
@@ -126,13 +121,8 @@ export interface Question {
   gridColumns?: any | null;
 }
 
-export interface Response {
-  id: string;
-  form_id: string;
-  question_id: string;
-  value: string | null;
-  created_at: string;
-}
+
+
 
 export interface Payment {
   id: string;
@@ -248,11 +238,8 @@ export const insertQuestionSchema = z.object({
   gridColumns: z.any().optional(),
 });
 
-export const insertResponseSchema = z.object({
-  formId: z.string(),
-  questionId: z.string(),
-  value: z.string().nullable().optional(),
-});
+
+
 
 // Interface for sections
 export interface FormSection {
@@ -265,7 +252,6 @@ export interface FormSection {
 // Type aliases for insert operations
 export type InsertForm = z.infer<typeof insertFormSchema>;
 export type InsertQuestion = z.infer<typeof insertQuestionSchema>;
-export type InsertResponse = z.infer<typeof insertResponseSchema>;
 
 export interface AnalyticsEvent {
   id: string;

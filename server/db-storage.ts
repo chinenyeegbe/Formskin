@@ -1,6 +1,6 @@
 import { db } from "./db";
-import { forms, questions, responses, users, guestLinks, analyticsEvents } from "@shared/schema";
-import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse, type User, type UpsertUser, type GuestLink, type InsertGuestLink, type AnalyticsEvent, type InsertAnalyticsEvent } from "@shared/schema";
+import { forms, questions, users, guestLinks, analyticsEvents } from "@shared/schema";
+import { type Form, type Question, type InsertForm, type InsertQuestion, type User, type UpsertUser, type GuestLink, type InsertGuestLink, type AnalyticsEvent, type InsertAnalyticsEvent } from "@shared/schema";
 import { eq, lt, desc, or, like } from "drizzle-orm";
 import type { IStorage } from "./storage";
 
@@ -170,31 +170,9 @@ export class DbStorage implements IStorage {
     await db.delete(questions).where(eq(questions.formId, formId));
   }
 
-  async createResponse(insertResponse: InsertResponse): Promise<Response> {
-    const id = globalThis.crypto.randomUUID();
-    // InsertResponse from shared/schema might be inferred differently, but here we expect single answer
-    // based on usage in server/routes.ts and MemStorage implementation.
-
-    const responseData = {
-      id,
-      formId: insertResponse.formId,
-      questionId: insertResponse.questionId,
-      value: insertResponse.value,
-      createdAt: new Date()
-    };
-
-    await db.insert(responses).values([responseData]);
-
-    // Return the created response
-    const createdResponse = await db.select().from(responses).where(eq(responses.id, id)).limit(1);
-    return createdResponse[0] as unknown as Response;
-  }
-
-  async getResponsesByFormId(formId: string): Promise<Response[]> {
-    const result = await db.select().from(responses)
-      .where(eq(responses.formId, formId))
-      .orderBy(responses.createdAt);
-    return result as unknown as Response[];
+  // Form claims (no-op in db-storage — Supabase handles this)
+  async createFormClaim(formId: string, userId: string | null): Promise<void> {
+    console.log(`[DbStorage] Form claim for form ${formId} (user: ${userId})`);
   }
 
   // Analytics operations

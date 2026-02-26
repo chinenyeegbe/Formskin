@@ -23,15 +23,15 @@ app.get('/api/forms/my-forms', requireAuth, async (c) => {
   try {
     const user = c.get('user');
     const userId = user.id;
-    
+
     const { data: forms, error } = await supabaseAdmin
       .from('forms')
       .select('*')
       .eq('user_id', userId)
       .order('created_at', { ascending: false });
-    
+
     if (error) throw error;
-    
+
     return c.json(forms || []);
   } catch (error: any) {
     console.error('Get forms error:', error);
@@ -44,28 +44,28 @@ app.get('/api/forms/limit', requireAuth, async (c) => {
   try {
     const user = c.get('user');
     const userId = user.id;
-    
+
     // Get user's payment status
     const { data: payment } = await supabaseAdmin
       .from('payments')
       .select('*')
       .eq('user_id', userId)
       .single();
-    
+
     const isPremium = payment?.is_premium || false;
     const limit = isPremium ? 999999 : 3; // Unlimited for premium, 3 for free
-    
+
     // Count non-archived forms
     const { count, error } = await supabaseAdmin
       .from('forms')
       .select('*', { count: 'exact', head: true })
       .eq('user_id', userId)
       .eq('is_archived', false);
-    
+
     if (error) throw error;
-    
+
     const formCount = count || 0;
-    
+
     return c.json({
       formCount,
       limit,
@@ -86,7 +86,7 @@ app.post('/api/forms/save', optionalAuth, async (c) => {
     const user = c.get('user');
     const userId = user?.id;
     const isAnonymous = !userId;
-    
+
     // If authenticated, check form limit
     if (userId) {
       const { data: payment } = await supabaseAdmin
@@ -94,33 +94,33 @@ app.post('/api/forms/save', optionalAuth, async (c) => {
         .select('*')
         .eq('user_id', userId)
         .single();
-      
+
       const isPremium = payment?.is_premium || false;
-      
+
       if (!isPremium) {
         const { count } = await supabaseAdmin
           .from('forms')
           .select('*', { count: 'exact', head: true })
           .eq('user_id', userId)
           .eq('is_archived', false);
-        
+
         if ((count || 0) >= 3) {
-          return c.json({ 
+          return c.json({
             error: 'FREE_LIMIT_REACHED',
-            message: 'You have reached the free tier limit of 3 forms. Please upgrade to create more.' 
+            message: 'You have reached the free tier limit of 3 forms. Please upgrade to create more.'
           }, 403);
         }
       }
     }
-    
+
     // Generate unique beautified URL
     const beautifiedUrl = `/form/${nanoid(10)}`;
-    
+
     // Calculate expiry for anonymous forms (24 hours)
-    const expiresAt = isAnonymous 
+    const expiresAt = isAnonymous
       ? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
       : null;
-    
+
     const formData = {
       user_id: userId || null,
       original_url: parsedBody.originalUrl,
@@ -136,26 +136,43 @@ app.post('/api/forms/save', optionalAuth, async (c) => {
       is_archived: false,
       expires_at: expiresAt,
     };
-    
+
     const { data: form, error } = await supabaseAdmin
       .from('forms')
       .insert(formData)
       .select()
       .single();
-    
+
     if (error) throw error;
-    
+
+    // Create form claim for ownership attribution
+    if (userId && form) {
+      try {
+        await supabaseAdmin
+          .from('form_claims')
+          .insert({
+            form_id: form.id,
+            claimed_by_user_id: userId,
+            workspace_id: null,
+            claim_status: 'approved',
+            claimed_at: new Date()
+          });
+      } catch (claimErr) {
+        console.warn('Failed to create form claim:', claimErr);
+      }
+    }
+
     return c.json({
       ...form,
       expiresAt: isAnonymous ? expiresAt : null,
     });
   } catch (error: any) {
     console.error('Save form error:', error);
-    
+
     if (error instanceof z.ZodError) {
       return c.json({ error: 'Invalid form data' }, 400);
     }
-    
+
     return c.json({ error: 'Failed to save form' }, 500);
   }
 });
@@ -166,7 +183,7 @@ app.post('/api/forms/:id/archive', requireAuth, async (c) => {
     const id = c.req.param('id');
     const user = c.get('user');
     const userId = user.id;
-    
+
     const { data, error } = await supabaseAdmin
       .from('forms')
       .update({ is_archived: true, updated_at: new Date().toISOString() })
@@ -174,13 +191,13 @@ app.post('/api/forms/:id/archive', requireAuth, async (c) => {
       .eq('user_id', userId)
       .select()
       .single();
-    
+
     if (error) throw error;
-    
+
     if (!data) {
       return c.json({ error: 'Form not found or unauthorized' }, 404);
     }
-    
+
     return c.json(data);
   } catch (error: any) {
     console.error('Archive form error:', error);
@@ -193,45 +210,45 @@ app.get('/api/forms/by-id/:id', optionalAuth, async (c) => {
   try {
     const id = c.req.param('id');
     const user = c.get('user');
-    
+
     const { data: form, error } = await supabaseAdmin
       .from('forms')
       .select('*')
       .eq('id', id)
       .single();
-    
+
     if (error) throw error;
-    
+
     if (!form) {
       return c.json({ error: 'Form not found' }, 404);
     }
-    
+
     // Check if archived
     if (form.is_archived) {
       return c.json({ error: 'FORM_ARCHIVED', message: 'This form has been archived' }, 410);
     }
-    
+
     // Check if anonymous form expired
     if (form.is_anonymous) {
       const createdAt = new Date(form.created_at);
       const expiryTime = new Date(createdAt.getTime() + 24 * 60 * 60 * 1000);
-      
+
       if (new Date() > expiryTime) {
         // Auto-archive expired anonymous form
         await supabaseAdmin
           .from('forms')
           .update({ is_archived: true })
           .eq('id', id);
-        
+
         return c.json({ error: 'FORM_EXPIRED', message: 'This anonymous form has expired' }, 410);
       }
     }
-    
+
     // Check authorization for private forms
     if (form.user_id && (!user || form.user_id !== user.id)) {
       return c.json({ error: 'Unauthorized to view this form' }, 403);
     }
-    
+
     return c.json(form);
   } catch (error: any) {
     console.error('Get form by ID error:', error);
@@ -244,18 +261,18 @@ app.post('/api/payments/initialize', requireAuth, async (c) => {
   try {
     const user = c.get('user');
     const userId = user.id;
-    
+
     // Check if payment record exists
     const { data: existing } = await supabaseAdmin
       .from('payments')
       .select('*')
       .eq('user_id', userId)
       .single();
-    
+
     if (existing) {
       return c.json(existing);
     }
-    
+
     // Create new payment record
     const { data, error } = await supabaseAdmin
       .from('payments')
@@ -267,9 +284,9 @@ app.post('/api/payments/initialize', requireAuth, async (c) => {
       })
       .select()
       .single();
-    
+
     if (error) throw error;
-    
+
     return c.json(data);
   } catch (error: any) {
     console.error('Initialize payment error:', error);

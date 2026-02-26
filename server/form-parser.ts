@@ -394,13 +394,20 @@ export class GoogleFormParser {
    * Extract form title
    */
   private extractTitle(): string {
+    // 1. First try pulling directly from the embedded JavaScript payload
+    if (this.jsFormData && Array.isArray(this.jsFormData[1])) {
+      const parsedTitle = this.jsFormData[1][8];
+      if (typeof parsedTitle === 'string' && parsedTitle.trim()) {
+        return parsedTitle.trim();
+      }
+    }
+
+    // 2. Fallback to DOM selectors
     const titleSelectors = [
-      '[data-params*="title"]',
       '.freebirdFormviewerViewHeaderTitle',
       '.freebirdFormviewerViewHeaderTitleRow',
+      '.exportFormTitle',
       'h1',
-      '[role="heading"]',
-      '.exportFormTitle'
     ];
 
     for (const selector of titleSelectors) {

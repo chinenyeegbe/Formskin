@@ -844,29 +844,6 @@ router.patch('/api/forms/:id/customize', async (req, res) => {
 
 
 
-
-
-// Fetch stored responses for a form
-router.get('/api/forms/:id/responses', async (req, res) => {
-  try {
-    const formId = req.params.id;
-    if (!formId || typeof formId !== 'string') {
-      return res.status(400).json({ message: 'Invalid form id' });
-    }
-
-    const form = await storage.getForm(formId);
-    if (!form) {
-      return res.status(404).json({ message: 'Form not found' });
-    }
-
-    const responses = await storage.getResponsesByFormId(formId);
-    res.json({ formId, count: responses.length, responses });
-  } catch (error) {
-    console.error('Get responses error:', error);
-    res.status(500).json({ message: 'Failed to fetch responses' });
-  }
-});
-
 // Serve embed JavaScript
 router.get('/embed.js', (req, res) => {
   res.setHeader('Content-Type', 'application/javascript');
@@ -916,14 +893,8 @@ async function processFormSubmission(res: express.Response, formId: string, answ
       return res.status(404).json({ message: 'Form not found' });
     }
 
-    // Store response in our system - store each answer as individual response
-    for (const [fieldName, value] of Object.entries(answers)) {
-      await storage.createResponse({
-        formId,
-        questionId: fieldName, // Use field name as question ID for now
-        value: Array.isArray(value) ? value.join(', ') : String(value)
-      } as any);
-    }
+    // NOTE: Fyll does NOT store actual form responses — only behavioral analytics.
+    // Responses are submitted directly to Google Forms via the proxy below.
 
     // Get questions to properly map field names
     const questions = await storage.getQuestionsByFormId(formId);

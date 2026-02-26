@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "./supabase";
-import { type Form, type Question, type Response, type InsertForm, type InsertQuestion, type InsertResponse, type User, type UpsertUser, type GuestLink, type InsertGuestLink, type AnalyticsEvent, type InsertAnalyticsEvent } from "@shared/schema";
+import { type Form, type Question, type InsertForm, type InsertQuestion, type User, type UpsertUser, type GuestLink, type InsertGuestLink, type AnalyticsEvent, type InsertAnalyticsEvent } from "@shared/schema";
 import type { IStorage } from "./storage";
 import { extractFormId } from "./form-parser";
 
@@ -289,6 +289,8 @@ export class SupabaseStorage implements IStorage {
             .from('forms')
             .update({
                 structure: newStructure,
+                title: updatedForm.title,
+                description: updatedForm.description,
                 last_seen_at: new Date()
             })
             .eq('id', id)
@@ -379,72 +381,56 @@ export class SupabaseStorage implements IStorage {
         await supabaseAdmin.from('questions').delete().eq('form_id', formId);
     }
 
-    // Response operations
-    async createResponse(insertResponse: InsertResponse): Promise<Response> {
-        const id = globalThis.crypto.randomUUID();
-
-        const value = insertResponse.value === undefined || insertResponse.value === null
-            ? null
-            : typeof insertResponse.value === 'string'
-                ? insertResponse.value
-                : JSON.stringify(insertResponse.value);
-
-        // Check if responses table exists and structure.
-        // If responses table does not exist or has different schema, this will fail.
-        // Assuming 'responses' table from reference schema:
-        // id, form_id, question_id, value (text), submitted_at
-
-        const { data, error } = await supabaseAdmin
-            .from('responses')
-            .insert({
-                id,
-                form_id: insertResponse.formId,
-                question_id: insertResponse.questionId,
-                value,
-                submitted_at: new Date()
-            })
-            .select()
-            .single();
-
-        if (error) {
-            // Fallback: Check if response should be stored in JSONB or other format?
-            // For now, throw error to see what happens.
-            throw new Error(`Failed to create response: ${error.message}`);
+    // Form claim operations
+    async createFormClaim(formId: string, userId: string | null): Promise<void> {
+        try {
+            await supabaseAdmin
+                .from('form_claims')
+                .insert({
+                    form_id: formId,
+                    claimed_by_user_id: userId,
+                    workspace_id: null, // Will be linked when workspaces are active
+                    claim_status: 'approved',
+                    claimed_at: new Date()
+                });
+        } catch (err) {
+            console.warn('Failed to create form claim (table may not exist yet):', err);
         }
-
-        return data as Response;
     }
 
-    async getResponsesByFormId(formId: string): Promise<Response[]> {
-        const { data, error } = await supabaseAdmin
-            .from('responses')
-            .select('*')
-            .eq('form_id', formId)
-            .order('submitted_at', { ascending: false });
-
-        if (error) return [];
-        return data as Response[];
-    }
-
-    // Analytics operations
+    // Analytics operations — write to form_events table
     async createAnalyticsEvent(insertEvent: InsertAnalyticsEvent): Promise<AnalyticsEvent> {
         const id = globalThis.crypto.randomUUID();
         const { data, error } = await supabaseAdmin
-            .from('analytics_events')
+            .from('form_events')
             .insert({
                 id,
                 form_id: insertEvent.formId,
                 session_id: insertEvent.sessionId,
                 event_type: insertEvent.eventType,
-                step_index: insertEvent.stepIndex,
+                question_index: insertEvent.stepIndex,
                 question_id: insertEvent.questionId,
-                metadata: insertEvent.metadata,
-                timestamp: new Date()
+                device_type: insertEvent.metadata?.deviceType || null,
+                metadata: insertEvent.metadata || {},
+                created_at: new Date()
             })
             .select()
             .single();
 
-        if (error) throw new Error(`Failed to create analytics event: ${error.message}`);
+        if (error) {
+            console.warn('Failed to create form event:', error.message);
+            // Return a synthetic event so callers don't break
+            return {
+                id,
+                formId: insertEvent.formId,
+                sessionId: insertEvent.sessionId,
+                eventType: insertEvent.eventType,
+                stepIndex: insertEvent.stepIndex,
+                questionId: insertEvent.questionId,
+                metadata: insertEvent.metadata,
+                timestamp: new Date().toISOString()
+            } as AnalyticsEvent;
+        }
 
         const e = data as any;
         return {
@@ -452,37 +438,23 @@ export class SupabaseStorage implements IStorage {
             formId: e.form_id,
             sessionId: e.session_id,
             eventType: e.event_type,
-            stepIndex: e.step_index,
+            stepIndex: e.question_index,
             questionId: e.question_id,
             metadata: e.metadata,
-            timestamp: e.timestamp
+            timestamp: e.created_at
         } as AnalyticsEvent;
     }
 
     async getAnalyticsEvents(formId: string): Promise<AnalyticsEvent[]> {
         const { data, error } = await supabaseAdmin
-            .from('analytics_events')
+            .from('form_events')
             .select('*')
             .eq('form_id', formId)
-            .order('timestamp', { ascending: false });
+            .order('created_at', { ascending: false });
 
         if (error || !data) {
-            const legacy = await supabaseAdmin
-                .from('analytics')
-                .select('*')
-                .eq('form_id', formId)
-                .order('created_at', { ascending: true });
-            if (legacy.error) return [];
-            return (legacy.data || []).map((e: any) => ({
-                id: e.id,
-                formId: e.form_id,
-                sessionId: e.anonymous_id,
-                eventType: e.event,
-                stepIndex: e.metadata?.stepIndex,
-                questionId: e.metadata?.questionId,
-                metadata: e.metadata,
-                timestamp: e.created_at
-            })) as AnalyticsEvent[];
+            console.warn('Failed to get form events:', error?.message);
+            return [];
         }
 
         return data.map((e: any) => ({
@@ -490,10 +462,10 @@ export class SupabaseStorage implements IStorage {
             formId: e.form_id,
             sessionId: e.session_id,
             eventType: e.event_type,
-            stepIndex: e.step_index,
+            stepIndex: e.question_index,
             questionId: e.question_id,
             metadata: e.metadata,
-            timestamp: e.timestamp
+            timestamp: e.created_at
         })) as AnalyticsEvent[];
     }
 
