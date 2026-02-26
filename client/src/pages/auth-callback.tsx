@@ -1,34 +1,36 @@
 import { useEffect } from 'react'
 import { useLocation } from 'wouter'
-import { useAuth } from '@/contexts/AuthContext'
+import { useSupabaseAuth } from '@/contexts/SupabaseAuthContext'
 import { Card, CardContent } from '@/components/ui/card'
 import { CheckCircle, Loader2, XCircle } from 'lucide-react'
 
 export function AuthCallback() {
   const [, navigate] = useLocation()
-  const { user } = useAuth()
+  const { user } = useSupabaseAuth()
 
   useEffect(() => {
-    // Check URL for authentication results
-    const urlParams = new URLSearchParams(window.location.search)
+    // Check URL hash for authentication results (Supabase uses hash by default)
+    const hash = window.location.hash.substring(1)
+    const urlParams = new URLSearchParams(hash || window.location.search)
     const error = urlParams.get('error')
     const errorDescription = urlParams.get('error_description')
 
     if (error) {
       console.error('Auth error:', error, errorDescription)
-      // Redirect to home after a delay
-      setTimeout(() => navigate('/'), 3000)
+      // Redirect to signup after a delay
+      setTimeout(() => navigate('/signup'), 3000)
     } else if (user) {
-      // Successfully signed in, redirect to home
-      navigate('/')
+      // Successfully signed in, redirect to dashboard
+      navigate('/dashboard')
     } else {
       // Still processing authentication
-      setTimeout(() => {
+      const timeout = setTimeout(() => {
         if (!user) {
-          // If still no user after timeout, redirect to home
-          navigate('/')
+          // If still no user after timeout, redirect to signup
+          navigate('/signup')
         }
       }, 5000)
+      return () => clearTimeout(timeout)
     }
   }, [user, navigate])
 
