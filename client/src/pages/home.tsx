@@ -163,17 +163,13 @@ export default function Home() {
 
           <div className="mt-20">
             <p className="text-sm text-gray-600 font-semibold mb-8">Trusted by marketing teams, researchers, and educators</p>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 max-w-2xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-2xl mx-auto">
               <div className="text-center">
                 <div className="text-3xl font-bold text-primary">86%</div>
                 <p className="text-sm text-gray-600 mt-1">More responses</p>
               </div>
               <div className="text-center">
-                <div className="text-3xl font-bold text-primary">2M+</div>
-                <p className="text-sm text-gray-600 mt-1">Forms created</p>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl font-bold text-primary">5s</div>
+                <div className="text-3xl font-bold text-primary">30s</div>
                 <p className="text-sm text-gray-600 mt-1">Setup time</p>
               </div>
               <div className="text-center">
