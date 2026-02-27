@@ -59,9 +59,7 @@ export const openCheckout = (priceId: string, email?: string, userId?: string) =
   window.Paddle.Checkout.open({
     settings: {
       displayMode: "overlay",
-      theme: "light",
-      // Force Paddle to recognize a checkout URL in case dashboard settings haven't propagated
-      checkout: { url: "https://fyll.cc" }
+      theme: "light"
     },
     items: [{ priceId, quantity: 1 }],
     customer: { email },

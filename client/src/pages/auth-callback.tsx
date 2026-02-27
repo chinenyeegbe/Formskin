@@ -20,8 +20,13 @@ export function AuthCallback() {
       // Redirect to signup after a delay
       setTimeout(() => navigate('/signup'), 3000)
     } else if (user) {
-      // Successfully signed in, redirect to dashboard
-      navigate('/dashboard')
+      // Check if user was trying to complete a checkout before signing in
+      const checkoutIntent = localStorage.getItem('fyll_checkout_intent');
+      if (checkoutIntent) {
+        navigate('/pricing?action=checkout');
+      } else {
+        navigate('/dashboard');
+      }
     } else {
       // Still processing authentication
       const timeout = setTimeout(() => {

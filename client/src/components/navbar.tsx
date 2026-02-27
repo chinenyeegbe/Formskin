@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useSupabaseAuth } from "@/contexts/SupabaseAuthContext";
-import { Settings, LogOut, LayoutDashboard, ChevronDown, User } from "lucide-react";
+import { Settings, LogOut, LayoutDashboard, ChevronDown, User, CreditCard } from "lucide-react";
 
 export function Navbar() {
     const [location, navigate] = useLocation();
@@ -75,6 +75,14 @@ export function Navbar() {
                                 >
                                     <LayoutDashboard className="w-4 h-4" />
                                     Dashboard
+                                </button>
+                                <button
+                                    onClick={() => handleNavClick("/pricing")}
+                                    className={`flex items-center gap-1.5 transition-colors font-medium bg-transparent border-none cursor-pointer ${location === "/pricing" ? "text-primary" : "text-gray-600 hover:text-primary"
+                                        }`}
+                                >
+                                    <CreditCard className="w-4 h-4" />
+                                    Pricing
                                 </button>
                                 <button
                                     onClick={() => handleNavClick("/settings")}
@@ -190,6 +198,13 @@ export function Navbar() {
                             >
                                 <LayoutDashboard className="w-4 h-4" />
                                 Dashboard
+                            </button>
+                            <button
+                                onClick={() => handleNavClick("/pricing")}
+                                className="flex items-center gap-2 w-full text-left py-2 text-gray-600 hover:text-primary font-medium"
+                            >
+                                <CreditCard className="w-4 h-4" />
+                                Pricing
                             </button>
                             <button
                                 onClick={() => handleNavClick("/settings")}

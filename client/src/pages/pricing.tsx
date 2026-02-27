@@ -27,18 +27,40 @@ export default function Pricing() {
         initializePaddle();
     }, []);
 
+    // Auto-trigger checkout if user just logged in with a purchase intent
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('action') === 'checkout' && user) {
+            const intentStr = localStorage.getItem('fyll_checkout_intent');
+            if (intentStr) {
+                localStorage.removeItem('fyll_checkout_intent');
+                const priceId = import.meta.env.VITE_PADDLE_STARTER_PRICE_ID;
+                if (priceId) {
+                    // Small delay to ensure Paddle is initialized
+                    setTimeout(() => {
+                        openCheckout(priceId, user.email, user.id);
+                    }, 1500);
+                }
+            }
+        }
+    }, [user]);
+
     const handleStarterCheckout = () => {
-        // if (!user) {
-        //     window.location.href = `/signup?plan=starter&billing=${isAnnual ? 'yearly' : 'monthly'}`;
-        //     return;
-        // }
         const priceId = import.meta.env.VITE_PADDLE_STARTER_PRICE_ID;
-        if (!priceId) {
-            // Fallback to signup if Paddle isn't configured
-            window.location.href = `/signup?plan=starter&billing=${isAnnual ? 'yearly' : 'monthly'}`;
+        if (!user) {
+            // Save intent so post-login redirect brings them back to checkout
+            localStorage.setItem('fyll_checkout_intent', JSON.stringify({
+                priceId: priceId || 'starter',
+                billing: isAnnual ? 'yearly' : 'monthly'
+            }));
+            window.location.href = `/signup?redirectTo=/pricing&action=checkout`;
             return;
         }
-        openCheckout(priceId, 'paddle-test-user@example.com', '4abdbab8-e71a-41c7-a69d-39f942012af3');
+        if (!priceId) {
+            toast({ title: 'Configuration Error', description: 'Payment system is not configured yet.', variant: 'destructive' });
+            return;
+        }
+        openCheckout(priceId, user.email, user.id);
     };
 
     const handleJoinWaitlist = async () => {

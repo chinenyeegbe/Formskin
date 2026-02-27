@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
-import { Plus, ExternalLink, Archive, ArchiveRestore, Copy, BarChart3, Link2 } from 'lucide-react';
+import { Plus, ExternalLink, Archive, ArchiveRestore, Copy, BarChart3, Link2, Sparkles } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 
 interface DashboardForm {
@@ -44,6 +44,13 @@ export default function Dashboard() {
     queryKey: ['/api/forms/all-stats'],
     enabled: !!user && !!forms && forms.length > 0,
   });
+
+  // Check premium status
+  const { data: subscriptionData } = useQuery<{ isPremium: boolean }>({
+    queryKey: ['/api/subscription/status'],
+    enabled: !!user,
+  });
+  const isPremium = subscriptionData?.isPremium || false;
 
   const archiveMutation = useMutation({
     mutationFn: async ({ formId, archive }: { formId: string; archive: boolean }) => {
@@ -106,23 +113,38 @@ export default function Dashboard() {
               <Plus className="w-4 h-4 mr-2" />
               Create New Form
             </Button>
-            <Button
-              onClick={handleLogout}
-              variant="outline"
-              data-testid="button-logout"
-            >
-              Log Out
-            </Button>
           </div>
         </div>
+
+        {/* Upgrade Banner — show only for free users who have at least 1 form */}
+        {!isPremium && forms && forms.length > 0 && (
+          <div className="mb-6 rounded-xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-purple-50 p-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-indigo-100">
+                <Sparkles className="w-5 h-5 text-indigo-600" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-gray-900">Upgrade to Pro</p>
+                <p className="text-xs text-gray-600">Remove the Fyll watermark, unlock unlimited active forms, and access advanced analytics.</p>
+              </div>
+            </div>
+            <Button
+              onClick={() => navigate('/pricing')}
+              size="sm"
+              className="bg-indigo-600 hover:bg-indigo-700 text-white shrink-0"
+            >
+              Upgrade Now
+            </Button>
+          </div>
+        )}
 
         {/* Tabs */}
         <div className="flex gap-1 mb-6 bg-gray-100 rounded-lg p-1 w-fit">
           <button
             onClick={() => setActiveTab('active')}
             className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === 'active'
-                ? 'bg-white text-gray-900 shadow-sm'
-                : 'text-gray-600 hover:text-gray-900'
+              ? 'bg-white text-gray-900 shadow-sm'
+              : 'text-gray-600 hover:text-gray-900'
               }`}
             data-testid="tab-active"
           >
@@ -131,8 +153,8 @@ export default function Dashboard() {
           <button
             onClick={() => setActiveTab('archived')}
             className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === 'archived'
-                ? 'bg-white text-gray-900 shadow-sm'
-                : 'text-gray-600 hover:text-gray-900'
+              ? 'bg-white text-gray-900 shadow-sm'
+              : 'text-gray-600 hover:text-gray-900'
               }`}
             data-testid="tab-archived"
           >
