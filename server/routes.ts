@@ -9,6 +9,7 @@ import { formCache } from './cache.js';
 import { storage } from './storage.js';
 import { parseFormRequestSchema, submitFormRequestSchema, type Form } from '../shared/schema.js';
 import { supabaseAuthMiddleware } from './supabaseAuth.js';
+import { optionalAuth } from './auth.js';
 
 /**
  * Fetch a Google Form with retry logic and manual redirect handling
@@ -208,7 +209,7 @@ router.post('/api/parse', async (req, res) => {
 /**
  * Publish form to database
  */
-router.post('/api/publish', async (req, res) => {
+router.post('/api/publish', optionalAuth, async (req: any, res) => {
   try {
     const body = req.body;
     const { form, questions } = body;
@@ -229,6 +230,7 @@ router.post('/api/publish', async (req, res) => {
     if (!savedForm) {
       savedForm = await storage.createForm({
         title: form.title,
+        userId: req.user?.id || null,
         description: form.description || undefined,
         actionUrl: form.actionUrl,
         totalQuestions: questions.length,
@@ -236,7 +238,7 @@ router.post('/api/publish', async (req, res) => {
         sections: form.sections || null,
         requiresLogin: form.requiresLogin || false,
         originalUrl: form.original_url || form.originalUrl || form.actionUrl
-      });
+      } as any);
 
       // Generate form ID mapping for questions
       for (const question of questions) {

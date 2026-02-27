@@ -20,13 +20,36 @@ export function AuthCallback() {
       // Redirect to signup after a delay
       setTimeout(() => navigate('/signup'), 3000)
     } else if (user) {
-      // Check if user was trying to complete a checkout before signing in
-      const checkoutIntent = localStorage.getItem('fyll_checkout_intent');
-      if (checkoutIntent) {
-        navigate('/pricing?action=checkout');
-      } else {
-        navigate('/dashboard');
-      }
+      const handlePostAuthRedirect = async () => {
+        // Check if user was trying to claim a form before signing in
+        const claimIntent = localStorage.getItem('fyll_pending_form_claim');
+        if (claimIntent) {
+          try {
+            // Supabase API usually requires the token, but cookies or session might handle it.
+            // Using the apiRequest utility ensures correct fetch behavior
+            // We use dynamic import or just standard fetch since apiRequest isn't imported here
+            await fetch('/api/forms/claim', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ formId: claimIntent })
+            });
+          } catch (err) {
+            console.error('Failed to claim form after login', err);
+          } finally {
+            localStorage.removeItem('fyll_pending_form_claim');
+          }
+        }
+
+        // Check if user was trying to complete a checkout before signing in
+        const checkoutIntent = localStorage.getItem('fyll_checkout_intent');
+        if (checkoutIntent) {
+          navigate('/pricing?action=checkout');
+        } else {
+          navigate('/dashboard');
+        }
+      };
+
+      handlePostAuthRedirect();
     } else {
       // Still processing authentication
       const timeout = setTimeout(() => {

@@ -18,8 +18,12 @@ export default function Privacy() {
           </h1>
 
           <div className="prose prose-gray dark:prose-invert max-w-none">
-            <p className="text-gray-600 dark:text-gray-300 mb-8">
-              <strong>Last updated:</strong> {new Date().toLocaleDateString()}
+            <div className="mt-8 text-sm text-gray-500 text-center">
+              Last updated: {new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+            </div>
+
+            <p className="text-gray-600 dark:text-gray-300 mb-8 mt-8">
+              This Privacy Policy describes how Fyll (operated by Moldlane) collects, uses, and protects your information.
             </p>
 
             <section className="mb-8">

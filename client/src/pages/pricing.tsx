@@ -15,7 +15,7 @@ import { initializePaddle, openCheckout } from "@/lib/paddle";
 import { useAuth } from "@/lib/auth-context";
 
 export default function Pricing() {
-    const [isAnnual, setIsAnnual] = useState(false);
+    const [isAnnual, setIsAnnual] = useState(true);
     const { toast } = useToast();
     const [waitlistEmail, setWaitlistEmail] = useState("");
     const [waitlistPlan, setWaitlistPlan] = useState("");

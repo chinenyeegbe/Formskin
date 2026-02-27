@@ -16,17 +16,16 @@ export default function Terms() {
           </h1>
 
           <div className="prose prose-gray dark:prose-invert max-w-none">
-            <p className="text-gray-600 dark:text-gray-300 mb-8">
-              <strong>Last updated:</strong> {new Date().toLocaleDateString()}
-            </p>
+            <div className="mt-8 text-sm text-gray-500 text-center">
+              Last updated: {new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+            </div>
 
-            <section className="mb-8">
+            <section className="mb-8 mt-12">
               <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-4">
                 1. Acceptance of Terms
               </h2>
               <p className="text-gray-700 dark:text-gray-300">
-                By accessing or using Fyll, you agree to be bound by these Terms of Service and our Privacy Policy.
-                If you do not agree to these terms, please do not use our service.
+                By accessing and using Fyll (operated by Moldlane), you accept and agree to be bound by the terms and provision of this agreement.
               </p>
             </section>
 
@@ -64,6 +63,23 @@ export default function Terms() {
 
             <section className="mb-8">
               <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-4">
+                4. Acceptable Use Policy (AUP)
+              </h2>
+              <p className="text-gray-700 dark:text-gray-300 mb-4">
+                You are solely responsible for all content collected through forms customized via Fyll. You strictly agree NOT to use Fyll to:
+              </p>
+              <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-2">
+                <li>Create deceptive, fraudulent, or phishing forms impersonating other entities.</li>
+                <li>Collect highly sensitive personal information without authorization (e.g., Social Security Numbers, credit card details, passwords).</li>
+                <li>Distribute malware, spam, or engage in any unlawful activity.</li>
+              </ul>
+              <p className="text-gray-700 dark:text-gray-300 mt-4 font-semibold">
+                Violation of this AUP will result in immediate, permanent account termination without a refund.
+              </p>
+            </section>
+
+            <section className="mb-8">
+              <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-4">
                 4. Google Forms Integration
               </h2>
               <p className="text-gray-700 dark:text-gray-300 mb-4">
@@ -79,68 +95,74 @@ export default function Terms() {
 
             <section className="mb-8">
               <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-4">
-                5. Service Availability
+                6. Service Availability & "As-Is" Warranty Disclaimer
               </h2>
               <p className="text-gray-700 dark:text-gray-300">
-                While we strive to provide reliable service, Fyll is provided "as is" without warranties:
+                FYLL IS PROVIDED ON AN "AS IS" AND "AS AVAILABLE" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED.
               </p>
               <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-2 mt-4">
-                <li>Service may be temporarily unavailable for maintenance or technical issues</li>
-                <li>We reserve the right to modify or discontinue features with notice</li>
-                <li>No guarantee of 100% uptime or error-free operation</li>
-                <li>Third-party dependencies (Google Forms) may affect functionality</li>
+                <li>Moldlane expressly disclaims all warranties, including merchantability, fitness for a particular purpose, and non-infringement.</li>
+                <li>We do not guarantee that Fyll will be uninterrupted, secure, or error-free, nor that any data will be preserved indefinitely.</li>
+                <li>Fyll is highly dependent on third-party services (like Google Forms); any changes to their APIs or service limits may immediately break Fyll's functionality without notice.</li>
               </ul>
             </section>
 
             <section className="mb-8">
               <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-4">
-                6. Intellectual Property
+                7. Intellectual Property
               </h2>
               <p className="text-gray-700 dark:text-gray-300 mb-4">
                 Ownership and rights regarding Fyll:
               </p>
               <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-2">
-                <li>Fyll software and design are proprietary to Fyll</li>
-                <li>Your Google Forms and responses remain your property</li>
-                <li>You grant us limited rights to process your forms for service provision</li>
-                <li>No claim is made on your form content or collected data</li>
+                <li>Fyll software and design are proprietary to Moldlane.</li>
+                <li>Your Google Forms and responses remain your property.</li>
+                <li>You grant us limited rights to process your forms for service provision.</li>
               </ul>
             </section>
 
             <section className="mb-8">
               <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-4">
-                7. Limitation of Liability
+                8. Limitation of Liability
               </h2>
-              <p className="text-gray-700 dark:text-gray-300">
-                To the fullest extent permitted by law, Fyll and its operators shall not be liable for:
+              <p className="text-gray-700 dark:text-gray-300 uppercase text-sm mb-4 tracking-wide font-semibold text-red-800 dark:text-red-400">
+                Please read this section carefully as it limits Moldlane's legal liability.
               </p>
-              <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-2 mt-4">
-                <li>Loss of data or form responses</li>
-                <li>Interruption of business or lost profits</li>
-                <li>Indirect, incidental, or consequential damages</li>
-                <li>Issues with Google Forms integration or Google's services</li>
-                <li>User-generated content or form responses</li>
-              </ul>
+              <p className="text-gray-700 dark:text-gray-300 mb-4">
+                To the fullest extent permitted by applicable law, in no event will Moldlane, its affiliates, directors, or employees be liable to you or any third party for any direct, indirect, consequential, exemplary, incidental, special, or punitive damages, including lost profit, lost revenue, loss of data, or other damages arising from your use of the service.
+              </p>
+              <p className="text-gray-700 dark:text-gray-300 font-bold mb-4">
+                Notwithstanding anything to the contrary contained herein, our liability to you for any cause whatsoever and regardless of the form of the action, will at all times be limited to the amount paid, if any, by you to us during the six (6) month period prior to any cause of action arising. If you use the free tier, our total liability is strictly limited to $0.00.
+              </p>
+            </section>
+
+            <section className="mb-8 p-6 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900 rounded-lg">
+              <h2 className="text-xl font-semibold text-red-900 dark:text-red-400 mb-3">
+                9. Indemnification
+              </h2>
+              <p className="text-red-800 dark:text-red-300 text-sm">
+                You agree to defend, indemnify, and hold Moldlane harmless from and against any loss, damage, liability, claim, or demand, including reasonable attorneys' fees and expenses, made by any third party due to or arising out of: (1) your illicit or unauthorized use of Fyll; (2) any breach of the Acceptable Use Policy; (3) any data or sensitive information you unlawfully collect from respondents using Google Forms skinned by Fyll.
+              </p>
             </section>
 
             <section className="mb-8">
               <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-4">
-                8. Payments, Subscriptions, and Refunds
+                10. Payments, Subscriptions, and Refunds
               </h2>
               <p className="text-gray-700 dark:text-gray-300 mb-4">
-                Fyll offers both free and premium subscription tiers. For our paid plans, the following terms apply:
+                Fyll offers premium subscription tiers processed by our regulated Merchant of Record, <strong>Paddle.com</strong>. The following terms apply:
               </p>
               <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-2 mt-4">
+                <li><strong>Merchant of Record:</strong> Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our orders. Paddle provides all customer service inquiries and handles returns.</li>
                 <li>Subscriptions are billed in advance on a monthly or annual basis and automatically renew unless cancelled.</li>
                 <li>You may cancel your subscription at any time. Upon cancellation, your premium access remains active until the end of your current billing cycle.</li>
-                <li><strong>Refund Policy:</strong> Because Fyll provides a Free tier allowing you to fully test the service before upgrading, <strong>we generally do not offer refunds or credits for partial months of service or for periods where your account remains unused.</strong></li>
-                <li><strong>Exceptions:</strong> We understand things happen. First-time subscribers on an Annual plan may request a full or prorated refund within the first 7 days of their initial purchase. Other refund requests are evaluated on a case-by-case basis at our sole discretion (e.g., in the event of severe technical failures).</li>
+                <li><strong>Refund Policy:</strong> If you are not satisfied with your purchase, you may request a full refund within 14 days of your initial transaction. This 14-day refund window applies unconditionally to all new subscription purchases, in accordance with Paddle's consumer rights policies. Request refunds directly through our support or Paddle.com.</li>
               </ul>
             </section>
 
             <section className="mb-8">
               <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-4">
-                9. Termination
+                11. Termination
               </h2>
               <p className="text-gray-700 dark:text-gray-300">
                 Either party may terminate the use of Fyll at any time:
@@ -155,7 +177,7 @@ export default function Terms() {
 
             <section className="mb-8">
               <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-4">
-                10. Changes to Terms
+                12. Changes to Terms
               </h2>
               <p className="text-gray-700 dark:text-gray-300">
                 We reserve the right to modify these Terms of Service at any time. Updated terms will be

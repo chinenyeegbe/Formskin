@@ -295,6 +295,7 @@ export default function FormCustomization() {
         onClose={() => setShowCreatorSignup(false)}
         context="beforeSharing"
         formTitle={form.title}
+        formId={form.id}
       />
 
       <PublishModal

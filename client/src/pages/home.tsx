@@ -352,6 +352,33 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Footer */}
+      <footer className="bg-gray-50 border-t border-gray-200 py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-6">
+            <div className="text-center md:text-left">
+              <span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-purple-600">
+                Fyll
+              </span>
+              <p className="text-sm text-gray-500 mt-2">
+                Make your Google Forms look beautiful and convert better.
+              </p>
+            </div>
+            <div className="flex gap-6 text-sm font-medium text-gray-600">
+              <Button variant="link" onClick={() => navigate('/terms')} className="p-0 text-gray-600 hover:text-gray-900">
+                Terms & Conditions
+              </Button>
+              <Button variant="link" onClick={() => navigate('/privacy')} className="p-0 text-gray-600 hover:text-gray-900">
+                Privacy Policy
+              </Button>
+            </div>
+          </div>
+          <div className="mt-8 pt-8 border-t border-gray-200 text-center text-sm text-gray-400">
+            &copy; {new Date().getFullYear()} Moldlane. All rights reserved.
+          </div>
+        </div>
+      </footer>
+
       <LoadingOverlay
         isOpen={parseFormMutation.isPending}
         title="Analyzing Form..."

@@ -146,6 +146,7 @@ export class SupabaseStorage implements IStorage {
 
         const payload = {
             id,
+            user_id: (insertForm as any).userId || null,
             external_provider: 'google_forms',
             external_form_id: `${externalFormId}_${shortCode}`,
             original_form_url: insertForm.originalUrl,

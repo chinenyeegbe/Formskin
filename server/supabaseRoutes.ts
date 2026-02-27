@@ -32,7 +32,17 @@ export function setupSupabaseRoutes(app: Express) {
 
       if (error) throw error;
 
-      res.json(forms || []);
+      const mappedForms = (forms || []).map((f: any) => ({
+        ...f,
+        isArchived: f.is_archived,
+        isAnonymous: f.is_anonymous,
+        beautifiedUrl: f.beautified_url,
+        originalUrl: f.original_form_url || f.original_url,
+        createdAt: f.created_at,
+        updatedAt: f.last_seen_at || f.created_at
+      }));
+
+      res.json(mappedForms);
     } catch (error: any) {
       console.error('Get forms error:', error);
       res.status(500).json({ error: 'Failed to fetch forms' });
@@ -198,6 +208,58 @@ export function setupSupabaseRoutes(app: Express) {
     } catch (error: any) {
       console.error('Archive form error:', error);
       res.status(500).json({ error: 'Failed to archive form' });
+    }
+  });
+
+  // Claim a form created while logged out
+  app.post('/api/forms/claim', requireAuth, async (req: any, res: Response) => {
+    try {
+      const userId = req.user.id;
+      const { formId } = req.body;
+
+      if (!formId) {
+        return res.status(400).json({ error: 'formId is required' });
+      }
+
+      // First check if the form exists
+      const { data: form, error: fetchError } = await supabaseAdmin
+        .from('forms')
+        .select('user_id')
+        .eq('id', formId)
+        .single();
+
+      if (fetchError || !form) {
+        return res.status(404).json({ error: 'Form not found' });
+      }
+
+      if (form.user_id && form.user_id !== userId) {
+        return res.status(403).json({ error: 'Form is already claimed by another user' });
+      }
+
+      // Update the form to belong to this user
+      const { error: updateError } = await supabaseAdmin
+        .from('forms')
+        .update({ user_id: userId, is_anonymous: false })
+        .eq('id', formId);
+
+      if (updateError) throw updateError;
+
+      // Optional: Add to form_claims table
+      try {
+        await supabaseAdmin.from('form_claims').insert({
+          form_id: formId,
+          claimed_by_user_id: userId,
+          claim_status: 'approved',
+          claimed_at: new Date()
+        });
+      } catch (err) {
+        console.warn('Failed to insert form claim trail:', err);
+      }
+
+      res.json({ success: true, message: 'Form claimed successfully' });
+    } catch (error: any) {
+      console.error('Claim form error:', error);
+      res.status(500).json({ error: 'Failed to claim form' });
     }
   });
 

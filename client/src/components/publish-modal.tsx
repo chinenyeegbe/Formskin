@@ -165,7 +165,13 @@ export function PublishModal({ isOpen, onClose, formId, formTitle, selectedTheme
                             <Button
                                 variant="default"
                                 className="w-full bg-teal-600 hover:bg-teal-700"
-                                onClick={() => { onClose(); navigate('/signup'); }}
+                                onClick={() => {
+                                    if (finalFormId) {
+                                        localStorage.setItem('fyll_pending_form_claim', finalFormId);
+                                    }
+                                    onClose();
+                                    navigate('/signup');
+                                }}
                             >
                                 Create Free Account
                             </Button>
