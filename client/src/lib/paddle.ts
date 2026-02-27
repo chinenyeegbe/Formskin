@@ -14,20 +14,20 @@ export const initializePaddle = async () => {
   // Check if Paddle is available or wait for it
   let attempts = 0;
   const maxAttempts = 10;
-  
+
   const checkPaddle = setInterval(() => {
     // @ts-ignore
     if (window.Paddle) {
       clearInterval(checkPaddle);
       console.log("Initializing Paddle...");
-      
+
       try {
         // @ts-ignore
         window.Paddle.Environment.set(import.meta.env.PROD ? 'production' : 'sandbox');
         // @ts-ignore
-        window.Paddle.Initialize({ 
+        window.Paddle.Initialize({
           token: clientToken,
-          eventCallback: function(data: any) {
+          eventCallback: function (data: any) {
             console.log('Paddle Event:', data);
           }
         });
@@ -57,6 +57,12 @@ export const openCheckout = (priceId: string, email?: string, userId?: string) =
 
   // @ts-ignore
   window.Paddle.Checkout.open({
+    settings: {
+      displayMode: "overlay",
+      theme: "light",
+      // Force Paddle to recognize a checkout URL in case dashboard settings haven't propagated
+      checkout: { url: "https://fyll.cc" }
+    },
     items: [{ priceId, quantity: 1 }],
     customer: { email },
     customData,

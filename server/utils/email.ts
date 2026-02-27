@@ -134,3 +134,84 @@ Beautiful forms. Better completion rates.
         console.error('Failed to send welcome email:', error);
     }
 }
+
+export async function sendFormArchivedEmail(email: string, formTitle: string) {
+    if (!process.env.ZEPTO_API_KEY) {
+        console.warn(`[Email Skipped] Missing ZEPTO_API_KEY. Would have sent Form Archived email to: ${email}`);
+        return;
+    }
+
+    const dashboardLink = 'https://fyll.cc/dashboard';
+    const htmlContent = `
+<!DOCTYPE html>
+<html>
+<body style="font-family:'Inter', Arial, sans-serif; color:#4b5563; line-height:1.6; padding:20px;">
+<h2 style="color:#0E0F12;">Form Auto-Archived</h2>
+<p>Hi there,</p>
+<p>Because your account is on the Free tier and has reached the active form limit, your oldest form "<strong>${formTitle}</strong>" has been automatically archived to make room for your new form.</p>
+<p>Archived forms no longer accept new submissions but their existing data is safe.</p>
+<p>To keep all your forms active simultaneously and remove the Fyll watermark, please upgrade to our Premium plan.</p>
+<br>
+<a href="${dashboardLink}" style="background-color: #0F766E; color:#ffffff; text-decoration:none; padding:12px 24px; border-radius:6px; display:inline-block; font-weight:bold;">Manage Forms & Upgrade</a>
+</body>
+</html>
+`;
+
+    try {
+        const response = await fetch('https://api.zeptomail.com/v1.1/email', {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'Authorization': process.env.ZEPTO_API_KEY as string
+            },
+            body: JSON.stringify({
+                from: { address: 'notifications@fyll.cc', name: 'Fyll Notifications' },
+                to: [{ email_address: { address: email } }],
+                subject: 'Your Fyll Form was Auto-Archived',
+                htmlbody: htmlContent
+            })
+        });
+        if (!response.ok) console.error('Error sending archived email:', await response.text());
+    } catch (error) {
+        console.error('Failed to send archived email:', error);
+    }
+}
+
+export async function sendSubscriptionConfirmEmail(email: string, plan: string) {
+    if (!process.env.ZEPTO_API_KEY) return;
+
+    const htmlContent = `
+<!DOCTYPE html>
+<html>
+<body style="font-family:'Inter', Arial, sans-serif; color:#4b5563; line-height:1.6; padding:20px;">
+<h2 style="color:#0E0F12;">Welcome to Fyll Premium!</h2>
+<p>Hi there,</p>
+<p>Thank you for upgrading to the <strong>${plan}</strong> plan.</p>
+<p>Your account has been upgraded successfully. The Fyll watermark has been removed from all of your forms, and you can now create unlimited active forms.</p>
+<br>
+<a href="https://fyll.cc/dashboard" style="background-color: #0F766E; color:#ffffff; text-decoration:none; padding:12px 24px; border-radius:6px; display:inline-block; font-weight:bold;">Go to Dashboard</a>
+</body>
+</html>
+`;
+
+    try {
+        const response = await fetch('https://api.zeptomail.com/v1.1/email', {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'Authorization': process.env.ZEPTO_API_KEY as string
+            },
+            body: JSON.stringify({
+                from: { address: 'billing@fyll.cc', name: 'Fyll' },
+                to: [{ email_address: { address: email } }],
+                subject: 'Your Fyll Premium Subscription is Active',
+                htmlbody: htmlContent
+            })
+        });
+        if (!response.ok) console.error('Error sending subscription email:', await response.text());
+    } catch (error) {
+        console.error('Failed to send subscription confirmation email:', error);
+    }
+}

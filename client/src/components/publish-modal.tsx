@@ -8,6 +8,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocation } from 'wouter'
 import { apiRequest } from '@/lib/queryClient'
 import { useToast } from '@/hooks/use-toast'
+import { useAuth } from '@/lib/auth-context'
 import { analytics } from '@/lib/analytics'
 
 interface PublishModalProps {
@@ -25,6 +26,7 @@ export function PublishModal({ isOpen, onClose, formId, formTitle, selectedTheme
     const queryClient = useQueryClient()
     const [, navigate] = useLocation()
     const [copiedLink, setCopiedLink] = useState(false)
+    const { user } = useAuth()
 
     const isDraft = typeof sessionStorage !== 'undefined' && !!sessionStorage.getItem(`draft_form_${formId}`)
 
@@ -151,18 +153,24 @@ export function PublishModal({ isOpen, onClose, formId, formTitle, selectedTheme
                         </div>
                     </div>
 
-                    <div className="bg-amber-50 border border-amber-200 rounded-md p-3 text-sm text-amber-800 space-y-1">
-                        <div className="flex items-start gap-2">
-                            <AlertTriangle className="h-4 w-4 mt-0.5 flex-shrink-0" />
-                            <div>
-                                <p className="font-medium">Note</p>
-                                <ul className="list-disc pl-4 mt-1 space-y-0.5">
-                                    <li>Forms created without an account expire in 24 hours.</li>
-                                    <li>Sign in to save your forms permanently.</li>
-                                </ul>
+                    {!user && (
+                        <div className="bg-gradient-to-r from-teal-50 to-emerald-50 border border-teal-200 rounded-md p-4 space-y-3">
+                            <div className="flex items-start gap-2">
+                                <AlertTriangle className="h-4 w-4 mt-0.5 flex-shrink-0 text-teal-600" />
+                                <div className="space-y-1">
+                                    <p className="font-medium text-teal-900">This form expires in 24 hours</p>
+                                    <p className="text-sm text-teal-700">Sign up for free to save it permanently, get analytics, and manage all your forms.</p>
+                                </div>
                             </div>
+                            <Button
+                                variant="default"
+                                className="w-full bg-teal-600 hover:bg-teal-700"
+                                onClick={() => { onClose(); navigate('/signup'); }}
+                            >
+                                Create Free Account
+                            </Button>
                         </div>
-                    </div>
+                    )}
                 </div>
 
                 <DialogFooter className="sm:justify-between">

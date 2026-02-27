@@ -3,6 +3,7 @@ import { supabaseAdmin } from "./supabase.js";
 import { requireAuth, optionalAuth, type HonoVariables } from "./hono-auth.js";
 import { nanoid } from "nanoid";
 import { z } from "zod";
+import { sendFormArchivedEmail } from "./utils/email.js";
 
 const app = new Hono<{ Variables: HonoVariables }>();
 
@@ -105,10 +106,27 @@ app.post('/api/forms/save', optionalAuth, async (c) => {
           .eq('is_archived', false);
 
         if ((count || 0) >= 3) {
-          return c.json({
-            error: 'FREE_LIMIT_REACHED',
-            message: 'You have reached the free tier limit of 3 forms. Please upgrade to create more.'
-          }, 403);
+          // Auto-archive the oldest active form
+          const { data: oldestForms } = await supabaseAdmin
+            .from('forms')
+            .select('id, title')
+            .eq('user_id', userId)
+            .eq('is_archived', false)
+            .order('created_at', { ascending: true })
+            .limit(1);
+
+          if (oldestForms && oldestForms.length > 0) {
+            const oldestForm = oldestForms[0];
+            await supabaseAdmin
+              .from('forms')
+              .update({ is_archived: true, archived_at: new Date().toISOString() })
+              .eq('id', oldestForm.id);
+
+            // Send notification email
+            if (user?.email) {
+              await sendFormArchivedEmail(user.email, oldestForm.title || 'Untitled Form');
+            }
+          }
         }
       }
     }
@@ -291,6 +309,203 @@ app.post('/api/payments/initialize', requireAuth, async (c) => {
   } catch (error: any) {
     console.error('Initialize payment error:', error);
     return c.json({ error: 'Failed to initialize payment' }, 500);
+  }
+});
+
+// Archive/unarchive a form
+app.patch('/api/forms/:id/archive', requireAuth, async (c) => {
+  try {
+    const user = c.get('user');
+    const formId = c.req.param('id');
+    const { is_archived } = await c.req.json();
+
+    const { data, error } = await supabaseAdmin
+      .from('forms')
+      .update({ is_archived })
+      .eq('id', formId)
+      .eq('user_id', user.id)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return c.json({ success: true, data });
+  } catch (error: any) {
+    console.error('Archive form error:', error);
+    return c.json({ error: 'Failed to update form' }, 500);
+  }
+});
+
+// Get aggregated stats for all user's forms
+app.get('/api/forms/all-stats', requireAuth, async (c) => {
+  try {
+    const user = c.get('user');
+
+    // First get user's form IDs
+    const { data: forms, error: formsError } = await supabaseAdmin
+      .from('forms')
+      .select('id')
+      .eq('user_id', user.id);
+
+    if (formsError) throw formsError;
+    if (!forms || forms.length === 0) return c.json({});
+
+    const formIds = forms.map(f => f.id);
+
+    // Get all form events for these forms
+    const { data: events, error: eventsError } = await supabaseAdmin
+      .from('form_events')
+      .select('form_id, event_type, session_id')
+      .in('form_id', formIds);
+
+    if (eventsError) throw eventsError;
+
+    // Aggregate stats per form
+    const statsMap: Record<string, { sessions: Set<string>; submissions: number }> = {};
+
+    for (const fid of formIds) {
+      statsMap[fid] = { sessions: new Set(), submissions: 0 };
+    }
+
+    for (const event of (events || [])) {
+      if (!event.form_id || !statsMap[event.form_id]) continue;
+      const s = statsMap[event.form_id];
+
+      if (event.session_id) {
+        s.sessions.add(event.session_id);
+      }
+      if (event.event_type === 'submit') {
+        s.submissions++;
+      }
+    }
+
+    // Convert to response format
+    const result: Record<string, { sessions: number; submissions: number; completionRate: number }> = {};
+    for (const [fid, s] of Object.entries(statsMap)) {
+      const sessionCount = s.sessions.size;
+      result[fid] = {
+        sessions: sessionCount,
+        submissions: s.submissions,
+        completionRate: sessionCount > 0 ? Math.round((s.submissions / sessionCount) * 100) : 0,
+      };
+    }
+
+    return c.json(result);
+  } catch (error: any) {
+    console.error('Get all stats error:', error);
+    return c.json({ error: 'Failed to fetch stats' }, 500);
+  }
+});
+
+// ── Subscription & Account ──────────────────────────────────
+
+// Get subscription status
+app.get('/api/subscription/status', requireAuth, async (c) => {
+  try {
+    const user = c.get('user');
+
+    const { data: payment } = await supabaseAdmin
+      .from('payments')
+      .select('*')
+      .eq('user_id', user.id)
+      .single();
+
+    return c.json({
+      tier: payment?.is_premium ? (payment.plan || 'starter') : 'free',
+      isPremium: payment?.is_premium || false,
+      status: payment?.status || 'active',
+      currentPeriodEnd: payment?.current_period_end || null,
+      paddleCustomerId: payment?.paddle_customer_id || null,
+    });
+  } catch (error: any) {
+    // No payment record = free tier
+    return c.json({
+      tier: 'free',
+      isPremium: false,
+      status: 'active',
+      currentPeriodEnd: null,
+      paddleCustomerId: null,
+    });
+  }
+});
+
+// Get user profile
+app.get('/api/account/profile', requireAuth, async (c) => {
+  try {
+    const user = c.get('user');
+
+    const { data: profile } = await supabaseAdmin
+      .from('profiles')
+      .select('*')
+      .eq('id', user.id)
+      .single();
+
+    return c.json({
+      profile: {
+        email: profile?.email || user.email,
+        fullName: profile?.full_name || null,
+        avatarUrl: profile?.avatar_url || null,
+        createdAt: profile?.created_at || null,
+      }
+    });
+  } catch (error: any) {
+    return c.json({
+      profile: {
+        email: c.get('user').email,
+        fullName: null,
+        avatarUrl: null,
+        createdAt: null,
+      }
+    });
+  }
+});
+
+// Update user profile
+app.patch('/api/account/profile', requireAuth, async (c) => {
+  try {
+    const user = c.get('user');
+    const { fullName } = await c.req.json();
+
+    const { error } = await supabaseAdmin
+      .from('profiles')
+      .update({ full_name: fullName })
+      .eq('id', user.id);
+
+    if (error) throw error;
+    return c.json({ success: true });
+  } catch (error: any) {
+    console.error('Update profile error:', error);
+    return c.json({ error: 'Failed to update profile' }, 500);
+  }
+});
+
+// Get form owner tier (for watermark logic on public form display)
+app.get('/api/forms/:id/tier', async (c) => {
+  try {
+    const formId = c.req.param('id');
+
+    // Get form owner
+    const { data: form } = await supabaseAdmin
+      .from('forms')
+      .select('user_id, is_anonymous')
+      .eq('id', formId)
+      .single();
+
+    if (!form) return c.json({ isPremium: false, isAnonymous: true });
+    if (form.is_anonymous || !form.user_id) return c.json({ isPremium: false, isAnonymous: true });
+
+    // Check owner's payment status
+    const { data: payment } = await supabaseAdmin
+      .from('payments')
+      .select('is_premium')
+      .eq('user_id', form.user_id)
+      .single();
+
+    return c.json({
+      isPremium: payment?.is_premium || false,
+      isAnonymous: false,
+    });
+  } catch (error: any) {
+    return c.json({ isPremium: false, isAnonymous: true });
   }
 });
 

@@ -4,11 +4,15 @@ import { useState } from "react";
 interface FormskinBrandingProps {
   showCreatorCTA?: boolean;
   onShowSignup?: () => void;
+  isPremium?: boolean;
 }
 
-export function FormskinBranding({ showCreatorCTA = true, onShowSignup }: FormskinBrandingProps) {
+export function FormskinBranding({ showCreatorCTA = true, onShowSignup, isPremium = false }: FormskinBrandingProps) {
   const [, navigate] = useLocation();
   const [showPrivacy, setShowPrivacy] = useState(false);
+
+  // Hide watermark for premium form owners
+  if (isPremium) return null;
 
   const handleCreateForm = () => {
     if (onShowSignup) {

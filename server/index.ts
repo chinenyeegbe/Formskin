@@ -50,11 +50,11 @@ app.use(helmet({
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://static.cloudflareinsights.com", "https://*.paddle.com"], // Needed for Vite in dev, Cloudflare Analytics, and Paddle
       scriptSrcAttr: ["'unsafe-inline'"], // Allow inline event handlers for embed testing
-      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://*.paddle.com", "https://fonts.googleapis.com"],
       imgSrc: ["'self'", "data:", "https:"],
       connectSrc: ["'self'", "ws:", "wss:", "https://fyll.cc", "https://*.fyll.cc", "https://static.cloudflareinsights.com", "https://*.paddle.com", "https://dmtpjcsncsxcbfboentj.supabase.co", "https://*.supabase.co"], // Allow analytics, api calls, Paddle, and Supabase
       fontSrc: ["'self'", "data:", "https://fonts.gstatic.com"],
-      frameSrc: ["'self'"], // Allow same-origin iframe embedding for forms
+      frameSrc: ["'self'", "https://buy.paddle.com", "https://*.paddle.com"], // Allow Paddle checkout iframe
     },
   },
   crossOriginEmbedderPolicy: false, // Allow embedding for form display

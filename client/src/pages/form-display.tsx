@@ -11,6 +11,7 @@ import { SignupNudgeModal } from "@/components/signup-nudge-modal";
 import { apiRequest } from "@/lib/queryClient";
 import { useTheme } from "@/lib/theme-context";
 import { useAuth } from "@/lib/auth-context";
+import { useFormAnalytics } from "@/hooks/useFormAnalytics";
 import { Clock, AlertCircle } from "lucide-react";
 import type { Question, Form, FormSection } from "@shared/schema";
 
@@ -40,6 +41,22 @@ export default function FormDisplay() {
     enabled: !!formId,
   });
 
+  const form: Form | undefined = data?.data?.form;
+  const questions: Question[] = data?.data?.questions || [];
+  const sections: FormSection[] = form?.sections || [];
+
+  // Use the actual form UUID (from DB) for analytics, not the URL param (which may be a short code)
+  const { trackQuestionView, trackSubmit } = useFormAnalytics(form?.id);
+
+  // Fetch form owner tier for watermark logic
+  const { data: tierData } = useQuery<{ isPremium: boolean }>({
+    queryKey: ['/api/forms', form?.id, 'tier'],
+    queryFn: () => fetch(`/api/forms/${form?.id}/tier`).then(r => r.json()),
+    enabled: !!form?.id,
+  });
+  const isOwnerPremium = tierData?.isPremium || false;
+
+
   const submitMutation = useMutation({
     mutationFn: async (formAnswers: Record<string, string | string[]>) => {
       // Calculate skipped sections
@@ -55,6 +72,7 @@ export default function FormDisplay() {
       return response.json();
     },
     onSuccess: () => {
+      trackSubmit();
       if (isEmbedMode) {
         // Send message to parent window for embed
         window.parent.postMessage({
@@ -87,9 +105,6 @@ export default function FormDisplay() {
     }
   });
 
-  const form: Form | undefined = data?.data?.form;
-  const questions: Question[] = data?.data?.questions || [];
-  const sections: FormSection[] = form?.sections || [];
 
   // Helper function to get normalized section ID from a section object (handles all casing variants)
   const getSectionId = (section: FormSection | any): string => {
@@ -287,6 +302,9 @@ export default function FormDisplay() {
 
     setError(null);
 
+    // Track the next question view for analytics
+    trackQuestionView(currentQuestionIndex + 1, fieldName);
+
     // Save current position to history stack before navigating forward
     setHistoryStack(prev => [...prev, { sectionIndex: currentSectionIndex, questionIndex: currentQuestionIndex }]);
 
@@ -425,14 +443,25 @@ export default function FormDisplay() {
     );
   }
 
-  // Handle form expired error
-  if (isFormExpired && signupModalContext === "expired") {
+  // Handle form expired — hard block, no form content visible
+  if (isFormExpired) {
     return (
       <>
         <div className="min-h-screen flex items-center justify-center bg-[linear-gradient(to_bottom_right,var(--primary-50),#ffffff,var(--primary-100))]">
-          <div className="text-center">
-            <p className="text-gray-600 mb-4">This form link has expired.</p>
-            <Button onClick={() => navigate("/")}>Go Home</Button>
+          <div className="text-center max-w-md mx-auto px-4">
+            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <AlertCircle className="w-8 h-8 text-red-500" />
+            </div>
+            <h2 className="text-xl font-semibold text-gray-900 mb-2">Form Link Expired</h2>
+            <p className="text-gray-600 mb-6">This form was created without an account and has expired after 24 hours.</p>
+            <div className="space-y-3">
+              <Button onClick={() => navigate("/signup")} className="w-full">
+                Sign up to create permanent forms
+              </Button>
+              <Button variant="outline" onClick={() => navigate("/")} className="w-full">
+                Go Home
+              </Button>
+            </div>
           </div>
         </div>
         <SignupNudgeModal
@@ -486,7 +515,7 @@ export default function FormDisplay() {
             </div>
           </div>
         </div>
-        <FormskinBranding />
+        <FormskinBranding isPremium={isOwnerPremium} />
       </section>
     );
   }
@@ -512,7 +541,7 @@ export default function FormDisplay() {
             </div>
           </div>
         </div>
-        <FormskinBranding />
+        <FormskinBranding isPremium={isOwnerPremium} />
       </section>
     );
   }
@@ -614,7 +643,7 @@ export default function FormDisplay() {
         expiresAt={form?.expires_at ? new Date(form.expires_at) : undefined}
       />
 
-      <FormskinBranding />
+      <FormskinBranding isPremium={isOwnerPremium} />
     </>
   );
 }

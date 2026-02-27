@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { Navbar } from "@/components/navbar";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,8 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { initializePaddle, openCheckout } from "@/lib/paddle";
+import { useAuth } from "@/lib/auth-context";
 
 export default function Pricing() {
     const [isAnnual, setIsAnnual] = useState(false);
@@ -18,6 +20,26 @@ export default function Pricing() {
     const [waitlistEmail, setWaitlistEmail] = useState("");
     const [waitlistPlan, setWaitlistPlan] = useState("");
     const [isWaitlistOpen, setIsWaitlistOpen] = useState(false);
+    const { user } = useAuth();
+
+    // Initialize Paddle on mount
+    useEffect(() => {
+        initializePaddle();
+    }, []);
+
+    const handleStarterCheckout = () => {
+        // if (!user) {
+        //     window.location.href = `/signup?plan=starter&billing=${isAnnual ? 'yearly' : 'monthly'}`;
+        //     return;
+        // }
+        const priceId = import.meta.env.VITE_PADDLE_STARTER_PRICE_ID;
+        if (!priceId) {
+            // Fallback to signup if Paddle isn't configured
+            window.location.href = `/signup?plan=starter&billing=${isAnnual ? 'yearly' : 'monthly'}`;
+            return;
+        }
+        openCheckout(priceId, 'paddle-test-user@example.com', '4abdbab8-e71a-41c7-a69d-39f942012af3');
+    };
 
     const handleJoinWaitlist = async () => {
         if (!waitlistEmail) return;
@@ -139,11 +161,12 @@ export default function Pricing() {
                                 </ul>
                             </CardContent>
                             <CardFooter className="pb-8 px-6 mt-auto">
-                                <Link href={`/signup?plan=starter&billing=${isAnnual ? 'yearly' : 'monthly'}`} className="w-full">
-                                    <Button className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white">
-                                        Get Started
-                                    </Button>
-                                </Link>
+                                <Button
+                                    className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white"
+                                    onClick={handleStarterCheckout}
+                                >
+                                    Get Started
+                                </Button>
                             </CardFooter>
                         </Card>
 
@@ -260,48 +283,48 @@ export default function Pricing() {
                                 </AccordionContent>
                             </AccordionItem>
                             <AccordionItem value="item-4">
-            <AccordionTrigger>Do you offer a Pro or Team plan?</AccordionTrigger>
-            <AccordionContent>
-              Yes, we have Pro and Team plans in development that will include advanced features like Moldlane integration, custom fonts, and team collaboration. Join our waitlist to be notified when they launch.
-            </AccordionContent>
-          </AccordionItem>
-          <AccordionItem value="item-5">
-            <AccordionTrigger>What are the billing cycles?</AccordionTrigger>
-            <AccordionContent>
-              We offer both monthly and yearly billing options. Paying yearly saves you about 20% compared to monthly billing. You can switch between billing cycles at any time.
-            </AccordionContent>
-          </AccordionItem>
-          <AccordionItem value="item-6">
-            <AccordionTrigger>Can I upgrade or downgrade my plan?</AccordionTrigger>
-            <AccordionContent>
-              Yes, you can upgrade or downgrade your plan at any time from your dashboard. When upgrading, the change is immediate and you'll be charged the difference. When downgrading, the change takes effect at the end of your current billing cycle.
-            </AccordionContent>
-          </AccordionItem>
-          <AccordionItem value="item-7">
-            <AccordionTrigger>What is your refund policy?</AccordionTrigger>
-            <AccordionContent>
-              We offer a 14-day money-back guarantee for all paid plans. If you're not satisfied with Fyll within the first 14 days, contact our support team for a full refund.
-            </AccordionContent>
-          </AccordionItem>
-          <AccordionItem value="item-8">
-            <AccordionTrigger>Do you offer Enterprise pricing?</AccordionTrigger>
-            <AccordionContent>
-              Yes, for organizations with specific security, compliance, or volume needs, we offer Enterprise plans. Please contact our sales team to discuss your requirements.
-            </AccordionContent>
-          </AccordionItem>
-          <AccordionItem value="item-9">
-            <AccordionTrigger>What happens if I downgrade to the Free plan?</AccordionTrigger>
-            <AccordionContent>
-              If you downgrade to the Free plan, you will lose access to Starter features like watermark removal and advanced analytics. Your forms will remain active, but they will display the FYLL branding. You will also be subject to the Free plan limits (up to 3 active forms).
-            </AccordionContent>
-          </AccordionItem>
-          <AccordionItem value="item-10">
-            <AccordionTrigger>Do I need coding skills to use Fyll?</AccordionTrigger>
-            <AccordionContent>
-              No, absolutely not! Fyll is designed to be no-code friendly. You can customize your form's design, add branding, and share it without writing a single line of code. However, if you're a developer, we offer custom CSS options and embed codes for deeper integration.
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
+                                <AccordionTrigger>Do you offer a Pro or Team plan?</AccordionTrigger>
+                                <AccordionContent>
+                                    Yes, we have Pro and Team plans in development that will include advanced features like Moldlane integration, custom fonts, and team collaboration. Join our waitlist to be notified when they launch.
+                                </AccordionContent>
+                            </AccordionItem>
+                            <AccordionItem value="item-5">
+                                <AccordionTrigger>What are the billing cycles?</AccordionTrigger>
+                                <AccordionContent>
+                                    We offer both monthly and yearly billing options. Paying yearly saves you about 20% compared to monthly billing. You can switch between billing cycles at any time.
+                                </AccordionContent>
+                            </AccordionItem>
+                            <AccordionItem value="item-6">
+                                <AccordionTrigger>Can I upgrade or downgrade my plan?</AccordionTrigger>
+                                <AccordionContent>
+                                    Yes, you can upgrade or downgrade your plan at any time from your dashboard. When upgrading, the change is immediate and you'll be charged the difference. When downgrading, the change takes effect at the end of your current billing cycle.
+                                </AccordionContent>
+                            </AccordionItem>
+                            <AccordionItem value="item-7">
+                                <AccordionTrigger>What is your refund policy?</AccordionTrigger>
+                                <AccordionContent>
+                                    We offer a 14-day money-back guarantee for all paid plans. If you're not satisfied with Fyll within the first 14 days, contact our support team for a full refund.
+                                </AccordionContent>
+                            </AccordionItem>
+                            <AccordionItem value="item-8">
+                                <AccordionTrigger>Do you offer Enterprise pricing?</AccordionTrigger>
+                                <AccordionContent>
+                                    Yes, for organizations with specific security, compliance, or volume needs, we offer Enterprise plans. Please contact our sales team to discuss your requirements.
+                                </AccordionContent>
+                            </AccordionItem>
+                            <AccordionItem value="item-9">
+                                <AccordionTrigger>What happens if I downgrade to the Free plan?</AccordionTrigger>
+                                <AccordionContent>
+                                    If you downgrade to the Free plan, you will lose access to Starter features like watermark removal and advanced analytics. Your forms will remain active, but they will display the FYLL branding. You will also be subject to the Free plan limits (up to 3 active forms).
+                                </AccordionContent>
+                            </AccordionItem>
+                            <AccordionItem value="item-10">
+                                <AccordionTrigger>Do I need coding skills to use Fyll?</AccordionTrigger>
+                                <AccordionContent>
+                                    No, absolutely not! Fyll is designed to be no-code friendly. You can customize your form's design, add branding, and share it without writing a single line of code. However, if you're a developer, we offer custom CSS options and embed codes for deeper integration.
+                                </AccordionContent>
+                            </AccordionItem>
+                        </Accordion>
                     </div>
                 </div>
             </main>
