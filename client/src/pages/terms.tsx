@@ -25,7 +25,7 @@ export default function Terms() {
                 1. Acceptance of Terms
               </h2>
               <p className="text-gray-700 dark:text-gray-300">
-                By accessing or using Fyll, you agree to be bound by these Terms of Service and our Privacy Policy. 
+                By accessing or using Fyll, you agree to be bound by these Terms of Service and our Privacy Policy.
                 If you do not agree to these terms, please do not use our service.
               </p>
             </section>
@@ -125,7 +125,22 @@ export default function Terms() {
 
             <section className="mb-8">
               <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-4">
-                8. Termination
+                8. Payments, Subscriptions, and Refunds
+              </h2>
+              <p className="text-gray-700 dark:text-gray-300 mb-4">
+                Fyll offers both free and premium subscription tiers. For our paid plans, the following terms apply:
+              </p>
+              <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-2 mt-4">
+                <li>Subscriptions are billed in advance on a monthly or annual basis and automatically renew unless cancelled.</li>
+                <li>You may cancel your subscription at any time. Upon cancellation, your premium access remains active until the end of your current billing cycle.</li>
+                <li><strong>Refund Policy:</strong> Because Fyll provides a Free tier allowing you to fully test the service before upgrading, <strong>we generally do not offer refunds or credits for partial months of service or for periods where your account remains unused.</strong></li>
+                <li><strong>Exceptions:</strong> We understand things happen. First-time subscribers on an Annual plan may request a full or prorated refund within the first 7 days of their initial purchase. Other refund requests are evaluated on a case-by-case basis at our sole discretion (e.g., in the event of severe technical failures).</li>
+              </ul>
+            </section>
+
+            <section className="mb-8">
+              <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-4">
+                9. Termination
               </h2>
               <p className="text-gray-700 dark:text-gray-300">
                 Either party may terminate the use of Fyll at any time:
@@ -140,28 +155,28 @@ export default function Terms() {
 
             <section className="mb-8">
               <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-4">
-                9. Changes to Terms
+                10. Changes to Terms
               </h2>
               <p className="text-gray-700 dark:text-gray-300">
-                We reserve the right to modify these Terms of Service at any time. Updated terms will be 
-                posted on this page with a revised date. Continued use after changes constitutes acceptance 
+                We reserve the right to modify these Terms of Service at any time. Updated terms will be
+                posted on this page with a revised date. Continued use after changes constitutes acceptance
                 of the revised terms.
               </p>
             </section>
 
             <section className="mb-8">
               <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-4">
-                10. Governing Law
+                11. Governing Law
               </h2>
               <p className="text-gray-700 dark:text-gray-300">
-                These Terms of Service are governed by applicable laws. Any disputes will be resolved 
+                These Terms of Service are governed by applicable laws. Any disputes will be resolved
                 through appropriate legal channels.
               </p>
             </section>
 
             <section className="mb-8">
               <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-4">
-                11. Contact Information
+                12. Contact Information
               </h2>
               <p className="text-gray-700 dark:text-gray-300">
                 For questions about these Terms of Service, please contact us:
