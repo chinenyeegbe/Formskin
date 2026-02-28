@@ -254,8 +254,7 @@ export default function FormDisplay() {
 
   const timeLeft = getTimeUntilExpiry();
   const isFormExpired = form?.expires_at && new Date(form.expires_at) < new Date();
-  const isFormExpiringsoon = form?.expires_at && getTimeUntilExpiry() &&
-    new Date(form.expires_at).getTime() - new Date().getTime() < 2 * 60 * 60 * 1000;
+  const isTemporaryForm = form?.is_anonymous && !user;
 
   // Send height updates for embed mode
   useEffect(() => {
@@ -523,23 +522,22 @@ export default function FormDisplay() {
   // Success state for embed mode
   if (currentQuestionIndex === -1 && isEmbedMode) {
     return (
-      <section className="min-h-screen flex items-center justify-center bg-[linear-gradient(to_bottom_right,var(--primary-50),#ffffff,var(--primary-100))]">
-        <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 w-full text-center">
-          <div className="bg-white rounded-2xl shadow-xl p-8 md:p-12 border border-gray-100">
-            <div className="mb-8">
-              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-              </div>
-              <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-6">
-                Thank You!
-              </h1>
-              <p className="text-lg text-gray-600 leading-relaxed max-w-xl mx-auto">
-                Your response has been submitted successfully. We appreciate you taking the time to complete this form.
-              </p>
+      <section className="min-h-screen flex items-center justify-center bg-white">
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 w-full text-center py-16">
+          <div className="mb-8 relative inline-block">
+            <div className="absolute inset-0 bg-teal-500/10 blur-xl rounded-full" />
+            <div className="relative w-16 h-16 bg-gradient-to-tr from-teal-500 to-emerald-400 rounded-full flex items-center justify-center shadow-md border border-teal-400/20">
+              <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+              </svg>
             </div>
           </div>
+          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4 tracking-tight">
+            Thank You
+          </h1>
+          <p className="text-lg text-gray-600 leading-relaxed max-w-lg mx-auto">
+            Your response has been submitted successfully.
+          </p>
         </div>
         <FormskinBranding isPremium={isOwnerPremium} />
       </section>
@@ -552,7 +550,7 @@ export default function FormDisplay() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
 
           {/* Touchpoint 2: Banner for expiring forms */}
-          {form?.is_anonymous && !user && isFormExpiringsoon && !isFormExpired && (
+          {isTemporaryForm && !isFormExpired && timeLeft && (
             <div className="mb-6 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-lg p-4 flex items-start gap-3">
               <Clock className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
               <div className="flex-1">

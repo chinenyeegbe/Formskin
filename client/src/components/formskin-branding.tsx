@@ -9,7 +9,6 @@ interface FormskinBrandingProps {
 
 export function FormskinBranding({ showCreatorCTA = true, onShowSignup, isPremium = false }: FormskinBrandingProps) {
   const [, navigate] = useLocation();
-  const [showPrivacy, setShowPrivacy] = useState(false);
 
   // Hide watermark for premium form owners
   if (isPremium) return null;
@@ -23,25 +22,25 @@ export function FormskinBranding({ showCreatorCTA = true, onShowSignup, isPremiu
   };
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-10" data-testid="formskin-branding">
-      {/* Privacy Disclaimer */}
-      <div className="bg-gray-50/95 backdrop-blur-sm border-t border-gray-200 py-2 px-4 text-center">
-        <p className="text-xs text-gray-500">
-          <span className="inline-flex items-center gap-1">
+    <div className="fixed bottom-0 left-0 right-0 z-50 flex flex-col items-center justify-end" data-testid="formskin-branding">
+      {/* Privacy Disclaimer (Dark, prominent Fyll UI) */}
+      <div className="w-full bg-slate-900/90 text-white text-[10px] sm:text-xs py-1.5 px-4 text-center backdrop-blur-sm border-t border-white/10 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
+        <p className="flex items-center justify-center gap-1.5 opacity-90 flex-wrap">
+          <span className="flex items-center gap-1.5 font-medium text-white">
             <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
             </svg>
-            This is a Google Form styled by Fyll.
+            This is a Google Form beautifully styled by Fyll.
           </span>
           {' '}
-          <span className="text-gray-400">
+          <span className="text-gray-300">
             Your responses go directly to Google — we never access or store your data.
           </span>
         </p>
       </div>
 
       {/* Branding Bar */}
-      <div className="flex items-center justify-between py-2 px-4 bg-white/90 backdrop-blur-sm border-t border-gray-100">
+      <div className="w-full flex items-center justify-between py-2 px-4 bg-white/95 backdrop-blur-sm border-t border-gray-100 shadow-sm">
         {/* Left side - Branding */}
         <Link href="/" className="group flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 transition-colors" data-testid="link-formskin-home">
           <span>Created with</span>
@@ -67,7 +66,7 @@ export function FormskinBranding({ showCreatorCTA = true, onShowSignup, isPremiu
         {showCreatorCTA && (
           <button
             onClick={handleCreateForm}
-            className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 transition-colors underline"
+            className="text-xs font-semibold text-teal-600 hover:text-teal-700 transition-colors underline"
             data-testid="button-make-form"
           >
             Make your own →

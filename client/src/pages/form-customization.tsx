@@ -10,7 +10,7 @@ import { FormPreview } from "@/components/form-preview/FormPreview";
 import { CustomizationSidebar } from "@/components/customization/CustomizationSidebar";
 import { CreatorSignupModal } from "@/components/creator-signup-modal";
 import { PublishModal } from "@/components/publish-modal";
-import { ArrowLeft, Settings, Clock } from "lucide-react";
+import { ArrowLeft, Settings, Clock, Sparkles } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import type { Form, Question } from "@shared/schema";
 import { analytics } from "@/lib/analytics";
@@ -23,6 +23,12 @@ export default function FormCustomization() {
   const { user } = useAuth();
   const [showCreatorSignup, setShowCreatorSignup] = useState(false);
   const [showPublishModal, setShowPublishModal] = useState(false);
+
+  const { data: subscriptionData } = useQuery<{ isPremium: boolean }>({
+    queryKey: ['/api/subscription/status'],
+    enabled: !!user,
+  });
+  const isPremium = subscriptionData?.isPremium || false;
 
   // Extract theme from URL parameters or default to indigo
   const urlParams = new URLSearchParams(window.location.search);
@@ -197,6 +203,28 @@ export default function FormCustomization() {
                 className="ml-4 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition-colors flex-shrink-0"
               >
                 Save Form
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Touchpoint C3: Upgrade banner for free users in customizer */}
+      {user && !isPremium && (
+        <div className="bg-gradient-to-r from-indigo-50 to-purple-50 border-b border-indigo-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Sparkles className="w-5 h-5 text-indigo-600 flex-shrink-0" />
+                <p className="text-sm font-medium text-indigo-900">
+                  Free Plan: Forms display a "Made with Fyll" watermark.
+                </p>
+              </div>
+              <button
+                onClick={() => navigate('/pricing')}
+                className="ml-4 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-md transition-colors whitespace-nowrap"
+              >
+                Upgrade to Remove
               </button>
             </div>
           </div>

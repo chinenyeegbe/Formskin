@@ -118,8 +118,8 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Upgrade Banner — show only for free users who have at least 1 form */}
-        {!isPremium && forms && forms.length > 0 && (
+        {/* Upgrade Banner — show for all free users */}
+        {!isPremium && (
           <div className="mb-6 rounded-xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-purple-50 p-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-lg bg-indigo-100">

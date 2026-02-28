@@ -1,9 +1,9 @@
 import { useLocation } from "wouter";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/lib/auth-context";
 import { CreatorSignupModal } from "@/components/creator-signup-modal";
+import { CheckCircle2, Sparkles, Zap, ShieldCheck, Share2 } from "lucide-react";
 
 export default function ThankYou() {
   const [, navigate] = useLocation();
@@ -11,15 +11,17 @@ export default function ThankYou() {
   const [showCreatorSignup, setShowCreatorSignup] = useState(!user);
 
   const handleCreateNewForm = () => {
-    console.log('[ThankYou] Navigating to create new form');
-    navigate("/");
+    if (!user) {
+      setShowCreatorSignup(true);
+    } else {
+      navigate("/");
+    }
   };
 
   const handleShareExperience = async () => {
-    console.log('[ThankYou] Share button clicked');
     const shareUrl = window.location.origin;
-    const shareText = "Check out Fyll - transform any Google Form into a beautiful Typeform-style experience!";
-    
+    const shareText = "Stop using ugly Google Forms. Check out Fyll to transform them into beautiful experiences!";
+
     try {
       if (navigator.share) {
         await navigator.share({
@@ -28,62 +30,87 @@ export default function ThankYou() {
           url: shareUrl,
         });
       } else {
-        // Fallback: copy to clipboard
         await navigator.clipboard.writeText(shareUrl);
-        // You could add a toast notification here
       }
     } catch (error) {
-      // User cancelled or sharing failed
       console.log('Share cancelled or failed');
     }
   };
 
   return (
     <>
-      <section className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 via-white to-emerald-50 pt-16 pb-16">
-        <div className="max-w-lg mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          {/* Success Icon */}
-          <div className="w-24 h-24 bg-gradient-to-r from-green-500 to-emerald-500 rounded-full flex items-center justify-center mx-auto mb-8 shadow-lg">
-            <svg className="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-            </svg>
+      <section className="min-h-screen flex flex-col items-center justify-center bg-[#0B0F19] text-white relative overflow-hidden pt-16 pb-16">
+        {/* Background Effects */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute -top-[20%] -left-[10%] w-[50%] h-[50%] rounded-full bg-teal-500/10 blur-[120px]" />
+          <div className="absolute top-[40%] -right-[10%] w-[40%] h-[40%] rounded-full bg-emerald-500/10 blur-[120px]" />
+        </div>
+
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 w-full">
+
+          {/* Success Animation / Icon */}
+          <div className="mb-8 relative inline-block">
+            <div className="absolute inset-0 bg-teal-500/20 blur-2xl rounded-full" />
+            <div className="relative w-20 h-20 bg-gradient-to-tr from-teal-500 to-emerald-400 rounded-full flex items-center justify-center shadow-lg shadow-teal-500/20 border border-teal-400/30">
+              <CheckCircle2 className="w-10 h-10 text-white" />
+            </div>
           </div>
 
           {/* Main Content */}
-          <div className="mb-12">
-            <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-              Thank You!
+          <div className="mb-10 space-y-4">
+            <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-white drop-shadow-sm">
+              Thanks for submitting.
             </h1>
-            <p className="text-lg text-gray-600">
-              Your response has been submitted successfully.
+            <p className="text-lg text-slate-400 max-w-lg mx-auto leading-relaxed">
+              Your response was captured beautifully via Fyll. <br className="hidden sm:block" />
+              Wait... are <span className="italic text-slate-300">you</span> still using ugly Google Forms?
             </p>
           </div>
 
-          {/* Action Buttons */}
-          <div className="space-y-4">
-            <Button
-              size="lg"
-              className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white py-4 rounded-xl shadow-lg hover:shadow-xl transition-all"
-              onClick={handleCreateNewForm}
-              data-testid="button-create-form"
-            >
-              <span className="text-lg">✨ Create Your Own Beautiful Form</span>
-            </Button>
-            
-            <Button
-              size="lg"
-              variant="outline"
-              className="w-full py-4 rounded-xl border-2 hover:bg-gray-50 transition-all"
-              onClick={handleShareExperience}
-              data-testid="button-share-formskin"
-            >
-              <span className="text-lg">🔗 Share Fyll</span>
-            </Button>
+          {/* Conversion Card */}
+          <div className="bg-slate-900/50 backdrop-blur-xl border border-white/10 rounded-2xl p-6 md:p-8 shadow-2xl mx-auto max-w-lg">
+
+            <div className="flex flex-col sm:flex-row gap-4 mb-8">
+              <Button
+                size="lg"
+                className="flex-1 bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 text-white font-semibold py-6 rounded-xl shadow-lg shadow-teal-500/25 transition-all text-base border border-teal-400/20"
+                onClick={handleCreateNewForm}
+                data-testid="button-create-form"
+              >
+                <Sparkles className="w-5 h-5 mr-2" />
+                Make your own form free
+              </Button>
+            </div>
+
+            {/* Feature Badges */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 border-t border-white/5 pt-6">
+              <div className="flex items-center gap-2 text-sm text-slate-400 justify-center">
+                <Zap className="w-4 h-4 text-emerald-400" />
+                <span>Zero Coding</span>
+              </div>
+              <div className="flex items-center gap-2 text-sm text-slate-400 justify-center">
+                <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                <span>Syncs to Sheets</span>
+              </div>
+              <div className="flex items-center gap-2 text-sm text-slate-400 justify-center">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <span>Free Forever</span>
+              </div>
+            </div>
+
+            <div className="mt-6 pt-6 border-t border-white/5 flex justify-center">
+              <button
+                onClick={handleShareExperience}
+                className="flex items-center gap-2 text-sm text-slate-500 hover:text-slate-300 transition-colors"
+              >
+                <Share2 className="w-4 h-4" />
+                Share Fyll with a friend
+              </button>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Touchpoint V1: Visitor signup CTA */}
       <CreatorSignupModal
         isOpen={showCreatorSignup}
         onClose={() => setShowCreatorSignup(false)}
