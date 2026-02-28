@@ -258,6 +258,15 @@ router.post('/api/publish', optionalAuth, async (req: any, res) => {
           console.warn(`Failed to save question: ${qErr}`);
         }
       }
+
+      // Create form claim for ownership attribution
+      try {
+        if (req.user?.id) {
+          await storage.createFormClaim(savedForm.id, req.user.id);
+        }
+      } catch (claimErr) {
+        console.warn('Failed to create form claim:', claimErr);
+      }
     } else {
       // Form exists, update it with new theme & customizations
       log(`Updating existing form ${savedForm.id} with new customizations`, 'routes');

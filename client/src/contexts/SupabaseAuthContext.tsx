@@ -28,10 +28,47 @@ export function SupabaseAuthProvider({ children }: { children: React.ReactNode }
     // Listen for auth changes
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);
+
+      if (event === 'SIGNED_IN' && session?.user) {
+        // Claim any anonymous forms
+        const claimIntent = localStorage.getItem('fyll_pending_form_claim');
+        const anonymousFormsStr = localStorage.getItem('fyll_anonymous_forms');
+
+        let formsToClaim: string[] = [];
+        if (claimIntent) formsToClaim.push(claimIntent);
+
+        if (anonymousFormsStr) {
+          try {
+            const parsed = JSON.parse(anonymousFormsStr);
+            if (Array.isArray(parsed)) {
+              formsToClaim.push(...parsed);
+            }
+          } catch (e) {
+            console.error('Failed to parse anonymous forms array', e);
+          }
+        }
+
+        formsToClaim = [...new Set(formsToClaim)]; // deduplicate
+
+        if (formsToClaim.length > 0) {
+          Promise.all(formsToClaim.map(id =>
+            fetch('/api/forms/claim', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ formId: id })
+            })
+          )).then(() => {
+            localStorage.removeItem('fyll_pending_form_claim');
+            localStorage.removeItem('fyll_anonymous_forms');
+          }).catch(err => {
+            console.error('Failed to claim forms after login', err);
+          });
+        }
+      }
     });
 
     return () => subscription.unsubscribe();

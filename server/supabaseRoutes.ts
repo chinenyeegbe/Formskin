@@ -4,6 +4,7 @@ import { requireAuth, optionalAuth } from "./auth";
 import { nanoid } from "nanoid";
 import { z } from "zod";
 import { sendFormArchivedEmail } from "./utils/email.js";
+import { Paddle, Environment } from '@paddle/paddle-node-sdk';
 
 // Form creation/update schemas
 const createFormSchema = z.object({
@@ -351,6 +352,41 @@ export function setupSupabaseRoutes(app: Express) {
   });
 
   // ── Subscription & Account ──────────────────────────────────
+
+  // Generate Customer Portal session URL for Manage Billing
+  app.post('/api/billing/portal', requireAuth, async (req: any, res: Response) => {
+    try {
+      const { user } = req;
+      const { data: payment } = await supabaseAdmin
+        .from('payments')
+        .select('*')
+        .eq('user_id', user.id)
+        .single();
+
+      if (!payment?.paddle_customer_id) {
+        return res.status(400).json({ error: 'No active subscription or customer record found.' });
+      }
+
+      if (!process.env.PADDLE_API_KEY) {
+        console.error('Missing PADDLE_API_KEY for Customer Portal Session');
+        return res.status(500).json({ error: 'Server configuration error' });
+      }
+
+      const paddle = new Paddle(process.env.PADDLE_API_KEY, {
+        environment: process.env.NODE_ENV === 'production' ? Environment.production : Environment.sandbox
+      });
+
+      const portalSession = await paddle.customerPortalSessions.create(
+        payment.paddle_customer_id,
+        payment.paddle_subscription_id ? [payment.paddle_subscription_id] : []
+      );
+
+      res.json({ url: portalSession.urls.general.overview });
+    } catch (error: any) {
+      console.error('Customer Portal Error:', error);
+      res.status(500).json({ error: 'Failed to generate customer portal session' });
+    }
+  });
 
   // Get subscription status
   app.get('/api/subscription/status', requireAuth, async (req: any, res: Response) => {
