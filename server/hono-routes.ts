@@ -10,7 +10,7 @@ import { notifyTeam } from './utils/notify.js';
 import { formCache } from './cache.js';
 import { storage } from './storage.js';
 import { parseFormRequestSchema } from '../shared/schema.js';
-import { type HonoVariables } from './hono-auth.js';
+import { optionalAuth, type HonoVariables } from './hono-auth.js';
 
 const app = new Hono<{ Variables: HonoVariables }>();
 
@@ -328,10 +328,12 @@ app.post('/api/parse', async (c) => {
 /**
  * Publish form to database
  */
-app.post('/api/publish', async (c) => {
+app.post('/api/publish', optionalAuth, async (c) => {
     try {
         const body = await c.req.json();
         const { form, questions } = body;
+        const user = c.get('user');
+        const userId = user?.id || null;
 
         if (!form || !questions) {
             return c.json({ success: false, error: 'Missing form or questions data' }, 400);
@@ -355,7 +357,8 @@ app.post('/api/publish', async (c) => {
                 theme: form.theme || "indigo",
                 sections: form.sections || null,
                 requiresLogin: form.requiresLogin || false,
-                originalUrl: form.original_url || form.originalUrl || form.actionUrl
+                originalUrl: form.original_url || form.originalUrl || form.actionUrl,
+                userId: userId
             });
 
             // Generate form ID mapping for questions
@@ -379,7 +382,7 @@ app.post('/api/publish', async (c) => {
 
             // Create form claim for ownership attribution
             try {
-                await storage.createFormClaim(savedForm.id, null);
+                await storage.createFormClaim(savedForm.id, userId);
             } catch (claimErr) {
                 console.warn('Failed to create form claim:', claimErr);
             }

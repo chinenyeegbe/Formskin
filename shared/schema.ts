@@ -223,6 +223,7 @@ export const insertFormSchema = z.object({
   requiresLogin: z.boolean().optional(),
   sections: z.any().optional(),
   introPage: z.any().optional(),
+  userId: z.string().nullable().optional(),
 });
 
 export const insertQuestionSchema = z.object({

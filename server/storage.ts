@@ -80,7 +80,7 @@ export class MemStorage implements IStorage {
       is_archived: false,
       requires_login: (insertForm as any).requiresLogin || false,
       id,
-      user_id: null,
+      user_id: insertForm.userId || null,
       title: (insertForm as any).title || "Untitled Form",
       description: (insertForm as any).description,
       theme: (insertForm as any).theme || "indigo",

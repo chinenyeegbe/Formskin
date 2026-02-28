@@ -23,20 +23,38 @@ export function AuthCallback() {
       const handlePostAuthRedirect = async () => {
         // Check if user was trying to claim a form before signing in
         const claimIntent = localStorage.getItem('fyll_pending_form_claim');
-        if (claimIntent) {
+        const anonymousFormsStr = localStorage.getItem('fyll_anonymous_forms');
+
+        let formsToClaim: string[] = [];
+        if (claimIntent) formsToClaim.push(claimIntent);
+
+        if (anonymousFormsStr) {
           try {
-            // Supabase API usually requires the token, but cookies or session might handle it.
-            // Using the apiRequest utility ensures correct fetch behavior
-            // We use dynamic import or just standard fetch since apiRequest isn't imported here
-            await fetch('/api/forms/claim', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ formId: claimIntent })
-            });
+            const parsed = JSON.parse(anonymousFormsStr);
+            if (Array.isArray(parsed)) {
+              formsToClaim.push(...parsed);
+            }
+          } catch (e) {
+            console.error('Failed to parse anonymous forms array', e);
+          }
+        }
+
+        formsToClaim = [...new Set(formsToClaim)]; // deduplicate
+
+        if (formsToClaim.length > 0) {
+          try {
+            await Promise.all(formsToClaim.map(id =>
+              fetch('/api/forms/claim', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ formId: id })
+              })
+            ));
           } catch (err) {
-            console.error('Failed to claim form after login', err);
+            console.error('Failed to claim forms after login', err);
           } finally {
             localStorage.removeItem('fyll_pending_form_claim');
+            localStorage.removeItem('fyll_anonymous_forms');
           }
         }
 

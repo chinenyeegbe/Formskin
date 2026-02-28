@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-context";
 import { CreatorSignupModal } from "@/components/creator-signup-modal";
-import { CheckCircle2, Sparkles, Zap, ShieldCheck, Share2 } from "lucide-react";
+import { CheckCircle2, Sparkles, Zap, ShieldCheck, Share2, BarChart3 } from "lucide-react";
 
 export default function ThankYou() {
   const [, navigate] = useLocation();
@@ -62,8 +62,8 @@ export default function ThankYou() {
               Thanks for submitting.
             </h1>
             <p className="text-lg text-slate-400 max-w-lg mx-auto leading-relaxed">
-              Your response was captured beautifully via Fyll. <br className="hidden sm:block" />
-              Wait... are <span className="italic text-slate-300">you</span> still using ugly Google Forms?
+              Are <span className="italic text-slate-300">you</span> still using ugly Google Forms?<br className="hidden sm:block" />
+              Beautify yours with Fyll.
             </p>
           </div>
 
@@ -78,12 +78,12 @@ export default function ThankYou() {
                 data-testid="button-create-form"
               >
                 <Sparkles className="w-5 h-5 mr-2" />
-                Make your own form free
+                Beautify your Google Form for free
               </Button>
             </div>
 
             {/* Feature Badges */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 border-t border-white/5 pt-6">
+            <div className="grid grid-cols-2 gap-4 border-t border-white/5 pt-6">
               <div className="flex items-center gap-2 text-sm text-slate-400 justify-center">
                 <Zap className="w-4 h-4 text-emerald-400" />
                 <span>Zero Coding</span>
@@ -93,8 +93,12 @@ export default function ThankYou() {
                 <span>Syncs to Sheets</span>
               </div>
               <div className="flex items-center gap-2 text-sm text-slate-400 justify-center">
+                <BarChart3 className="w-4 h-4 text-emerald-400" />
+                <span>Deep Analytics</span>
+              </div>
+              <div className="flex items-center gap-2 text-sm text-slate-400 justify-center">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                <span>Free Forever</span>
+                <span>Unlimited Responses</span>
               </div>
             </div>
 

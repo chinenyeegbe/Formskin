@@ -71,6 +71,7 @@ export class DbStorage implements IStorage {
     // Shape and cast to satisfy Drizzle insert types
     const formData = {
       id,
+      userId: insertForm.userId || null,
       title: insertForm.title,
       description: insertForm.description ?? null,
       actionUrl: insertForm.actionUrl,

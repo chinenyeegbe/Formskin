@@ -54,6 +54,20 @@ export function PublishModal({ isOpen, onClose, formId, formTitle, selectedTheme
             sessionStorage.removeItem(`draft_form_${formId}`)
             queryClient.invalidateQueries({ queryKey: ["/api/forms", formId] })
 
+            // Track anonymous form ownership
+            if (!user && data?.data?.id) {
+                try {
+                    const existingStr = localStorage.getItem('fyll_anonymous_forms');
+                    const existing = existingStr ? JSON.parse(existingStr) : [];
+                    if (Array.isArray(existing) && !existing.includes(data.data.id)) {
+                        existing.push(data.data.id);
+                        localStorage.setItem('fyll_anonymous_forms', JSON.stringify(existing));
+                    }
+                } catch (e) {
+                    console.error('Failed to track anonymous form', e);
+                }
+            }
+
             // If the URL is still pointing to the Google Form ID, redirect to the new Fyll UUID
             // so subsequent edits update THIS specific beautiful form instead of creating more duplicates!
             if (data?.data?.id && data.data.id !== formId) {
@@ -159,7 +173,7 @@ export function PublishModal({ isOpen, onClose, formId, formTitle, selectedTheme
                                 <AlertTriangle className="h-4 w-4 mt-0.5 flex-shrink-0 text-teal-600" />
                                 <div className="space-y-1">
                                     <p className="font-medium text-teal-900">This form expires in 24 hours</p>
-                                    <p className="text-sm text-teal-700">Sign up for free to save it permanently, get analytics, and manage all your forms.</p>
+                                    <p className="text-sm text-teal-700">Sign up for free to save it permanently, unlock deep analytics (drop-off rates, time to complete), and manage all your forms.</p>
                                 </div>
                             </div>
                             <Button

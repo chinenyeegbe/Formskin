@@ -12,7 +12,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useTheme } from "@/lib/theme-context";
 import { useAuth } from "@/lib/auth-context";
 import { useFormAnalytics } from "@/hooks/useFormAnalytics";
-import { Clock, AlertCircle } from "lucide-react";
+import { Clock, AlertCircle, CheckCircle2 } from "lucide-react";
 import type { Question, Form, FormSection } from "@shared/schema";
 
 export default function FormDisplay() {
@@ -527,16 +527,14 @@ export default function FormDisplay() {
           <div className="mb-8 relative inline-block">
             <div className="absolute inset-0 bg-teal-500/10 blur-xl rounded-full" />
             <div className="relative w-16 h-16 bg-gradient-to-tr from-teal-500 to-emerald-400 rounded-full flex items-center justify-center shadow-md border border-teal-400/20">
-              <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-              </svg>
+              <CheckCircle2 className="w-8 h-8 text-white" />
             </div>
           </div>
           <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4 tracking-tight">
-            Thank You
+            Thanks for submitting.
           </h1>
           <p className="text-lg text-gray-600 leading-relaxed max-w-lg mx-auto">
-            Your response has been submitted successfully.
+            Your response has been submitted successfully to the Google Form.
           </p>
         </div>
         <FormskinBranding isPremium={isOwnerPremium} />
