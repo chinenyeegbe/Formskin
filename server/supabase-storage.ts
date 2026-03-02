@@ -34,13 +34,19 @@ export class SupabaseStorage implements IStorage {
     // User operations
     async getUser(id: string): Promise<User | undefined> {
         const { data, error } = await supabaseAdmin
-            .from('users')
+            .from('profiles')
             .select('*')
             .eq('id', id)
-            .single();
+            .maybeSingle();
 
         if (error || !data) return undefined;
-        return data as User;
+        return {
+            id: data.id,
+            email: data.email,
+            firstName: data.full_name?.split(' ')[0] || null,
+            lastName: data.full_name?.split(' ').slice(1).join(' ') || null,
+            profileImageUrl: data.avatar_url || null,
+        } as unknown as User;
     }
 
     async upsertUser(userData: UpsertUser): Promise<User> {
@@ -50,21 +56,17 @@ export class SupabaseStorage implements IStorage {
         const existingUser = await this.getUser(userData.id);
         const isNewUser = !existingUser;
 
+        const fullName = [userData.firstName, userData.lastName].filter(Boolean).join(' ') || null;
         const { data, error } = await supabaseAdmin
-            .from('users')
+            .from('profiles')
             .upsert({
                 id: userData.id,
-                // Map camelCase to potential snake_case columns if they exist in your DB, 
-                // or assume DB uses camelCase if you set it up that way.
-                // Standard Supabase starter often uses email, etc.
-                email: userData.email,
-                first_name: userData.firstName,
-                last_name: userData.lastName,
-                profile_image_url: userData.profileImageUrl,
-                username: (userData as any).username, // Handle if passed
-                created_at: new Date(),
-                updated_at: new Date()
-            })
+                email: userData.email || '',
+                full_name: fullName,
+                avatar_url: userData.profileImageUrl || null,
+                created_at: new Date().toISOString(),
+                last_active_at: new Date().toISOString(),
+            }, { onConflict: 'id' })
             .select()
             .single();
 

@@ -367,12 +367,13 @@ export function setupSupabaseRoutes(app: Express) {
         return res.status(400).json({ error: 'No active subscription or customer record found.' });
       }
 
-      if (!process.env.PADDLE_API_KEY) {
-        console.error('Missing PADDLE_API_KEY for Customer Portal Session');
-        return res.status(500).json({ error: 'Server configuration error' });
+      if (!process.env.PADDLE_API_KEY && !process.env.PADDLE_SECRET_KEY) {
+        console.error('Missing PADDLE_API_KEY or PADDLE_SECRET_KEY for Customer Portal Session');
+        return res.status(500).json({ error: 'Server configuration error: Paddle API key not set.' });
       }
 
-      const paddle = new Paddle(process.env.PADDLE_API_KEY, {
+      const paddleApiKey = (process.env.PADDLE_API_KEY || process.env.PADDLE_SECRET_KEY) as string;
+      const paddle = new Paddle(paddleApiKey, {
         environment: process.env.NODE_ENV === 'production' ? Environment.production : Environment.sandbox
       });
 
