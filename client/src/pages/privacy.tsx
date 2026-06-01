@@ -8,7 +8,7 @@ export default function Privacy() {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
           <div className="mb-8">
-            <Link href="/" className="text-primary hover:text-primary-dark text-sm font-medium">
+            <Link href="/" className="text-primary hover:text-primary-hover text-sm font-medium">
               ← Back to Home
             </Link>
           </div>

@@ -7,8 +7,8 @@ const themes = [
   {
     id: 'minimal',
     icon: Ghost,
-    color: 'text-neutral-400',
-    bg: 'bg-neutral-50',
+    color: 'text-muted-foreground',
+    bg: 'bg-muted/40',
     buttonVariant: 'outline' as const,
     title: "Page Not Found",
     description: "The page you are looking for doesn't exist or has been moved.",
@@ -16,8 +16,8 @@ const themes = [
   {
     id: 'creative',
     icon: Sparkles,
-    color: 'text-indigo-500',
-    bg: 'bg-indigo-50/30',
+    color: 'text-primary',
+    bg: 'bg-accent/30',
     buttonVariant: 'default' as const,
     title: "Poof! It's Gone.",
     description: "We couldn't find the form you were looking for. Maybe it's time to create something even better?",
@@ -25,8 +25,8 @@ const themes = [
   {
     id: 'professional',
     icon: FileQuestion,
-    color: 'text-slate-600',
-    bg: 'bg-white',
+    color: 'text-muted-foreground',
+    bg: 'bg-background',
     buttonVariant: 'secondary' as const,
     title: "404 Error",
     description: "We apologize, but the requested resource is not available. You can return home or start a new form.",
@@ -46,24 +46,24 @@ export default function NotFound() {
 
   return (
     <div className={`min-h-screen flex flex-col items-center justify-center p-4 ${theme.bg} transition-colors duration-500`}>
-      <div className="max-w-md w-full text-center space-y-8 fade-in">
+      <div className="max-w-md w-full text-center space-y-8 fade-in animate-scale-in">
 
         {/* Icon & Title */}
         <div className="space-y-4">
-          <div className={`mx-auto w-24 h-24 rounded-full flex items-center justify-center bg-white shadow-sm border border-neutral-100 ${theme.color}`}>
+          <div className={`mx-auto w-24 h-24 rounded-full flex items-center justify-center bg-card shadow-sm border border-border ${theme.color}`}>
             <Icon size={48} strokeWidth={1.5} />
           </div>
-          <h1 className="text-4xl font-light tracking-tight text-neutral-900">{theme.title}</h1>
-          <p className="text-lg text-neutral-600 leading-relaxed">
+          <h1 className="text-4xl font-light tracking-tight text-foreground">{theme.title}</h1>
+          <p className="text-lg text-muted-foreground leading-relaxed">
             {theme.description}
           </p>
         </div>
 
         {/* Action Card */}
-        <div className="bg-white p-8 rounded-2xl shadow-sm border border-neutral-100 space-y-6">
+        <div className="bg-card p-8 rounded-2xl shadow-sm border border-border space-y-6">
           <div className="space-y-2">
-            <h3 className="font-medium text-neutral-900">While you're here...</h3>
-            <p className="text-sm text-neutral-500">
+            <h3 className="font-medium text-foreground">While you're here...</h3>
+            <p className="text-sm text-muted-foreground">
               Turn any boring Google Form into a beautiful, branded experience in seconds.
             </p>
           </div>
@@ -77,7 +77,7 @@ export default function NotFound() {
             </Link>
 
             <Link href="/">
-              <Button variant="ghost" className="w-full text-neutral-500 hover:text-neutral-900">
+              <Button variant="ghost" className="w-full text-muted-foreground hover:text-foreground">
                 <Home className="mr-2 w-4 h-4" />
                 Return Home
               </Button>

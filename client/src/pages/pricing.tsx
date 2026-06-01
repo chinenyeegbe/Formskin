@@ -81,65 +81,65 @@ export default function Pricing() {
     };
 
     return (
-        <div className="min-h-screen bg-gray-50 flex flex-col">
+        <div className="min-h-screen bg-background flex flex-col">
             <Navbar />
 
             <main className="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8">
                 <div className="max-w-7xl mx-auto text-center">
-                    <h1 className="text-4xl font-bold text-gray-900 mb-4">Simple, Transparent Pricing</h1>
-                    <p className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
+                    <h1 className="text-4xl font-bold text-foreground mb-4 animate-fade-in-up">Simple, Transparent Pricing</h1>
+                    <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto animate-fade-in-up anim-delay-75">
                         Choose the plan that fits your needs. Start for free, upgrade as you grow.
                     </p>
 
                     <div className="flex items-center justify-center mb-12 space-x-4">
-                        <Label htmlFor="billing-mode" className={`cursor-pointer ${!isAnnual ? 'text-gray-900 font-semibold' : 'text-gray-500'}`}>Monthly</Label>
+                        <Label htmlFor="billing-mode" className={`cursor-pointer ${!isAnnual ? 'text-foreground font-semibold' : 'text-muted-foreground'}`}>Monthly</Label>
                         <Switch
                             id="billing-mode"
                             checked={isAnnual}
                             onCheckedChange={setIsAnnual}
                         />
-                        <Label htmlFor="billing-mode" className={`cursor-pointer ${isAnnual ? 'text-gray-900 font-semibold' : 'text-gray-500'}`}>
+                        <Label htmlFor="billing-mode" className={`cursor-pointer ${isAnnual ? 'text-foreground font-semibold' : 'text-muted-foreground'}`}>
                             Yearly <span className="text-green-500 text-xs ml-1">(Save $60)</span>
                         </Label>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-7xl mx-auto mb-20">
                         {/* Free Account Tier */}
-                        <Card className="w-full border-primary/20 shadow-md relative overflow-hidden">
+                        <Card className="w-full border-primary/20 shadow-md relative overflow-hidden hover-lift animate-fade-in-up">
                             <CardHeader className="text-center pt-8 pb-4">
-                                <CardTitle className="text-2xl font-bold text-gray-900">Free</CardTitle>
-                                <CardDescription className="text-gray-600 mt-2">
+                                <CardTitle className="text-2xl font-bold text-foreground">Free</CardTitle>
+                                <CardDescription className="text-muted-foreground mt-2">
                                     For individuals just starting out
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="flex flex-col items-center pb-6">
-                                <div className="text-4xl font-bold text-gray-900 my-4">
-                                    $0<span className="text-lg text-gray-500 font-normal">/mo</span>
+                                <div className="text-4xl font-bold text-foreground my-4">
+                                    $0<span className="text-lg text-muted-foreground font-normal">/mo</span>
                                 </div>
-                                <p className="text-sm text-gray-500 mb-6">Free forever, upgrade anytime</p>
+                                <p className="text-sm text-muted-foreground mb-6">Free forever, upgrade anytime</p>
 
                                 <ul className="space-y-4 text-left w-full px-4 text-sm">
                                     <li className="flex items-start">
                                         <Check className="w-5 h-5 text-green-500 mr-2 flex-shrink-0" />
-                                        <span className="text-gray-700">Forms persist forever</span>
+                                        <span className="text-foreground">Forms persist forever</span>
                                     </li>
                                     <li className="flex items-start">
                                         <Check className="w-5 h-5 text-green-500 mr-2 flex-shrink-0" />
-                                        <span className="text-gray-700">3 Active Forms limit</span>
+                                        <span className="text-foreground">3 Active Forms limit</span>
                                     </li>
                                     <li className="flex items-start">
                                         <Check className="w-5 h-5 text-green-500 mr-2 flex-shrink-0" />
-                                        <span className="text-gray-700">Basic analytics</span>
+                                        <span className="text-foreground">Basic analytics</span>
                                     </li>
                                     <li className="flex items-start">
                                         <Check className="w-5 h-5 text-green-500 mr-2 flex-shrink-0" />
-                                        <span className="text-gray-700">"Quiet Authority" theme</span>
+                                        <span className="text-foreground">"Quiet Authority" theme</span>
                                     </li>
                                 </ul>
                             </CardContent>
                             <CardFooter className="pb-8 px-6 mt-auto">
                                 <Link href="/signup?plan=free" className="w-full">
-                                    <Button className="w-full bg-primary hover:bg-primary-hover">
+                                    <Button className="w-full">
                                         Sign Up Free
                                     </Button>
                                 </Link>
@@ -147,44 +147,44 @@ export default function Pricing() {
                         </Card>
 
                         {/* Starter Tier */}
-                        <Card className="w-full border-primary shadow-lg transform scale-105 z-10 relative">
-                            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-purple-500"></div>
+                        <Card className="w-full border-primary shadow-lg transform scale-105 z-10 relative hover-lift animate-fade-in-up anim-delay-75">
+                            <div className="absolute top-0 left-0 right-0 h-1 bg-primary"></div>
                             <CardHeader className="text-center pt-8 pb-4">
-                                <CardTitle className="text-2xl font-bold text-gray-900">Starter</CardTitle>
-                                <CardDescription className="text-gray-600 mt-2">
+                                <CardTitle className="text-2xl font-bold text-foreground">Starter</CardTitle>
+                                <CardDescription className="text-muted-foreground mt-2">
                                     Remove friction & look professional
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="flex flex-col items-center pb-6">
-                                <div className="text-4xl font-bold text-gray-900 my-4">
-                                    ${isAnnual ? '10' : '15'}<span className="text-lg text-gray-500 font-normal">/mo</span>
+                                <div className="text-4xl font-bold text-foreground my-4">
+                                    ${isAnnual ? '10' : '15'}<span className="text-lg text-muted-foreground font-normal">/mo</span>
                                 </div>
-                                <p className="text-sm text-gray-500 mb-6">
+                                <p className="text-sm text-muted-foreground mb-6">
                                     {isAnnual ? 'Billed $120 yearly' : 'Billed monthly'}
                                 </p>
 
                                 <ul className="space-y-4 text-left w-full px-4 text-sm">
                                     <li className="flex items-start">
                                         <Check className="w-5 h-5 text-green-500 mr-2 flex-shrink-0" />
-                                        <span className="text-gray-700">Everything in Free</span>
+                                        <span className="text-foreground">Everything in Free</span>
                                     </li>
                                     <li className="flex items-start">
                                         <Check className="w-5 h-5 text-green-500 mr-2 flex-shrink-0" />
-                                        <span className="text-gray-700 font-medium">Remove FYLL watermark</span>
+                                        <span className="text-foreground font-medium">Remove FYLL watermark</span>
                                     </li>
                                     <li className="flex items-start">
                                         <Check className="w-5 h-5 text-green-500 mr-2 flex-shrink-0" />
-                                        <span className="text-gray-700">Unlimited forms & responses</span>
+                                        <span className="text-foreground">Unlimited forms & responses</span>
                                     </li>
                                     <li className="flex items-start">
                                         <Check className="w-5 h-5 text-green-500 mr-2 flex-shrink-0" />
-                                        <span className="text-gray-700">Advanced analytics</span>
+                                        <span className="text-foreground">Advanced analytics</span>
                                     </li>
                                 </ul>
                             </CardContent>
                             <CardFooter className="pb-8 px-6 mt-auto">
                                 <Button
-                                    className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white"
+                                    className="w-full"
                                     onClick={handleStarterCheckout}
                                 >
                                     Get Started
@@ -193,30 +193,30 @@ export default function Pricing() {
                         </Card>
 
                         {/* Pro Tier (Waitlist) */}
-                        <Card className="w-full border-gray-200 shadow-sm relative opacity-90">
+                        <Card className="w-full border-border shadow-sm relative opacity-90 hover-lift animate-fade-in-up anim-delay-150">
                             <CardHeader className="text-center pt-8 pb-4">
-                                <CardTitle className="text-2xl font-bold text-gray-900">Pro</CardTitle>
-                                <CardDescription className="text-gray-600 mt-2">
+                                <CardTitle className="text-2xl font-bold text-foreground">Pro</CardTitle>
+                                <CardDescription className="text-muted-foreground mt-2">
                                     For power users
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="flex flex-col items-center pb-6">
-                                <div className="text-4xl font-bold text-gray-900 my-4">
-                                    $29<span className="text-lg text-gray-500 font-normal">/mo</span>
+                                <div className="text-4xl font-bold text-foreground my-4">
+                                    $29<span className="text-lg text-muted-foreground font-normal">/mo</span>
                                 </div>
-                                <p className="text-sm text-gray-500 mb-6">Coming Soon</p>
+                                <p className="text-sm text-muted-foreground mb-6">Coming Soon</p>
 
-                                <ul className="space-y-4 text-left w-full px-4 text-sm text-gray-600">
+                                <ul className="space-y-4 text-left w-full px-4 text-sm text-muted-foreground">
                                     <li className="flex items-start">
-                                        <Check className="w-5 h-5 text-gray-400 mr-2 flex-shrink-0" />
+                                        <Check className="w-5 h-5 text-muted-foreground mr-2 flex-shrink-0" />
                                         <span>Custom Fonts</span>
                                     </li>
                                     <li className="flex items-start">
-                                        <Check className="w-5 h-5 text-gray-400 mr-2 flex-shrink-0" />
+                                        <Check className="w-5 h-5 text-muted-foreground mr-2 flex-shrink-0" />
                                         <span>Moldlane Integration</span>
                                     </li>
                                     <li className="flex items-start">
-                                        <Check className="w-5 h-5 text-gray-400 mr-2 flex-shrink-0" />
+                                        <Check className="w-5 h-5 text-muted-foreground mr-2 flex-shrink-0" />
                                         <span>Priority Support</span>
                                     </li>
                                 </ul>
@@ -229,30 +229,30 @@ export default function Pricing() {
                         </Card>
 
                         {/* Teams Tier (Waitlist) */}
-                        <Card className="w-full border-gray-200 shadow-sm relative opacity-90">
+                        <Card className="w-full border-border shadow-sm relative opacity-90 hover-lift animate-fade-in-up anim-delay-200">
                             <CardHeader className="text-center pt-8 pb-4">
-                                <CardTitle className="text-2xl font-bold text-gray-900">Teams</CardTitle>
-                                <CardDescription className="text-gray-600 mt-2">
+                                <CardTitle className="text-2xl font-bold text-foreground">Teams</CardTitle>
+                                <CardDescription className="text-muted-foreground mt-2">
                                     For collaboration
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="flex flex-col items-center pb-6">
-                                <div className="text-4xl font-bold text-gray-900 my-4">
-                                    $49<span className="text-lg text-gray-500 font-normal">/mo</span>
+                                <div className="text-4xl font-bold text-foreground my-4">
+                                    $49<span className="text-lg text-muted-foreground font-normal">/mo</span>
                                 </div>
-                                <p className="text-sm text-gray-500 mb-6">Coming Soon</p>
+                                <p className="text-sm text-muted-foreground mb-6">Coming Soon</p>
 
-                                <ul className="space-y-4 text-left w-full px-4 text-sm text-gray-600">
+                                <ul className="space-y-4 text-left w-full px-4 text-sm text-muted-foreground">
                                     <li className="flex items-start">
-                                        <Check className="w-5 h-5 text-gray-400 mr-2 flex-shrink-0" />
+                                        <Check className="w-5 h-5 text-muted-foreground mr-2 flex-shrink-0" />
                                         <span>5 Team Members</span>
                                     </li>
                                     <li className="flex items-start">
-                                        <Check className="w-5 h-5 text-gray-400 mr-2 flex-shrink-0" />
+                                        <Check className="w-5 h-5 text-muted-foreground mr-2 flex-shrink-0" />
                                         <span>Shared Workspaces</span>
                                     </li>
                                     <li className="flex items-start">
-                                        <Check className="w-5 h-5 text-gray-400 mr-2 flex-shrink-0" />
+                                        <Check className="w-5 h-5 text-muted-foreground mr-2 flex-shrink-0" />
                                         <span>Admin Controls</span>
                                     </li>
                                 </ul>
@@ -290,7 +290,7 @@ export default function Pricing() {
 
                     {/* FAQ Section */}
                     <div className="max-w-3xl mx-auto text-left mb-16">
-                        <h2 className="text-3xl font-bold text-gray-900 mb-8 text-center">Frequently Asked Questions</h2>
+                        <h2 className="text-3xl font-bold text-foreground mb-8 text-center">Frequently Asked Questions</h2>
                         <Accordion type="single" collapsible className="w-full">
                             <AccordionItem value="item-2">
                                 <AccordionTrigger>Can I remove the FYLL watermark?</AccordionTrigger>

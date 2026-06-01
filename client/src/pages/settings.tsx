@@ -36,7 +36,7 @@ interface ProfileInfo {
 }
 
 const tierLabels: Record<string, { label: string; color: string; icon: typeof Crown }> = {
-    free: { label: 'Free', color: 'bg-gray-100 text-gray-700', icon: Zap },
+    free: { label: 'Free', color: 'bg-muted text-muted-foreground', icon: Zap },
     starter: { label: 'Starter', color: 'bg-gradient-to-r from-blue-500 to-purple-500 text-white', icon: Crown },
     pro: { label: 'Pro', color: 'bg-gradient-to-r from-amber-500 to-orange-500 text-white', icon: Crown },
 };
@@ -122,19 +122,19 @@ export default function Settings() {
     };
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50">
+        <div className="min-h-screen bg-background">
             <Navbar />
             <div className="max-w-3xl mx-auto px-4 pt-24 pb-16">
-                <div className="mb-8">
-                    <h1 className="text-3xl font-bold text-gray-900">Settings</h1>
-                    <p className="text-gray-600 mt-1">Manage your account and subscription</p>
+                <div className="mb-8 animate-fade-in-up">
+                    <h1 className="text-3xl font-bold text-foreground">Settings</h1>
+                    <p className="text-muted-foreground mt-1">Manage your account and subscription</p>
                 </div>
 
                 {/* Profile Section */}
                 <Card className="mb-6">
                     <CardHeader>
                         <div className="flex items-center gap-3">
-                            <div className="p-2 bg-indigo-100 text-indigo-600 rounded-full">
+                            <div className="p-2 bg-accent text-primary rounded-full">
                                 <User className="w-5 h-5" />
                             </div>
                             <div>
@@ -145,19 +145,19 @@ export default function Settings() {
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <div>
-                            <label className="text-sm font-medium text-gray-700 block mb-1">Email</label>
+                            <label className="text-sm font-medium text-foreground block mb-1">Email</label>
                             <div className="flex items-center gap-2">
-                                <Input value={user.email || ''} disabled className="bg-gray-50" />
+                                <Input value={user.email || ''} disabled className="bg-muted" />
                                 <Badge variant="outline" className="whitespace-nowrap">
                                     <Shield className="w-3 h-3 mr-1" />
                                     Verified
                                 </Badge>
                             </div>
-                            <p className="text-xs text-gray-500 mt-1">Your email is managed through Supabase authentication</p>
+                            <p className="text-xs text-muted-foreground mt-1">Your email is managed through Supabase authentication</p>
                         </div>
 
                         <div>
-                            <label className="text-sm font-medium text-gray-700 block mb-1">Full Name</label>
+                            <label className="text-sm font-medium text-foreground block mb-1">Full Name</label>
                             {isEditingName ? (
                                 <div className="flex items-center gap-2">
                                     <Input
@@ -181,7 +181,7 @@ export default function Settings() {
                                     <Input
                                         value={profileLoading ? 'Loading...' : (profile?.fullName || '')}
                                         disabled
-                                        className="bg-gray-50"
+                                        className="bg-muted"
                                         placeholder="Not set"
                                     />
                                     <Button
@@ -199,7 +199,7 @@ export default function Settings() {
                         </div>
 
                         {profile?.createdAt && (
-                            <p className="text-xs text-gray-500">
+                            <p className="text-xs text-muted-foreground">
                                 Member since {format(new Date(profile.createdAt), 'MMMM yyyy')}
                             </p>
                         )}
@@ -210,7 +210,7 @@ export default function Settings() {
                 <Card className="mb-6">
                     <CardHeader>
                         <div className="flex items-center gap-3">
-                            <div className="p-2 bg-purple-100 text-purple-600 rounded-full">
+                            <div className="p-2 bg-accent text-primary rounded-full">
                                 <CreditCard className="w-5 h-5" />
                             </div>
                             <div>
@@ -222,11 +222,11 @@ export default function Settings() {
                     <CardContent>
                         {subLoading ? (
                             <div className="flex items-center justify-center py-8">
-                                <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
+                                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
                             </div>
                         ) : (
                             <div className="space-y-4">
-                                <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                                <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
                                     <div className="flex items-center gap-3">
                                         <div className={`px-3 py-1.5 rounded-full text-sm font-semibold ${tierInfo.color}`}>
                                             <TierIcon className="w-4 h-4 inline mr-1" />
@@ -237,7 +237,7 @@ export default function Settings() {
                                         )}
                                     </div>
                                     {isPaid && subscription?.currentPeriodEnd && (
-                                        <p className="text-sm text-gray-500">
+                                        <p className="text-sm text-muted-foreground">
                                             Renews {format(new Date(subscription.currentPeriodEnd), 'MMM d, yyyy')}
                                         </p>
                                     )}
@@ -250,7 +250,7 @@ export default function Settings() {
                                             Manage Billing
                                         </Button>
                                     ) : (
-                                        <Button onClick={handleUpgrade} className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white flex items-center gap-2">
+                                        <Button onClick={handleUpgrade} className="flex items-center gap-2">
                                             <ArrowUpRight className="w-4 h-4" />
                                             Upgrade to Starter
                                         </Button>
@@ -288,8 +288,8 @@ export default function Settings() {
                     <CardContent>
                         <div className="flex items-center justify-between p-4 border border-red-200 rounded-lg bg-red-50/50">
                             <div>
-                                <p className="font-medium text-gray-900">Delete Account</p>
-                                <p className="text-sm text-gray-600">Permanently delete your account and all associated data</p>
+                                <p className="font-medium text-foreground">Delete Account</p>
+                                <p className="text-sm text-muted-foreground">Permanently delete your account and all associated data</p>
                             </div>
                             <AlertDialog>
                                 <AlertDialogTrigger asChild>
