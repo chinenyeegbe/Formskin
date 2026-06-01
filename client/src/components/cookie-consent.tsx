@@ -61,7 +61,7 @@ export function CookieConsent() {
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-50 p-4">
-      <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-lg">
+      <Card className="bg-card border border-border shadow-lg animate-fade-in-up">
         <CardContent className="p-6">
           {!showSettings ? (
             // Main banner
@@ -69,10 +69,10 @@ export function CookieConsent() {
               <div className="flex items-center gap-3 flex-1">
                 <Cookie className="h-6 w-6 text-primary flex-shrink-0" />
                 <div>
-                  <h3 className="font-semibold text-gray-900 dark:text-white mb-2">
+                  <h3 className="font-semibold text-foreground mb-2">
                     We use cookies to enhance your experience
                   </h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-300">
+                  <p className="text-sm text-muted-foreground">
                     We use essential cookies to remember your theme preferences and optional analytics cookies to improve our service. 
                     <Link href="/privacy" className="text-primary hover:underline ml-1">
                       Learn more in our Privacy Policy
@@ -112,7 +112,7 @@ export function CookieConsent() {
             // Settings panel
             <div>
               <div className="flex items-center justify-between mb-4">
-                <h3 className="font-semibold text-gray-900 dark:text-white">
+                <h3 className="font-semibold text-foreground">
                   Cookie Preferences
                 </h3>
                 <Button
@@ -127,20 +127,20 @@ export function CookieConsent() {
               </div>
 
               <div className="space-y-4">
-                <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
                   <div>
-                    <div className="font-medium text-gray-900 dark:text-white">Essential Cookies</div>
-                    <div className="text-sm text-gray-600 dark:text-gray-300">
+                    <div className="font-medium text-foreground">Essential Cookies</div>
+                    <div className="text-sm text-muted-foreground">
                       Required for the website to function properly. Cannot be disabled.
                     </div>
                   </div>
-                  <div className="text-sm font-medium text-gray-500">Always Active</div>
+                  <div className="text-sm font-medium text-muted-foreground">Always Active</div>
                 </div>
 
-                <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
                   <div>
-                    <div className="font-medium text-gray-900 dark:text-white">Preference Cookies</div>
-                    <div className="text-sm text-gray-600 dark:text-gray-300">
+                    <div className="font-medium text-foreground">Preference Cookies</div>
+                    <div className="text-sm text-muted-foreground">
                       Remember your theme choices and form customizations.
                     </div>
                   </div>
@@ -153,10 +153,10 @@ export function CookieConsent() {
                   />
                 </div>
 
-                <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
                   <div>
-                    <div className="font-medium text-gray-900 dark:text-white">Analytics Cookies</div>
-                    <div className="text-sm text-gray-600 dark:text-gray-300">
+                    <div className="font-medium text-foreground">Analytics Cookies</div>
+                    <div className="text-sm text-muted-foreground">
                       Help us understand how you use our service to improve it.
                     </div>
                   </div>

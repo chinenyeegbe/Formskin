@@ -74,50 +74,50 @@ export function SignupNudgeModal({ isOpen, onClose, context, expiresAt }: Signup
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 transform transition-all">
+      <div className="bg-card rounded-2xl shadow-2xl max-w-md w-full p-8 transform transition-all animate-scale-in">
         {/* Icon */}
         <div className="flex justify-center mb-6">
-          <div className="bg-gradient-to-br from-indigo-100 to-purple-100 p-4 rounded-full">
-            <Icon className="w-8 h-8 text-indigo-600" />
+          <div className="bg-accent p-4 rounded-full">
+            <Icon className="w-8 h-8 text-primary" />
           </div>
         </div>
 
         {/* Title */}
-        <h2 className="text-2xl font-bold text-gray-900 text-center mb-3">
+        <h2 className="text-2xl font-bold text-foreground text-center mb-3">
           {title}
         </h2>
 
         {/* Message */}
-        <p className="text-gray-600 text-center mb-8 leading-relaxed">
+        <p className="text-muted-foreground text-center mb-8 leading-relaxed">
           {message}
         </p>
 
         {/* Benefits if afterCreation or beforeExpiry */}
         {(context === "afterCreation" || context === "beforeExpiry") && (
-          <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-lg p-4 mb-8 space-y-3">
+          <div className="bg-accent rounded-lg p-4 mb-8 space-y-3">
             <div className="flex items-start gap-3">
-              <div className="w-5 h-5 rounded-full bg-indigo-500 text-white flex items-center justify-center flex-shrink-0 mt-0.5">
+              <div className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center flex-shrink-0 mt-0.5">
                 <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
                   <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                 </svg>
               </div>
-              <span className="text-sm text-gray-700">Save all your forms permanently</span>
+              <span className="text-sm text-foreground">Save all your forms permanently</span>
             </div>
             <div className="flex items-start gap-3">
-              <div className="w-5 h-5 rounded-full bg-indigo-500 text-white flex items-center justify-center flex-shrink-0 mt-0.5">
+              <div className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center flex-shrink-0 mt-0.5">
                 <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
                   <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                 </svg>
               </div>
-              <span className="text-sm text-gray-700">Manage all forms from one dashboard</span>
+              <span className="text-sm text-foreground">Manage all forms from one dashboard</span>
             </div>
             <div className="flex items-start gap-3">
-              <div className="w-5 h-5 rounded-full bg-indigo-500 text-white flex items-center justify-center flex-shrink-0 mt-0.5">
+              <div className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center flex-shrink-0 mt-0.5">
                 <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
                   <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                 </svg>
               </div>
-              <span className="text-sm text-gray-700">Upgrade for unlimited forms</span>
+              <span className="text-sm text-foreground">Upgrade for unlimited forms</span>
             </div>
           </div>
         )}
@@ -127,7 +127,7 @@ export function SignupNudgeModal({ isOpen, onClose, context, expiresAt }: Signup
           <Button
             onClick={handleSignup}
             disabled={isLoading}
-            className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-base py-6"
+            className="w-full text-base py-6"
           >
             Create Free Account
           </Button>
@@ -156,7 +156,7 @@ export function SignupNudgeModal({ isOpen, onClose, context, expiresAt }: Signup
         </div>
 
         {/* Footer message */}
-        <p className="text-xs text-gray-500 text-center mt-6">
+        <p className="text-xs text-muted-foreground text-center mt-6">
           Free account. No credit card required.
         </p>
       </div>

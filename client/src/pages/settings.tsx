@@ -258,7 +258,7 @@ export default function Settings() {
                                 </div>
 
                                 {!isPaid && (
-                                    <div className="text-sm text-gray-500 bg-blue-50 border border-blue-100 rounded-lg p-3">
+                                    <div className="text-sm text-muted-foreground bg-blue-50 border border-blue-100 rounded-lg p-3">
                                         <p className="font-medium text-blue-800 mb-1">Free plan limits</p>
                                         <ul className="text-blue-700 space-y-0.5">
                                             <li>• Up to 3 active forms</li>

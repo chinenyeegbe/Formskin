@@ -20,16 +20,16 @@ export function FallbackModal({ isOpen, googleFormUrl, onClose }: FallbackModalP
                 </DialogHeader>
 
                 <div className="text-center space-y-4 py-4">
-                    <p className="text-gray-600">
+                    <p className="text-muted-foreground">
                         We encountered a technical issue connecting to the underlying Google Form.
                     </p>
-                    <p className="text-gray-600">
+                    <p className="text-muted-foreground">
                         To ensure your response is recorded correctly, please submit your answers directly on the original Google Form.
                     </p>
 
                     <div className="pt-4">
                         <Button
-                            className="w-full gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700"
+                            className="w-full gap-2"
                             onClick={() => {
                                 window.open(googleFormUrl, '_blank');
                                 onClose();
@@ -40,7 +40,7 @@ export function FallbackModal({ isOpen, googleFormUrl, onClose }: FallbackModalP
                         </Button>
                     </div>
 
-                    <Button variant="ghost" className="text-sm text-gray-400" onClick={onClose}>
+                    <Button variant="ghost" className="text-sm text-muted-foreground" onClick={onClose}>
                         Close
                     </Button>
                 </div>
