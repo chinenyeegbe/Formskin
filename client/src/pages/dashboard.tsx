@@ -93,16 +93,16 @@ export default function Dashboard() {
   const displayedForms = activeTab === 'active' ? activeForms : archivedForms;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50">
+    <div className="min-h-screen bg-background">
       <Navbar />
       <div className="max-w-7xl mx-auto px-4 pt-24 pb-16">
         {/* Header */}
-        <div className="flex justify-between items-center mb-8">
+        <div className="flex justify-between items-center mb-8 animate-fade-in-up">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900" data-testid="text-dashboard-title">
+            <h1 className="text-3xl font-bold text-foreground" data-testid="text-dashboard-title">
               My Forms
             </h1>
-            <p className="text-gray-600 mt-1">
+            <p className="text-muted-foreground mt-1">
               Manage your beautified Google Forms
             </p>
           </div>
@@ -120,20 +120,20 @@ export default function Dashboard() {
 
         {/* Upgrade Banner — show for all free users */}
         {!isPremium && (
-          <div className="mb-6 rounded-xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-purple-50 p-4 flex items-center justify-between">
+          <div className="mb-6 rounded-xl border border-primary/20 bg-accent p-4 flex items-center justify-between animate-fade-in-up anim-delay-75">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-indigo-100">
-                <Sparkles className="w-5 h-5 text-indigo-600" />
+              <div className="p-2 rounded-lg bg-primary/10">
+                <Sparkles className="w-5 h-5 text-primary" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-gray-900">Upgrade to Pro</p>
-                <p className="text-xs text-gray-600">Remove the Fyll watermark, unlock unlimited active forms, and access advanced analytics.</p>
+                <p className="text-sm font-semibold text-foreground">Upgrade to Pro</p>
+                <p className="text-xs text-muted-foreground">Remove the Fyll watermark, unlock unlimited active forms, and access advanced analytics.</p>
               </div>
             </div>
             <Button
               onClick={() => navigate('/pricing')}
               size="sm"
-              className="bg-indigo-600 hover:bg-indigo-700 text-white shrink-0"
+              className="shrink-0"
             >
               Upgrade Now
             </Button>
@@ -141,12 +141,12 @@ export default function Dashboard() {
         )}
 
         {/* Tabs */}
-        <div className="flex gap-1 mb-6 bg-gray-100 rounded-lg p-1 w-fit">
+        <div className="flex gap-1 mb-6 bg-muted rounded-lg p-1 w-fit animate-fade-in-up anim-delay-100">
           <button
             onClick={() => setActiveTab('active')}
-            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === 'active'
-              ? 'bg-white text-gray-900 shadow-sm'
-              : 'text-gray-600 hover:text-gray-900'
+            className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${activeTab === 'active'
+              ? 'bg-card text-foreground shadow-sm'
+              : 'text-muted-foreground hover:text-foreground'
               }`}
             data-testid="tab-active"
           >
@@ -154,9 +154,9 @@ export default function Dashboard() {
           </button>
           <button
             onClick={() => setActiveTab('archived')}
-            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === 'archived'
-              ? 'bg-white text-gray-900 shadow-sm'
-              : 'text-gray-600 hover:text-gray-900'
+            className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${activeTab === 'archived'
+              ? 'bg-card text-foreground shadow-sm'
+              : 'text-muted-foreground hover:text-foreground'
               }`}
             data-testid="tab-archived"
           >
@@ -167,23 +167,23 @@ export default function Dashboard() {
         {/* Forms Grid */}
         {isLoading ? (
           <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto"></div>
-            <p className="text-gray-600 mt-4">Loading your forms...</p>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+            <p className="text-muted-foreground mt-4">Loading your forms...</p>
           </div>
         ) : displayedForms.length === 0 ? (
-          <Card className="p-12 text-center">
+          <Card className="p-12 text-center animate-scale-in">
             <div className="max-w-md mx-auto">
-              <div className="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <div className="w-16 h-16 bg-accent rounded-full flex items-center justify-center mx-auto mb-4">
                 {activeTab === 'active' ? (
-                  <Link2 className="w-8 h-8 text-indigo-600" />
+                  <Link2 className="w-8 h-8 text-primary" />
                 ) : (
-                  <Archive className="w-8 h-8 text-gray-400" />
+                  <Archive className="w-8 h-8 text-muted-foreground" />
                 )}
               </div>
-              <h2 className="text-xl font-semibold text-gray-900 mb-2">
+              <h2 className="text-xl font-semibold text-foreground mb-2">
                 {activeTab === 'active' ? 'No active forms' : 'No archived forms'}
               </h2>
-              <p className="text-gray-600 mb-6">
+              <p className="text-muted-foreground mb-6">
                 {activeTab === 'active'
                   ? 'Create your first beautiful form to get started'
                   : 'Forms you archive will appear here'}
@@ -198,37 +198,38 @@ export default function Dashboard() {
           </Card>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {displayedForms.map((form) => {
+            {displayedForms.map((form, i) => {
               const stats = allStats?.[form.id];
               return (
                 <Card
                   key={form.id}
-                  className="p-5 hover:shadow-lg transition-shadow group"
+                  className="p-5 hover-lift group animate-fade-in-up"
+                  style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }}
                   data-testid={`card-form-${form.id}`}
                 >
                   {/* Title + description */}
                   <div className="mb-3">
-                    <h3 className="text-lg font-semibold text-gray-900 line-clamp-1" data-testid={`text-form-title-${form.id}`}>
+                    <h3 className="text-lg font-semibold text-foreground line-clamp-1 transition-colors group-hover:text-primary" data-testid={`text-form-title-${form.id}`}>
                       {form.title || 'Untitled Form'}
                     </h3>
                     {form.description && (
-                      <p className="text-sm text-gray-500 line-clamp-2 mt-1">
+                      <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
                         {form.description}
                       </p>
                     )}
                   </div>
 
                   {/* Stats row */}
-                  <div className="flex gap-4 mb-4 py-2 border-y border-gray-100">
+                  <div className="flex gap-4 mb-4 py-2 border-y border-border">
                     <div className="text-center flex-1">
-                      <p className="text-lg font-bold text-gray-900">{stats?.submissions ?? '–'}</p>
-                      <p className="text-xs text-gray-500">Submissions</p>
+                      <p className="text-lg font-bold text-foreground">{stats?.submissions ?? '–'}</p>
+                      <p className="text-xs text-muted-foreground">Submissions</p>
                     </div>
                     <div className="text-center flex-1">
-                      <p className="text-lg font-bold text-gray-900">
+                      <p className="text-lg font-bold text-foreground">
                         {stats?.completionRate != null ? `${stats.completionRate}%` : '–'}
                       </p>
-                      <p className="text-xs text-gray-500">Completion</p>
+                      <p className="text-xs text-muted-foreground">Completion</p>
                     </div>
                   </div>
 
@@ -270,7 +271,7 @@ export default function Dashboard() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="gap-1.5 text-gray-500"
+                      className="gap-1.5 text-muted-foreground"
                       onClick={(e) => {
                         e.stopPropagation();
                         archiveMutation.mutate({ formId: form.id, archive: !form.isArchived });

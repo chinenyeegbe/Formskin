@@ -19,23 +19,26 @@ export function Footer() {
   };
 
   return (
-    <footer className="bg-white border-t border-gray-200 mt-auto">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-        <div className="flex flex-col sm:flex-row justify-between items-center text-center sm:text-left">
-          <p className="text-gray-500 text-sm">
-            © {currentYear} Fyll. All rights reserved.
-          </p>
-          <div className="flex items-center space-x-6 mt-2 sm:mt-0">
-            <Link href="/privacy" className="text-gray-500 hover:text-gray-700 text-sm transition-colors">
+    <footer className="bg-card border-t border-border mt-auto">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+        <div className="flex flex-col sm:flex-row justify-between items-center gap-3 text-center sm:text-left">
+          <div className="flex items-center gap-2">
+            <img src="/logo.svg" className="w-5 h-5 object-contain" alt="" aria-hidden="true" />
+            <p className="text-muted-foreground text-sm">
+              © {currentYear} Fyll. All rights reserved.
+            </p>
+          </div>
+          <div className="flex items-center space-x-6">
+            <Link href="/privacy" className="text-muted-foreground hover:text-foreground text-sm transition-colors">
               Privacy
             </Link>
-            <Link href="/terms" className="text-gray-500 hover:text-gray-700 text-sm transition-colors">
+            <Link href="/terms" className="text-muted-foreground hover:text-foreground text-sm transition-colors">
               Terms
             </Link>
             <a
               href="#how-it-works"
               onClick={scrollToHowItWorks}
-              className="text-gray-500 hover:text-gray-700 text-sm transition-colors cursor-pointer"
+              className="text-muted-foreground hover:text-foreground text-sm transition-colors cursor-pointer"
             >
               How It Works
             </a>

@@ -3,95 +3,103 @@
 @tailwind utilities;
 
 :root {
-  /* Quiet Authority Theme */
+  /* ============================================================
+     Notion-inspired system — calm greyscale with a single,
+     deliberate touch of blue. Tokens are wrapped in hsl() so
+     Tailwind's `var(--token)` color mappings resolve directly.
+     ============================================================ */
 
-  /* Warm Off-White #FAFAF7 - HSL(60, 14, 97) */
-  --background: hsl(60, 14%, 97%);
+  /* Warm near-white canvas (#FBFBFA) */
+  --background: hsl(40, 11%, 98%);
+  /* Notion ink (#37352F) */
+  --foreground: hsl(34, 9%, 19%);
 
-  /* Ink Black #0E0F12 - HSL(225, 12, 6) */
-  --foreground: hsl(225, 12%, 6%);
+  /* Cards sit a touch brighter than the canvas */
+  --card: hsl(0, 0%, 100%);
+  --card-foreground: hsl(34, 9%, 19%);
 
-  /* Very subtle card pop - slightly lighter than background */
-  --card: hsl(60, 14%, 99%);
-  --card-foreground: hsl(225, 12%, 6%);
+  --popover: hsl(0, 0%, 100%);
+  --popover-foreground: hsl(34, 9%, 19%);
 
-  --popover: hsl(60, 14%, 99%);
-  --popover-foreground: hsl(225, 12%, 6%);
-
-  /* Deep Teal #0F766E - HSL(175, 76, 26) */
-  --primary-50: hsl(175, 76%, 95%);
-  --primary-100: hsl(175, 76%, 90%);
-  --primary: hsl(175, 76%, 26%);
-  --primary-hover: hsl(175, 76%, 22%);
-  /* Darker shade */
+  /* The one touch of color — a calm, confident blue (#2F7BE0) */
+  --primary-50: hsl(212, 90%, 96%);
+  --primary-100: hsl(212, 88%, 92%);
+  --primary: hsl(212, 74%, 53%);
+  --primary-hover: hsl(212, 74%, 46%);
   --primary-foreground: hsl(0, 0%, 100%);
 
-  /* Ash Grey #E5E7EB - HSL(210, 8, 90) */
-  --secondary: hsl(210, 8%, 90%);
-  --secondary-foreground: hsl(225, 12%, 6%);
+  /* Soft warm grey for secondary surfaces */
+  --secondary: hsl(40, 9%, 94%);
+  --secondary-foreground: hsl(34, 9%, 19%);
 
-  /* Lighter Ash Grey for muted elements */
-  --muted: hsl(210, 8%, 95%);
-  /* Slate Grey #6B7280 - HSL(220, 9, 46) */
-  --muted-foreground: hsl(220, 9%, 46%);
+  /* Muted surfaces + slate text (#787774) */
+  --muted: hsl(40, 9%, 96%);
+  --muted-foreground: hsl(40, 4%, 45%);
 
-  /* Subtle Teal Tint for Accents */
-  --accent: hsl(175, 50%, 96%);
-  --accent-foreground: hsl(175, 76%, 26%);
+  /* Faint blue tint used for chips, highlights, selected states */
+  --accent: hsl(212, 90%, 96%);
+  --accent-foreground: hsl(212, 74%, 44%);
 
-  /* Muted Red */
-  --destructive: hsl(0, 84%, 60%);
+  --destructive: hsl(4, 72%, 55%);
   --destructive-foreground: hsl(0, 0%, 100%);
 
-  /* Ash Grey */
-  --border: hsl(210, 8%, 90%);
-  --input: hsl(210, 8%, 90%);
+  /* Hairline borders (#E9E9E7) */
+  --border: hsl(40, 8%, 90%);
+  --input: hsl(40, 8%, 90%);
+  --ring: hsl(212, 74%, 53%);
 
-  /* Deep Teal Ring */
-  --ring: hsl(175, 76%, 26%);
-
-  --radius: 0.5rem;
+  --radius: 0.625rem;
 
   --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-heading: 'Source Serif 4', 'Georgia', serif;
-  /* Use serif for headings as secondary */
+  /* Notion-clean headings: sans by default, serif available for editorial moments */
+  --font-heading: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-serif: 'Source Serif 4', 'Georgia', serif;
   --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* Elevation — soft, low-contrast shadows in the Notion register */
+  --shadow-xs: 0 1px 2px 0 rgb(15 15 15 / 0.04);
+  --shadow-sm: 0 1px 3px 0 rgb(15 15 15 / 0.05), 0 1px 2px -1px rgb(15 15 15 / 0.04);
+  --shadow-md: 0 4px 12px -2px rgb(15 15 15 / 0.08), 0 2px 6px -2px rgb(15 15 15 / 0.05);
+  --shadow-lg: 0 12px 32px -8px rgb(15 15 15 / 0.12), 0 4px 12px -4px rgb(15 15 15 / 0.06);
 }
 
 .dark {
-  /* Darker, warmer background instead of pure black */
-  --background: hsl(225, 12%, 8%);
-  --foreground: hsl(60, 10%, 95%);
+  /* Notion dark canvas (#191918) */
+  --background: hsl(40, 3%, 10%);
+  --foreground: hsl(40, 6%, 85%);
 
-  --card: hsl(225, 12%, 10%);
-  --card-foreground: hsl(60, 10%, 95%);
+  --card: hsl(40, 3%, 13%);
+  --card-foreground: hsl(40, 6%, 85%);
 
-  --popover: hsl(225, 12%, 10%);
-  --popover-foreground: hsl(60, 10%, 95%);
+  --popover: hsl(40, 3%, 13%);
+  --popover-foreground: hsl(40, 6%, 85%);
 
-  /* Same Deep Teal, slightly lighter */
-  --primary-50: hsl(175, 76%, 15%);
-  --primary-100: hsl(175, 76%, 20%);
-  --primary: hsl(175, 76%, 30%);
-  --primary-hover: hsl(175, 76%, 26%);
-  --primary-foreground: hsl(0, 0%, 100%);
+  --primary-50: hsl(212, 40%, 18%);
+  --primary-100: hsl(212, 45%, 24%);
+  --primary: hsl(212, 78%, 60%);
+  --primary-hover: hsl(212, 78%, 66%);
+  --primary-foreground: hsl(40, 6%, 10%);
 
-  --secondary: hsl(210, 8%, 20%);
-  --secondary-foreground: hsl(60, 10%, 95%);
+  --secondary: hsl(40, 4%, 18%);
+  --secondary-foreground: hsl(40, 6%, 85%);
 
-  --muted: hsl(210, 8%, 15%);
-  --muted-foreground: hsl(220, 9%, 60%);
+  --muted: hsl(40, 4%, 16%);
+  --muted-foreground: hsl(40, 5%, 58%);
 
-  --accent: hsl(175, 50%, 12%);
-  --accent-foreground: hsl(175, 76%, 35%);
+  --accent: hsl(212, 40%, 20%);
+  --accent-foreground: hsl(212, 78%, 72%);
 
-  --destructive: hsl(0, 84%, 60%);
+  --destructive: hsl(4, 64%, 58%);
   --destructive-foreground: hsl(0, 0%, 100%);
 
-  --border: hsl(210, 8%, 20%);
-  --input: hsl(210, 8%, 20%);
-  --ring: hsl(175, 76%, 30%);
+  --border: hsl(40, 4%, 20%);
+  --input: hsl(40, 4%, 20%);
+  --ring: hsl(212, 78%, 60%);
+
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.30);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.35), 0 1px 2px -1px rgb(0 0 0 / 0.30);
+  --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.45), 0 2px 6px -2px rgb(0 0 0 / 0.35);
+  --shadow-lg: 0 12px 32px -8px rgb(0 0 0 / 0.55), 0 4px 12px -4px rgb(0 0 0 / 0.40);
 }
 
 @layer base {
@@ -107,29 +115,31 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Quiet Authority Typography Scale */
+  /* Selection picks up the accent blue — a small, deliberate flash of color */
+  ::selection {
+    background-color: hsl(212, 90%, 90%);
+    color: hsl(212, 74%, 30%);
+  }
 
-  /* Page / Form Title - 32px */
+  /* Typography scale */
   h1 {
     font-family: var(--font-heading);
     font-size: 32px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: var(--foreground);
+  }
+
+  h2 {
+    font-family: var(--font-heading);
+    font-size: 20px;
     font-weight: 600;
-    line-height: 1.25;
+    line-height: 1.35;
     letter-spacing: -0.01em;
     color: var(--foreground);
   }
 
-  /* Section Headings - 20px */
-  h2 {
-    font-family: var(--font-sans);
-    font-size: 20px;
-    font-weight: 600;
-    line-height: 1.4;
-    letter-spacing: -0.005em;
-    color: var(--foreground);
-  }
-
-  /* Subsection Headings - 16px */
   h3 {
     font-family: var(--font-sans);
     font-size: 16px;
@@ -148,7 +158,6 @@
     color: var(--foreground);
   }
 
-  /* Question Text (most important text) - 16px */
   .question-text {
     font-family: var(--font-sans);
     font-size: 16px;
@@ -158,7 +167,6 @@
     color: var(--foreground);
   }
 
-  /* Supporting / Helper Text - 14px */
   .helper-text {
     font-family: var(--font-sans);
     font-size: 14px;
@@ -167,7 +175,6 @@
     color: var(--muted-foreground);
   }
 
-  /* Meta / Footer Text - 12px */
   .meta-text {
     font-family: var(--font-sans);
     font-size: 12px;
@@ -176,7 +183,6 @@
     color: var(--muted-foreground);
   }
 
-  /* Input Text - 16px */
   input,
   textarea,
   select {
@@ -187,14 +193,12 @@
     color: var(--foreground);
   }
 
-  /* Placeholder Text */
   input::placeholder,
   textarea::placeholder {
     color: var(--muted-foreground);
     opacity: 0.7;
   }
 
-  /* Labels - 12px uppercase */
   label.form-label {
     font-family: var(--font-sans);
     font-size: 12px;
@@ -203,45 +207,143 @@
     text-transform: uppercase;
     color: var(--muted-foreground);
   }
+
+  /* Refined, Notion-thin scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(40, 6%, 80%) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: hsl(40, 6%, 80%);
+    border-radius: 9999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: hsl(40, 5%, 70%);
+  }
 }
 
 @layer components {
 
-  /* Quiet Authority Button Styles */
+  /* Buttons */
   .btn {
     font-family: var(--font-sans);
     font-size: 14px;
     font-weight: 600;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.01em;
     border-radius: var(--radius);
-    transition: all 0.2s ease;
+    transition: transform 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
   }
 
   .btn-primary {
-    background-color: hsl(var(--primary));
-    color: hsl(var(--primary-foreground));
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+    box-shadow: var(--shadow-sm);
   }
 
   .btn-primary:hover {
-    background-color: hsl(var(--primary-hover));
+    background-color: var(--primary-hover);
+    box-shadow: var(--shadow-md);
   }
 
-  /* Card Component */
+  .btn-primary:active {
+    transform: scale(0.985);
+  }
+
+  .btn-lg {
+    padding: 0.875rem 1.5rem;
+    font-size: 15px;
+  }
+
+  /* Surfaces */
   .card-quiet {
-    background-color: hsl(var(--card));
-    border: 1px solid hsl(var(--border));
+    background-color: var(--card);
+    border: 1px solid var(--border);
     border-radius: var(--radius);
-    box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.03);
+    box-shadow: var(--shadow-xs);
+    transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
   }
 
   .card-quiet:hover {
-    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05);
+    box-shadow: var(--shadow-md);
+    border-color: hsl(40, 8%, 85%);
+  }
+
+  /* A reusable lift-on-hover surface for cards and tiles */
+  .hover-lift {
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    will-change: transform;
+  }
+
+  .hover-lift:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lg);
   }
 }
 
 @layer utilities {
 
-  /* Reduced motion utilities - faster, more predictable */
+  /* ============================================================
+     Motion layer — quiet, purposeful animation across the app.
+     Every entrance is short, eased, and respects reduced motion.
+     ============================================================ */
+
+  .animate-fade-in {
+    animation: fadeIn 0.4s ease both;
+  }
+
+  .animate-fade-in-up {
+    animation: fadeInUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .animate-fade-in-down {
+    animation: fadeInDown 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .animate-scale-in {
+    animation: scaleIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .animate-slide-in {
+    animation: slideInRight 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .animate-slide-in-left {
+    animation: slideInLeft 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  .animate-shimmer {
+    background: linear-gradient(100deg,
+        transparent 20%,
+        hsl(40, 9%, 92%) 40%,
+        hsl(40, 9%, 96%) 50%,
+        hsl(40, 9%, 92%) 60%,
+        transparent 80%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+  }
+
+  /* Stagger helpers for orchestrated entrances */
+  .anim-delay-75 { animation-delay: 75ms; }
+  .anim-delay-100 { animation-delay: 100ms; }
+  .anim-delay-150 { animation-delay: 150ms; }
+  .anim-delay-200 { animation-delay: 200ms; }
+  .anim-delay-300 { animation-delay: 300ms; }
+  .anim-delay-500 { animation-delay: 500ms; }
+
+  /* Legacy aliases (kept so existing markup keeps working) */
   .page-transition {
     opacity: 0;
     transform: translateY(10px);
@@ -254,20 +356,58 @@
   }
 
   .slide-in {
-    animation: slideIn 0.3s ease-out;
+    animation: slideInRight 0.3s ease-out;
   }
 
-  @keyframes slideIn {
-    from {
-      opacity: 0;
-      transform: translateX(10px);
-    }
-
-    to {
-      opacity: 1;
-      transform: translateX(0);
-    }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
 
-  /* Remove pulse animation - not aligned with Quiet Authority */
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeInDown {
+    from { opacity: 0; transform: translateY(-14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes scaleIn {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  @keyframes slideInRight {
+    from { opacity: 0; transform: translateX(16px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  @keyframes slideInLeft {
+    from { opacity: 0; transform: translateX(-16px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  @keyframes shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+  }
+
+  /* Honor users who prefer less motion */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }

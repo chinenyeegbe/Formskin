@@ -24,6 +24,9 @@ export default {
         primary: {
           DEFAULT: "var(--primary)",
           foreground: "var(--primary-foreground)",
+          hover: "var(--primary-hover)",
+          50: "var(--primary-50)",
+          100: "var(--primary-100)",
         },
         secondary: {
           DEFAULT: "var(--secondary)",
@@ -67,6 +70,14 @@ export default {
         serif: ["var(--font-serif)", "Georgia", "serif"],
         mono: ["var(--font-mono)", "Fira Code", "monospace"],
         inter: ["Inter", "system-ui", "sans-serif"],
+        heading: ["var(--font-heading)", "Inter", "system-ui", "sans-serif"],
+        display: ["var(--font-heading)", "Inter", "system-ui", "sans-serif"],
+      },
+      boxShadow: {
+        xs: "var(--shadow-xs)",
+        sm: "var(--shadow-sm)",
+        md: "var(--shadow-md)",
+        lg: "var(--shadow-lg)",
       },
       keyframes: {
         "accordion-down": {

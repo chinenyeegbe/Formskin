@@ -436,7 +436,7 @@ export default function FormDisplay() {
       <div className="min-h-screen flex items-center justify-center bg-[linear-gradient(to_bottom_right,var(--primary-50),#ffffff,var(--primary-100))]">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-4 border-primary border-t-transparent mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading form...</p>
+          <p className="text-muted-foreground">Loading form...</p>
         </div>
       </div>
     );
@@ -451,8 +451,8 @@ export default function FormDisplay() {
             <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <AlertCircle className="w-8 h-8 text-red-500" />
             </div>
-            <h2 className="text-xl font-semibold text-gray-900 mb-2">Form Link Expired</h2>
-            <p className="text-gray-600 mb-6">This form was created without an account and has expired after 24 hours.</p>
+            <h2 className="text-xl font-semibold text-foreground mb-2">Form Link Expired</h2>
+            <p className="text-muted-foreground mb-6">This form was created without an account and has expired after 24 hours.</p>
             <div className="space-y-3">
               <Button onClick={() => navigate("/signup")} className="w-full">
                 Sign up to create permanent forms
@@ -476,7 +476,7 @@ export default function FormDisplay() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[linear-gradient(to_bottom_right,var(--primary-50),#ffffff,var(--primary-100))]">
         <div className="text-center">
-          <p className="text-gray-600 mb-4">Form not found or has no questions</p>
+          <p className="text-muted-foreground mb-4">Form not found or has no questions</p>
           <Button onClick={() => navigate("/")}>Go Home</Button>
         </div>
       </div>
@@ -488,13 +488,13 @@ export default function FormDisplay() {
     return (
       <section className="min-h-screen flex items-center justify-center bg-[linear-gradient(to_bottom_right,var(--primary-50),#ffffff,var(--primary-100))]">
         <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 w-full text-center">
-          <div className="bg-white rounded-2xl shadow-xl p-8 md:p-12 border border-gray-100">
+          <div className="bg-card rounded-2xl shadow-lg p-8 md:p-12 border border-border animate-scale-in">
             <div className="mb-8">
-              <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-6">
+              <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-6">
                 {form.introPage?.title || form.title}
               </h1>
               {(form.introPage?.description || form.description) && (
-                <p className="text-lg text-gray-600 leading-relaxed max-w-xl mx-auto whitespace-pre-wrap" data-testid="text-form-description">
+                <p className="text-lg text-muted-foreground leading-relaxed max-w-xl mx-auto whitespace-pre-wrap" data-testid="text-form-description">
                   {form.introPage?.description || form.description}
                 </p>
               )}
@@ -503,12 +503,13 @@ export default function FormDisplay() {
             <div className="space-y-4">
               <Button
                 onClick={() => setShowIntroPage(false)}
-                className="w-full md:w-auto px-8 py-3 text-lg bg-primary hover:bg-primary-dark transition-colors"
+                size="lg"
+                className="w-full md:w-auto px-8 text-lg"
               >
                 {form.introPage?.buttonText || "Start Form"}
               </Button>
 
-              <div className="text-sm text-gray-500">
+              <div className="text-sm text-muted-foreground">
                 {questions.length} {questions.length === 1 ? 'question' : 'questions'} • Takes about {Math.ceil(questions.length * 0.5)} min{questions.length > 2 ? 's' : ''}
               </div>
             </div>
@@ -522,7 +523,7 @@ export default function FormDisplay() {
   // Success state for embed mode
   if (currentQuestionIndex === -1 && isEmbedMode) {
     return (
-      <section className="min-h-screen flex items-center justify-center bg-white">
+      <section className="min-h-screen flex items-center justify-center bg-background">
         <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 w-full text-center py-16">
           <div className="mb-8 relative inline-block">
             <div className="absolute inset-0 bg-teal-500/10 blur-xl rounded-full" />
@@ -530,10 +531,10 @@ export default function FormDisplay() {
               <CheckCircle2 className="w-8 h-8 text-white" />
             </div>
           </div>
-          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4 tracking-tight">
+          <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-4 tracking-tight">
             Thanks for submitting.
           </h1>
-          <p className="text-lg text-gray-600 leading-relaxed max-w-lg mx-auto">
+          <p className="text-lg text-muted-foreground leading-relaxed max-w-lg mx-auto">
             Your response has been submitted successfully to the Google Form.
           </p>
         </div>
@@ -570,7 +571,7 @@ export default function FormDisplay() {
           {/* Progress Header */}
           <div className="mb-8">
             <div className="flex items-center justify-center mb-4">
-              <span className="text-sm text-gray-600">
+              <span className="text-sm text-muted-foreground">
                 {hasMultipleSections && currentSection ? (
                   <>Section {currentSectionIndex + 1} of {sections.length} • Question {currentQuestionIndex + 1} of {sectionQuestions.length}</>
                 ) : (
@@ -584,9 +585,9 @@ export default function FormDisplay() {
           {/* Section Header */}
           {hasMultipleSections && currentSection && currentSection.title && currentQuestionIndex === 0 && (
             <div className="mb-8 text-center">
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">{currentSection.title}</h2>
+              <h2 className="text-2xl font-bold text-foreground mb-2">{currentSection.title}</h2>
               {currentSection.description && (
-                <p className="text-gray-600 max-w-2xl mx-auto">{currentSection.description}</p>
+                <p className="text-muted-foreground max-w-2xl mx-auto">{currentSection.description}</p>
               )}
             </div>
           )}
@@ -607,9 +608,9 @@ export default function FormDisplay() {
                 isLastQuestion={hasMultipleSections ? (currentSectionIndex === sections.length - 1 && currentQuestionIndex === sectionQuestions.length - 1) : currentQuestionIndex === questions.length - 1}
               />
             ) : (
-              <div className="bg-white rounded-2xl shadow-xl p-8 md:p-12 border border-gray-100 text-center">
+              <div className="bg-card rounded-2xl shadow-lg p-8 md:p-12 border border-border text-center">
                 <div className="animate-spin rounded-full h-12 w-12 border-4 border-primary border-t-transparent mx-auto mb-4"></div>
-                <p className="text-gray-600">Loading question...</p>
+                <p className="text-muted-foreground">Loading question...</p>
               </div>
             )}
           </div>

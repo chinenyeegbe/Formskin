@@ -102,26 +102,26 @@ export default function Home() {
       <section className="min-h-screen flex items-center justify-center bg-background pt-32 pb-16">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="mb-12">
-            <div className="mb-4 inline-block">
-              <span className="px-4 py-2 bg-accent text-primary rounded-full text-sm font-semibold">Free • No Credit Card Required</span>
+            <div className="mb-4 inline-block animate-fade-in-up">
+              <span className="px-4 py-2 bg-accent text-accent-foreground rounded-full text-sm font-semibold border border-primary/10">Free • No Credit Card Required</span>
             </div>
-            <h1 className="text-5xl md:text-6xl font-bold text-foreground mb-6 font-display tracking-tight leading-[1.1]">
+            <h1 className="text-5xl md:text-6xl font-bold text-foreground mb-6 font-display tracking-tight leading-[1.1] animate-fade-in-up anim-delay-75">
               Turn Google Forms into{" "}
               <span className="text-primary font-display">
                 forms people actually complete
               </span>
             </h1>
-            <p className="text-xl md:text-2xl text-muted-foreground mb-8 max-w-3xl mx-auto leading-relaxed">
+            <p className="text-xl md:text-2xl text-muted-foreground mb-8 max-w-3xl mx-auto leading-relaxed animate-fade-in-up anim-delay-150">
               86% more responses. One-question-per-screen flow. Shareable fyll.cc links that get filled.
             </p>
           </div>
 
-          <div className="max-w-2xl mx-auto">
-            <Card className="shadow-xl border border-gray-200">
+          <div className="max-w-2xl mx-auto animate-scale-in anim-delay-200">
+            <Card className="shadow-lg border border-border hover-lift">
               <CardContent className="p-8 md:p-12">
                 <form onSubmit={handleSubmit}>
                   <div className="mb-6">
-                    <label className="block text-left text-lg font-semibold text-gray-900 mb-3">
+                    <label className="block text-left text-lg font-semibold text-foreground mb-3">
                       Paste your Google Form link
                     </label>
                     <Input
@@ -132,12 +132,13 @@ export default function Home() {
                       className="text-lg py-6 px-6"
                       data-testid="input-form-url"
                     />
-                    <p className="text-xs text-gray-500 mt-2">Works with public Google Forms and forms.gle links</p>
+                    <p className="text-xs text-muted-foreground mt-2">Works with public Google Forms and forms.gle links</p>
                   </div>
 
                   <Button
                     type="submit"
-                    className="w-full btn-primary btn-lg shadow-sm"
+                    size="lg"
+                    className="w-full"
                     disabled={parseFormMutation.isPending}
                     data-testid="button-transform-form"
                   >
@@ -145,15 +146,15 @@ export default function Home() {
                   </Button>
                 </form>
 
-                <div className="mt-6 pt-6 border-t border-gray-200">
+                <div className="mt-6 pt-6 border-t border-border">
                   <div className="grid grid-cols-2 gap-4 text-sm">
                     <div>
-                      <p className="text-gray-900 font-semibold">Secure</p>
-                      <p className="text-gray-500">Responses to your Google Sheet</p>
+                      <p className="text-foreground font-semibold">Secure</p>
+                      <p className="text-muted-foreground">Responses to your Google Sheet</p>
                     </div>
                     <div>
-                      <p className="text-gray-900 font-semibold">Fast Setup</p>
-                      <p className="text-gray-500">Less than 1 minute</p>
+                      <p className="text-foreground font-semibold">Fast Setup</p>
+                      <p className="text-muted-foreground">Less than 1 minute</p>
                     </div>
                   </div>
                 </div>
@@ -161,20 +162,20 @@ export default function Home() {
             </Card>
           </div>
 
-          <div className="mt-20">
-            <p className="text-sm text-gray-600 font-semibold mb-8">Trusted by marketing teams, researchers, and educators</p>
+          <div className="mt-20 animate-fade-in-up anim-delay-300">
+            <p className="text-sm text-muted-foreground font-semibold mb-8">Trusted by marketing teams, researchers, and educators</p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-2xl mx-auto">
               <div className="text-center">
                 <div className="text-3xl font-bold text-primary">86%</div>
-                <p className="text-sm text-gray-600 mt-1">More responses</p>
+                <p className="text-sm text-muted-foreground mt-1">More responses</p>
               </div>
               <div className="text-center">
                 <div className="text-3xl font-bold text-primary">30s</div>
-                <p className="text-sm text-gray-600 mt-1">Setup time</p>
+                <p className="text-sm text-muted-foreground mt-1">Setup time</p>
               </div>
               <div className="text-center">
                 <div className="text-3xl font-bold text-primary">100%</div>
-                <p className="text-sm text-gray-600 mt-1">Free forever</p>
+                <p className="text-sm text-muted-foreground mt-1">Free forever</p>
               </div>
             </div>
           </div>
@@ -182,148 +183,123 @@ export default function Home() {
       </section>
 
       {/* Features Section */}
-      <section id="features" className="py-24 bg-gray-50">
+      <section id="features" className="py-24 bg-muted/40 border-y border-border">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-20">
-            <h2 className="text-4xl font-bold text-gray-900 mb-6">
+            <h2 className="text-4xl font-bold text-foreground mb-6">
               Why teams get more responses with Fyll
             </h2>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
+            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
               Designed for modern teams who want professional forms without the headaches of building custom solutions.
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-10">
-            <div className="feature-card">
-              <div className="w-12 h-12 bg-accent rounded-lg flex items-center justify-center mb-6">
-                <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                </svg>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[
+              {
+                title: "60 Second Setup",
+                body: "Paste your Google Form URL, choose a theme, and share. No integrations, no code, no hassle.",
+                path: "M13 10V3L4 14h7v7l9-11h-7z",
+              },
+              {
+                title: "Mobile First Design",
+                body: "Fully optimized for mobile. 60% of form submissions happen on phones — we've perfected it.",
+                path: "M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z",
+              },
+              {
+                title: "Zero Setup Friction",
+                body: "No API keys to manage. No authentication required. Just paste your form URL and go.",
+                path: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z",
+              },
+              {
+                title: "Secure by Design",
+                body: "All responses flow directly to your Google Sheet. Your data never touches our servers.",
+                path: "M9 12l2 2 4-4m7.268-4.268a10 10 0 11-14.536 0M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04",
+              },
+              {
+                title: "Beautiful Themes",
+                body: "Professional color themes. Match your brand or stand out with our curated designs.",
+                path: "M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h14a2 2 0 002-2v-5a2 2 0 00-2-2h-.5",
+              },
+              {
+                title: "Proven Results",
+                body: "86% increase in completion rates vs standard Google Forms. Thousands of successful deployments.",
+                path: "M13 7h8m0 0v8m0-8l-8 8-4-4-6 6",
+              },
+            ].map((feature, i) => (
+              <div
+                key={feature.title}
+                className="card-quiet hover-lift p-8 animate-fade-in-up"
+                style={{ animationDelay: `${i * 80}ms` }}
+              >
+                <div className="w-12 h-12 bg-accent rounded-xl flex items-center justify-center mb-6">
+                  <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={feature.path} />
+                  </svg>
+                </div>
+                <h3 className="text-xl font-semibold text-foreground mb-3">{feature.title}</h3>
+                <p className="text-muted-foreground">{feature.body}</p>
               </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-4">60 Second Setup</h3>
-              <p className="text-gray-600">
-                Paste your Google Form URL, choose a theme, and share. No integrations, no code, no hassle.
-              </p>
-            </div>
-
-            <div className="feature-card">
-              <div className="w-12 h-12 bg-accent rounded-lg flex items-center justify-center mb-6">
-                <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                </svg>
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-4">Mobile First Design</h3>
-              <p className="text-gray-600">
-                Fully optimized for mobile. 60% of form submissions happen on phones - we've perfected it.
-              </p>
-            </div>
-
-            <div className="feature-card">
-              <div className="w-12 h-12 bg-accent rounded-lg flex items-center justify-center mb-6">
-                <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-4">Zero Setup Friction</h3>
-              <p className="text-gray-600">
-                No API keys to manage. No authentication required. Just paste your form URL and go.
-              </p>
-            </div>
-
-            <div className="feature-card">
-              <div className="w-12 h-12 bg-accent rounded-lg flex items-center justify-center mb-6">
-                <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m7.268-4.268a10 10 0 11-14.536 0M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04" />
-                </svg>
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-4">Secure by Design</h3>
-              <p className="text-gray-600">
-                All responses flow directly to your Google Sheet. Your data never touches our servers.
-              </p>
-            </div>
-
-            <div className="feature-card">
-              <div className="w-12 h-12 bg-accent rounded-lg flex items-center justify-center mb-6">
-                <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h14a2 2 0 002-2v-5a2 2 0 00-2-2h-.5" />
-                </svg>
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-4">Beautiful Themes</h3>
-              <p className="text-gray-600">
-                Professional color themes. Match your brand or stand out with our curated designs.
-              </p>
-            </div>
-
-            <div className="feature-card">
-              <div className="w-12 h-12 bg-accent rounded-lg flex items-center justify-center mb-6">
-                <svg className="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                </svg>
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-4">Proven Results</h3>
-              <p className="text-gray-600">
-                86% increase in completion rates vs standard Google Forms. Thousands of successful deployments.
-              </p>
-            </div>
+            ))}
           </div>
         </div>
       </section>
 
       {/* How It Works Section */}
-      <section id="how-it-works" className="py-24 bg-white">
+      <section id="how-it-works" className="py-24 bg-background">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-gray-900 mb-6">
+            <h2 className="text-4xl font-bold text-foreground mb-6">
               How It Works
             </h2>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
+            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
               Get more responses from your Google Forms in three simple steps. No technical knowledge required.
             </p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-12 lg:gap-16">
-            <div className="text-center">
-              <div className="relative mb-10">
-                <div className="w-20 h-20 bg-primary rounded-full flex items-center justify-center mx-auto mb-6 text-white text-2xl font-bold">
-                  1
+            {[
+              {
+                step: 1,
+                title: "Paste Your Form URL",
+                body: "Copy the shareable link from your Google Form and paste it into Fyll. We'll automatically detect all your questions and options.",
+                connector: true,
+              },
+              {
+                step: 2,
+                title: "Customize Your Theme",
+                body: "Choose from beautiful color themes to match your brand. Preview your form and make adjustments until it's perfect.",
+                connector: true,
+              },
+              {
+                step: 3,
+                title: "Share & Collect Responses",
+                body: "Share your fyll.cc link and watch responses roll in. All data flows directly to your Google Sheet in real-time.",
+                connector: false,
+              },
+            ].map((item, i) => (
+              <div
+                key={item.step}
+                className="text-center animate-fade-in-up"
+                style={{ animationDelay: `${i * 120}ms` }}
+              >
+                <div className="relative mb-10">
+                  <div className="w-20 h-20 bg-primary rounded-2xl flex items-center justify-center mx-auto mb-6 text-primary-foreground text-2xl font-bold shadow-md">
+                    {item.step}
+                  </div>
+                  {item.connector && (
+                    <div className="absolute top-10 left-1/2 w-full h-0.5 bg-border transform -translate-y-1/2 hidden md:block md:left-full md:w-12 lg:w-24"></div>
+                  )}
                 </div>
-                <div className="absolute top-10 left-1/2 w-full h-0.5 bg-gray-200 transform -translate-y-1/2 hidden md:block md:left-full md:w-12 lg:w-24"></div>
+                <h3 className="text-2xl font-semibold text-foreground mb-4">{item.title}</h3>
+                <p className="text-muted-foreground text-lg">{item.body}</p>
               </div>
-              <h3 className="text-2xl font-semibold text-gray-900 mb-6">Paste Your Form URL</h3>
-              <p className="text-gray-600 text-lg">
-                Copy the shareable link from your Google Form and paste it into Fyll. We'll automatically detect all your questions and options.
-              </p>
-            </div>
-
-            <div className="text-center">
-              <div className="relative mb-8">
-                <div className="w-20 h-20 bg-primary rounded-full flex items-center justify-center mx-auto mb-4 text-white text-2xl font-bold">
-                  2
-                </div>
-                <div className="absolute top-10 left-1/2 w-full h-0.5 bg-gray-200 transform -translate-y-1/2 hidden md:block md:left-full md:w-12 lg:w-24"></div>
-              </div>
-              <h3 className="text-2xl font-semibold text-gray-900 mb-4">Customize Your Theme</h3>
-              <p className="text-gray-600 text-lg">
-                Choose from beautiful color themes to match your brand. Preview your form and make adjustments until it's perfect.
-              </p>
-            </div>
-
-            <div className="text-center">
-              <div className="relative mb-8">
-                <div className="w-20 h-20 bg-primary rounded-full flex items-center justify-center mx-auto mb-4 text-white text-2xl font-bold">
-                  3
-                </div>
-              </div>
-              <h3 className="text-2xl font-semibold text-gray-900 mb-4">Share & Collect Responses</h3>
-              <p className="text-gray-600 text-lg">
-                Share your fyll.cc link and watch responses roll in. All data flows directly to your Google Sheet in real-time.
-              </p>
-            </div>
+            ))}
           </div>
 
-          <div className="mt-16 bg-primary rounded-2xl p-8 lg:p-16">
-            <div className="text-center text-white">
-              <h3 className="text-3xl lg:text-4xl font-bold mb-4">
+          <div className="mt-16 bg-primary rounded-3xl p-8 lg:p-16 shadow-lg animate-scale-in">
+            <div className="text-center text-primary-foreground">
+              <h3 className="text-3xl lg:text-4xl font-bold mb-4 text-primary-foreground">
                 Ready to get more responses?
               </h3>
               <p className="text-lg text-primary-foreground/90 mb-8 max-w-2xl mx-auto">
@@ -332,14 +308,14 @@ export default function Home() {
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <Button
                   onClick={handleGetStarted}
-                  className="bg-white text-primary hover:bg-gray-100 px-8 py-4 font-semibold text-lg"
+                  className="bg-background text-primary hover:bg-background/90 px-8 py-4 font-semibold text-lg"
                   data-testid="button-get-started-hero"
                 >
                   Get Started Free
                 </Button>
                 <Button
                   onClick={handleViewDemo}
-                  className="border-2 border-white text-white hover:bg-white/10 px-8 py-4 font-semibold text-lg"
+                  className="border-2 border-primary-foreground/40 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 px-8 py-4 font-semibold text-lg"
                   variant="outline"
                   data-testid="button-view-demo-hero"
                 >
@@ -351,33 +327,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-
-      {/* Footer */}
-      <footer className="bg-gray-50 border-t border-gray-200 py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-6">
-            <div className="text-center md:text-left">
-              <span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-purple-600">
-                Fyll
-              </span>
-              <p className="text-sm text-gray-500 mt-2">
-                Make your Google Forms look beautiful and convert better.
-              </p>
-            </div>
-            <div className="flex gap-6 text-sm font-medium text-gray-600">
-              <Button variant="link" onClick={() => navigate('/terms')} className="p-0 text-gray-600 hover:text-gray-900">
-                Terms & Conditions
-              </Button>
-              <Button variant="link" onClick={() => navigate('/privacy')} className="p-0 text-gray-600 hover:text-gray-900">
-                Privacy Policy
-              </Button>
-            </div>
-          </div>
-          <div className="mt-8 pt-8 border-t border-gray-200 text-center text-sm text-gray-400">
-            &copy; {new Date().getFullYear()} Moldlane. All rights reserved.
-          </div>
-        </div>
-      </footer>
 
       <LoadingOverlay
         isOpen={parseFormMutation.isPending}
@@ -394,24 +343,24 @@ export default function Home() {
 
       {/* Login Required Error Modal */}
       {loginRequiredError && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6">
+        <div className="fixed inset-0 bg-foreground/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-card rounded-2xl shadow-lg border border-border max-w-md w-full p-6 animate-scale-in">
             <div className="text-center mb-6">
-              <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <svg className="w-8 h-8 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="w-16 h-16 bg-amber-100 dark:bg-amber-500/15 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg className="w-8 h-8 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                 </svg>
               </div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">Sign-in Required</h3>
-              <p className="text-gray-600 text-sm mb-6">{loginRequiredError.message}</p>
+              <h3 className="text-lg font-semibold text-foreground mb-2">Sign-in Required</h3>
+              <p className="text-muted-foreground text-sm mb-6">{loginRequiredError.message}</p>
             </div>
 
             <div className="mb-6">
-              <h4 className="font-medium text-gray-900 mb-3">How to fix this:</h4>
-              <ol className="text-sm text-gray-600 space-y-2">
+              <h4 className="font-medium text-foreground mb-3">How to fix this:</h4>
+              <ol className="text-sm text-muted-foreground space-y-2">
                 {loginRequiredError.instructions.map((instruction, index) => (
                   <li key={index} className="flex items-start">
-                    <span className="bg-primary text-white rounded-full w-5 h-5 flex items-center justify-center text-xs font-medium mr-3 mt-0.5 flex-shrink-0">
+                    <span className="bg-primary text-primary-foreground rounded-full w-5 h-5 flex items-center justify-center text-xs font-medium mr-3 mt-0.5 flex-shrink-0">
                       {index + 1}
                     </span>
                     <span>{instruction}</span>
