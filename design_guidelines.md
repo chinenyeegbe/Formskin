@@ -3,6 +3,22 @@
 ## Design Approach
 **Reference-Based**: Drawing from Typeform's approachable elegance, Linear's precision, and Notion's clarity. This creates a product-led experience where the interface itself demonstrates the platform's capability to make forms beautiful.
 
+## Color System
+**Notion-inspired greyscale with one deliberate accent.** The chrome is built almost
+entirely from neutral greys; a single calm blue (`--primary`) is the only chromatic
+color, applied sparingly where it amplifies clarity (primary actions, key metrics,
+active/selected states, links, focus rings). All colors are exposed as semantic
+tokens in `client/src/index.css` and consumed via Tailwind classes — never hard-code
+`gray-*`, `indigo-*`, or `purple-*`.
+
+- **Surfaces**: `bg-background` (warm near-white canvas), `bg-card` (brighter), `bg-muted` (subtle fills)
+- **Text**: `text-foreground` (ink), `text-muted-foreground` (slate)
+- **Borders**: `border-border` (hairline)
+- **Accent**: `text-primary` / `bg-primary` (blue), `bg-accent` (faint blue tint)
+- **Semantic**: keep amber for warnings, red/`destructive` for danger, emerald/teal for success
+- **Elevation**: soft, low-contrast shadows (`shadow-sm` → `shadow-lg`)
+- **Dark mode**: full parity via the `.dark` class
+
 ## Typography System
 **Primary Font**: Inter (Google Fonts) - clean, modern, excellent readability
 **Accent Font**: Cal Sans or Space Grotesk - for hero headlines and branding moments
@@ -126,12 +142,17 @@
 - Subtle, professional, non-distracting
 
 ## Animations
-**Minimal Motion Philosophy**:
-- Form transitions: Smooth slide (200ms ease) between questions
-- Card hovers: Subtle lift (translateY -2px) and shadow increase
-- Button states: Scale 0.98 on active
-- Page transitions: Fade (150ms) for route changes
-- No scroll-based or complex animations
+**Purposeful Motion Layer** (defined as utilities in `client/src/index.css`):
+- **Entrances**: `animate-fade-in`, `animate-fade-in-up`, `animate-fade-in-down`,
+  `animate-scale-in`, `animate-slide-in` — short (350–500ms), eased
+  (`cubic-bezier(0.22, 1, 0.36, 1)`), and applied to headings, cards, and modals.
+- **Orchestration**: stagger lists/grids with `anim-delay-*` classes or
+  `style={{ animationDelay: \`${i * 80}ms\` }}` for a gentle cascade.
+- **Hover**: `hover-lift` for cards/tiles (translateY -3px + soft shadow).
+- **Buttons**: `active:scale-[0.98]`, hover elevation on primary.
+- **Ambient**: `animate-float` and `animate-shimmer` (loading skeletons) used sparingly.
+- **Accessibility**: a global `prefers-reduced-motion` guard disables all of the above.
+- Keep it quiet — motion should clarify hierarchy and state, never distract.
 
 ## Accessibility
 - Consistent focus indicators (ring-2 offset-2)

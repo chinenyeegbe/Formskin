@@ -1,6 +1,20 @@
-# FormFlow - Google Forms to Typeform Converter
+# Fyll - Google Forms to Typeform Converter
 
 Transform any Google Form into a beautiful Typeform-style experience with one question per screen and smooth transitions. All responses are submitted directly to the original Google Form and appear in the linked Google Sheet.
+
+## Design Language
+
+Fyll uses a **Notion-inspired** interface: a calm greyscale canvas with a single,
+deliberate blue accent used only where it amplifies clarity (primary actions, key
+metrics, active states, focus rings). The visual system lives in
+`client/src/index.css` (design tokens + motion layer) and `tailwind.config.ts`.
+
+- **Greyscale-first**: warm near-white surfaces, ink text, hairline borders, soft elevation.
+- **One touch of color**: a restrained blue (`--primary`) — see the semantic color tokens.
+- **Motion layer**: reusable entrance/hover animations (`animate-fade-in-up`,
+  `animate-scale-in`, `hover-lift`, staggered `anim-delay-*`) that always honor
+  `prefers-reduced-motion`.
+- **Dark mode**: full token parity via the `.dark` class.
 
 ## Features
 
