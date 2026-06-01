@@ -164,10 +164,10 @@ export default function FormCustomization() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-4 border-primary border-t-transparent mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading form...</p>
+          <p className="text-muted-foreground">Loading form...</p>
         </div>
       </div>
     );
@@ -175,9 +175,9 @@ export default function FormCustomization() {
 
   if (!form) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="text-center p-8">
-          <p className="text-gray-600 mb-4">Form not found</p>
+          <p className="text-muted-foreground mb-4">Form not found</p>
           <Button onClick={handleGoBack}>Go Back</Button>
         </div>
       </div>
@@ -185,7 +185,7 @@ export default function FormCustomization() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background">
       {/* Touchpoint C2: Creator signup banner - Show if not authenticated and form is anonymous */}
       {!user && form?.is_anonymous && (
         <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-blue-200">
@@ -211,18 +211,18 @@ export default function FormCustomization() {
 
       {/* Touchpoint C3: Upgrade banner for free users in customizer */}
       {user && !isPremium && (
-        <div className="bg-gradient-to-r from-indigo-50 to-purple-50 border-b border-indigo-200">
+        <div className="bg-accent border-b border-primary/20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <Sparkles className="w-5 h-5 text-indigo-600 flex-shrink-0" />
-                <p className="text-sm font-medium text-indigo-900">
+                <Sparkles className="w-5 h-5 text-primary flex-shrink-0" />
+                <p className="text-sm font-medium text-accent-foreground">
                   Free Plan: Forms display a "Made with Fyll" watermark.
                 </p>
               </div>
               <button
                 onClick={() => navigate('/pricing')}
-                className="ml-4 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-md transition-colors whitespace-nowrap"
+                className="ml-4 px-3 py-1.5 bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-semibold rounded-md transition-colors whitespace-nowrap"
               >
                 Upgrade to Remove
               </button>
@@ -232,7 +232,7 @@ export default function FormCustomization() {
       )}
 
       {/* Header */}
-      <div className="bg-white border-b border-gray-200">
+      <div className="bg-card border-b border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-4">
@@ -246,8 +246,8 @@ export default function FormCustomization() {
                 Back
               </Button>
               <div>
-                <h1 className="text-xl font-semibold text-gray-900">{form.title}</h1>
-                <p className="text-sm text-gray-600">Customize and share your form</p>
+                <h1 className="text-xl font-semibold text-foreground">{form.title}</h1>
+                <p className="text-sm text-muted-foreground">Customize and share your form</p>
               </div>
             </div>
           </div>

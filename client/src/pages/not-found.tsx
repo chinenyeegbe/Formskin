@@ -86,8 +86,8 @@ export default function NotFound() {
         </div>
 
         {/* Footer */}
-        <p className="text-xs text-neutral-400">
-          Powered by <span className="font-semibold text-neutral-600">Fyll</span>
+        <p className="text-xs text-muted-foreground">
+          Powered by <span className="font-semibold text-foreground">Fyll</span>
         </p>
       </div>
     </div>

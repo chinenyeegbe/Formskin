@@ -26,7 +26,7 @@ export default function FormAnalytics() {
     if (isFormLoading || isAnalyticsLoading) {
         return (
             <div className="min-h-screen flex items-center justify-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
             </div>
         );
     }
@@ -100,16 +100,16 @@ export default function FormAnalytics() {
     });
 
     return (
-        <div className="min-h-screen bg-gray-50 p-8">
+        <div className="min-h-screen bg-background p-8">
             <div className="max-w-6xl mx-auto">
-                <div className="mb-8 flex items-center justify-between">
+                <div className="mb-8 flex items-center justify-between animate-fade-in-up">
                     <div className="flex items-center gap-4">
                         <Button variant="ghost" size="icon" onClick={() => navigate('/dashboard')}>
                             <ArrowLeft className="w-5 h-5" />
                         </Button>
                         <div>
-                            <h1 className="text-2xl font-bold text-gray-900">{form.title} Analytics</h1>
-                            <p className="text-gray-500">Track drop-off and completion rates</p>
+                            <h1 className="text-2xl font-bold text-foreground">{form.title} Analytics</h1>
+                            <p className="text-muted-foreground">Track drop-off and completion rates</p>
                         </div>
                     </div>
                     <Button variant="outline">
